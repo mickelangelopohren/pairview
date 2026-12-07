@@ -14,6 +14,7 @@ One entry per work session, newest first. Each entry says what was done, what is
 - Dev dependencies installed, `pnpm-lock.yaml` committed, `pnpm check` passes locally.
 - Decided: TypeScript stays on 6.0 (`~6.0`). typescript-eslint and dependency-cruiser do not support 7.0.
 - Decided: Node.js 26 LTS. The VS Code extension may need a lower build target, since it runs on the Node version bundled with VS Code.
+- Decided: tests live in each package's `tests/` folder, split by type, not next to the code.
 - Decided: dependency-cruiser (not eslint-plugin-boundaries) for layer rules.
 
 **Next**

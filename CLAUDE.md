@@ -29,7 +29,9 @@ If a change seems to need breaking a rule, stop and propose an ADR instead.
 - Small functions with one job. Comments explain why, not what.
 - In core, expected failures are typed results, not thrown exceptions.
 - Prettier formats everything; do not hand-format.
-- Tests sit next to the code as `*.test.ts` and are named by behaviour: `it('closes the round and opens the next one')`.
+- Tests live in each package's `tests/` folder, never in `src/`, split by type: `unit/`, `integrated/`, `load/`. Fakes, fixtures and helpers go in `tests/support/`. Create a folder only when it has something in it.
+- Test paths mirror `src/`: `src/domain/round.ts` is tested by `tests/unit/domain/round.test.ts`.
+- Tests are named by behaviour: `it('closes the round and opens the next one')`.
 - Core use cases are tested with in-memory fakes of the ports.
 
 ## Commands
