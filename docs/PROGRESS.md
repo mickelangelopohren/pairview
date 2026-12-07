@@ -11,11 +11,13 @@ One entry per work session, newest first. Each entry says what was done, what is
 - dependency-cruiser rules: core is pure, adapters never import apps/ui, no circular imports.
 - commitlint (Conventional Commits) and a GitHub Actions CI running `format`, `lint`, `typecheck`, `test`, `deps:check` and commitlint on PRs.
 - `CLAUDE.md`, `CONTRIBUTING.md` and ADR-001 (hexagonal architecture).
+- Dev dependencies installed, `pnpm-lock.yaml` committed, `pnpm check` passes locally.
+- Decided: TypeScript stays on 6.0 (`~6.0`). typescript-eslint and dependency-cruiser do not support 7.0.
 - Decided: dependency-cruiser (not eslint-plugin-boundaries) for layer rules.
 
 **Next**
 
-1. Install dev dependencies locally, commit `pnpm-lock.yaml`, make `pnpm check` and CI green, merge `chore/scaffold`.
+1. Open a PR for `chore/scaffold`, make CI green, merge.
 2. Implement `core/domain`: Review, Round, Comment, FileState and their invariants, with tests.
 3. Define the ports in `core/ports`.
 
