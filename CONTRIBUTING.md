@@ -15,14 +15,14 @@ pnpm check
 
 ## Scripts
 
-| Script | What it does |
-| --- | --- |
-| `pnpm check` | Everything CI runs: format check, lint, typecheck, tests, architecture rules |
-| `pnpm format` | Format all files with Prettier |
-| `pnpm lint` | ESLint, zero warnings allowed |
-| `pnpm typecheck` | TypeScript in every package |
-| `pnpm test` | Vitest in every package |
-| `pnpm deps:check` | dependency-cruiser architecture rules |
+| Script            | What it does                                                                 |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `pnpm check`      | Everything CI runs: format check, lint, typecheck, tests, architecture rules |
+| `pnpm format`     | Format all files with Prettier                                               |
+| `pnpm lint`       | ESLint, zero warnings allowed                                                |
+| `pnpm typecheck`  | TypeScript in every package                                                  |
+| `pnpm test`       | Vitest in every package                                                      |
+| `pnpm deps:check` | dependency-cruiser architecture rules                                        |
 
 ## Folder map
 

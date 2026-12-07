@@ -27,38 +27,38 @@ v0.1 is the local CLI shell, good enough for daily use. The other shells come af
 
 ### v0.1 — local CLI (MVP)
 
-| Feature | Behaviour |
-| --- | --- |
-| Project picker | Scan a root folder for git repos; pick one. The root is configurable and remembered. |
-| Branch compare | Pick "compare with" (head, default: current branch) and "compare to" (base, default: `origin/<default branch>`). Diff uses the merge base. |
-| File tree | Folder tree of changed files with status A / M / D / R and a viewed counter ("0 of 118 viewed"). |
-| File view | Per file: Diff or full File, plus a global "All: Diff / All: File" switch. Unified view first; split view later. |
-| Viewed | Checkbox per file. Stored with the file's content hash; un-checks itself when the file changes. |
-| Inline comments | Comment on any line of the diff (added, removed or context). Edit and delete. Count shown per file. |
-| Refresh diff | Re-read git without losing comments or viewed state. |
-| Send review | Save the review and close the current round. The next review starts round N+1. |
-| Rounds | Round 2+ shows only what changed since the previous round's snapshot (interdiff), with a toggle to switch between "since last round" and "full branch" at any time. The choice is remembered per review. |
-| Copy for agent | Copy the open comments of the current round as structured text with `file:line` and the code line. |
-| Themes | UI theme (dark / light) and a separate code theme ("match page" or a Shiki theme). |
+| Feature         | Behaviour                                                                                                                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project picker  | Scan a root folder for git repos; pick one. The root is configurable and remembered.                                                                                                                     |
+| Branch compare  | Pick "compare with" (head, default: current branch) and "compare to" (base, default: `origin/<default branch>`). Diff uses the merge base.                                                               |
+| File tree       | Folder tree of changed files with status A / M / D / R and a viewed counter ("0 of 118 viewed").                                                                                                         |
+| File view       | Per file: Diff or full File, plus a global "All: Diff / All: File" switch. Unified view first; split view later.                                                                                         |
+| Viewed          | Checkbox per file. Stored with the file's content hash; un-checks itself when the file changes.                                                                                                          |
+| Inline comments | Comment on any line of the diff (added, removed or context). Edit and delete. Count shown per file.                                                                                                      |
+| Refresh diff    | Re-read git without losing comments or viewed state.                                                                                                                                                     |
+| Send review     | Save the review and close the current round. The next review starts round N+1.                                                                                                                           |
+| Rounds          | Round 2+ shows only what changed since the previous round's snapshot (interdiff), with a toggle to switch between "since last round" and "full branch" at any time. The choice is remembered per review. |
+| Copy for agent  | Copy the open comments of the current round as structured text with `file:line` and the code line.                                                                                                       |
+| Themes          | UI theme (dark / light) and a separate code theme ("match page" or a Shiki theme).                                                                                                                       |
 
 ### Later
 
-| Version | Adds |
-| --- | --- |
-| v0.2 | MCP server + Claude Code plugin: read open comments, reply, resolve, start a round. Comment status (open / replied / resolved). |
-| v0.3 | VS Code extension: webview with the same UI, jump-to-file, optional native Comments API. |
-| Backlog | Split diff view, keyboard shortcuts, search in diff, uncommitted changes as a target, export to Markdown. |
+| Version | Adds                                                                                                                            |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| v0.2    | MCP server + Claude Code plugin: read open comments, reply, resolve, start a round. Comment status (open / replied / resolved). |
+| v0.3    | VS Code extension: webview with the same UI, jump-to-file, optional native Comments API.                                        |
+| Backlog | Split diff view, keyboard shortcuts, search in diff, uncommitted changes as a target, export to Markdown.                       |
 
 ## Domain model
 
 A Review belongs to one repo and one base/head pair; it holds Rounds, and each Round holds the Comments made during it. File viewed state lives on the Review, keyed by content hash.
 
-| Entity | Key fields | Notes |
-| --- | --- | --- |
-| Review | id, repoPath, baseRef, headRef, createdAt | One per (repoPath, baseRef, headRef). Reopening the same pair resumes it. |
-| Round | id, reviewId, number, status (open / closed), baseSha, headSha, startedAt, closedAt | `headSha` is the snapshot reviewed in this round. Closed by "Send review". |
-| Comment | id, roundId, path, side (old / new), line, codeLine, body, createdAt, updatedAt | `codeLine` = the line's text when commented, used to detect outdated comments. Status (open / replied / resolved) arrives in v0.2. |
-| FileState | reviewId, path, viewed, viewedBlobHash | Viewed is valid only while the file's blob hash at head equals `viewedBlobHash`. |
+| Entity    | Key fields                                                                          | Notes                                                                                                                              |
+| --------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Review    | id, repoPath, baseRef, headRef, createdAt                                           | One per (repoPath, baseRef, headRef). Reopening the same pair resumes it.                                                          |
+| Round     | id, reviewId, number, status (open / closed), baseSha, headSha, startedAt, closedAt | `headSha` is the snapshot reviewed in this round. Closed by "Send review".                                                         |
+| Comment   | id, roundId, path, side (old / new), line, codeLine, body, createdAt, updatedAt     | `codeLine` = the line's text when commented, used to detect outdated comments. Status (open / replied / resolved) arrives in v0.2. |
+| FileState | reviewId, path, viewed, viewedBlobHash                                              | Viewed is valid only while the file's blob hash at head equals `viewedBlobHash`.                                                   |
 
 Value objects (no identity): `DiffTarget` (base, head), `FileDiff` (path, oldPath, status, hunks), `Hunk`, `DiffLine` (side, oldLine, newLine, text), `LineRef` (path, side, line).
 
@@ -77,27 +77,27 @@ The core exposes use cases to the shells and depends only on driven ports; every
 
 ### Use cases (`core/application`)
 
-| Use case | Input | Output |
-| --- | --- | --- |
-| listProjects | rootDir | repos found under rootDir |
-| listRefs | repoPath | local and remote branches, current branch |
-| openReview | repoPath, baseRef, headRef | Review + open Round (created or resumed) |
-| getChangedFiles | reviewId, mode (round / full) | FileDiff summaries + viewed state |
-| getFileDiff | reviewId, path, mode | FileDiff with hunks + comments on it |
-| getFileContent | reviewId, path | full file at head + comments on it |
-| setViewed | reviewId, path, viewed | FileState |
-| addComment / editComment / deleteComment | roundId, LineRef, body | Comment |
-| closeRound ("Send review") | reviewId | closed Round + new open Round |
-| exportForAgent | reviewId, roundId? | structured text of open comments |
+| Use case                                 | Input                         | Output                                    |
+| ---------------------------------------- | ----------------------------- | ----------------------------------------- |
+| listProjects                             | rootDir                       | repos found under rootDir                 |
+| listRefs                                 | repoPath                      | local and remote branches, current branch |
+| openReview                               | repoPath, baseRef, headRef    | Review + open Round (created or resumed)  |
+| getChangedFiles                          | reviewId, mode (round / full) | FileDiff summaries + viewed state         |
+| getFileDiff                              | reviewId, path, mode          | FileDiff with hunks + comments on it      |
+| getFileContent                           | reviewId, path                | full file at head + comments on it        |
+| setViewed                                | reviewId, path, viewed        | FileState                                 |
+| addComment / editComment / deleteComment | roundId, LineRef, body        | Comment                                   |
+| closeRound ("Send review")               | reviewId                      | closed Round + new open Round             |
+| exportForAgent                           | reviewId, roundId?            | structured text of open comments          |
 
 ### Driven ports (`core/ports`)
 
-| Port | Responsibility | v0.1 adapter |
-| --- | --- | --- |
-| `GitPort` | find repos, list refs, resolve sha, merge-base, diff, read blob, blob hash | `adapters/git-cli` (`execFile('git', args)`) |
-| `ReviewRepository` | persist Reviews, Rounds, Comments, FileStates | `adapters/storage-sqlite` |
-| `Clock` | current time | system clock (fake in tests) |
-| `IdGenerator` | new ids | `crypto.randomUUID` |
+| Port               | Responsibility                                                             | v0.1 adapter                                 |
+| ------------------ | -------------------------------------------------------------------------- | -------------------------------------------- |
+| `GitPort`          | find repos, list refs, resolve sha, merge-base, diff, read blob, blob hash | `adapters/git-cli` (`execFile('git', args)`) |
+| `ReviewRepository` | persist Reviews, Rounds, Comments, FileStates                              | `adapters/storage-sqlite`                    |
+| `Clock`            | current time                                                               | system clock (fake in tests)                 |
+| `IdGenerator`      | new ids                                                                    | `crypto.randomUUID`                          |
 
 ### Frontend port (`ui/web`)
 
@@ -158,20 +158,20 @@ v0.1 builds only `core`, `shared`, both adapters, `web`, `client-http` and `apps
 
 The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Each route maps to one use case; request and response types live in `packages/shared` and are validated with Zod at the boundary.
 
-| Method | Route | Use case |
-| --- | --- | --- |
-| GET | `/api/projects` | listProjects |
-| GET | `/api/projects/:repoId/refs` | listRefs |
-| POST | `/api/reviews` | openReview (body: repoId, baseRef, headRef) |
-| GET | `/api/reviews/:id/files?mode=round\|full` | getChangedFiles |
-| GET | `/api/reviews/:id/files/diff?path=&mode=` | getFileDiff |
-| GET | `/api/reviews/:id/files/content?path=` | getFileContent |
-| PUT | `/api/reviews/:id/files/viewed` | setViewed (body: path, viewed) |
-| POST | `/api/rounds/:id/comments` | addComment |
-| PATCH | `/api/comments/:id` | editComment |
-| DELETE | `/api/comments/:id` | deleteComment |
-| POST | `/api/reviews/:id/rounds/close` | closeRound ("Send review") |
-| GET | `/api/reviews/:id/export?format=agent` | exportForAgent |
+| Method | Route                                     | Use case                                    |
+| ------ | ----------------------------------------- | ------------------------------------------- |
+| GET    | `/api/projects`                           | listProjects                                |
+| GET    | `/api/projects/:repoId/refs`              | listRefs                                    |
+| POST   | `/api/reviews`                            | openReview (body: repoId, baseRef, headRef) |
+| GET    | `/api/reviews/:id/files?mode=round\|full` | getChangedFiles                             |
+| GET    | `/api/reviews/:id/files/diff?path=&mode=` | getFileDiff                                 |
+| GET    | `/api/reviews/:id/files/content?path=`    | getFileContent                              |
+| PUT    | `/api/reviews/:id/files/viewed`           | setViewed (body: path, viewed)              |
+| POST   | `/api/rounds/:id/comments`                | addComment                                  |
+| PATCH  | `/api/comments/:id`                       | editComment                                 |
+| DELETE | `/api/comments/:id`                       | deleteComment                               |
+| POST   | `/api/reviews/:id/rounds/close`           | closeRound ("Send review")                  |
+| GET    | `/api/reviews/:id/export?format=agent`    | exportForAgent                              |
 
 Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a closed round, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, so clients never send raw filesystem paths.
 
@@ -179,21 +179,21 @@ Errors use one shape, `{ code, message, details? }`, with 400 for validation, 40
 
 Everything is TypeScript in a pnpm monorepo; library choices below are the starting picks and can change per ADR.
 
-| Area | Choice |
-| --- | --- |
-| Language / runtime | TypeScript (strict), Node.js LTS |
-| Monorepo | pnpm workspaces, project references |
-| Backend (CLI shell) | Fastify, Zod for request validation |
-| Git | `git` binary via `execFile` (args array, no shell) |
-| Storage | SQLite via `better-sqlite3`, one DB file in the user config folder |
-| Frontend | React + Vite |
-| Diff rendering | `@git-diff-view/react` or `react-diff-view` (spike to decide) |
-| Syntax highlighting | Shiki |
-| Large lists | TanStack Virtual |
-| Data / UI state | TanStack Query / Zustand |
-| Tests | Vitest; core tested with fake ports; adapters tested against temp git repos |
-| Boundaries | `dependency-cruiser` rule in CI: `core` imports nothing outside itself |
-| CI | GitHub Actions: lint, typecheck, test, boundary check |
+| Area                | Choice                                                                      |
+| ------------------- | --------------------------------------------------------------------------- |
+| Language / runtime  | TypeScript (strict), Node.js LTS                                            |
+| Monorepo            | pnpm workspaces, project references                                         |
+| Backend (CLI shell) | Fastify, Zod for request validation                                         |
+| Git                 | `git` binary via `execFile` (args array, no shell)                          |
+| Storage             | SQLite via `better-sqlite3`, one DB file in the user config folder          |
+| Frontend            | React + Vite                                                                |
+| Diff rendering      | `@git-diff-view/react` or `react-diff-view` (spike to decide)               |
+| Syntax highlighting | Shiki                                                                       |
+| Large lists         | TanStack Virtual                                                            |
+| Data / UI state     | TanStack Query / Zustand                                                    |
+| Tests               | Vitest; core tested with fake ports; adapters tested against temp git repos |
+| Boundaries          | `dependency-cruiser` rule in CI: `core` imports nothing outside itself      |
+| CI                  | GitHub Actions: lint, typecheck, test, boundary check                       |
 
 ### Security
 
@@ -212,25 +212,25 @@ Everything is TypeScript in a pnpm monorepo; library choices below are the start
 
 Code is written for humans first: clear names, small units and consistent formatting matter as much as working features.
 
-| Area | Rule |
-| --- | --- |
-| Clean Code | Intention-revealing names, small functions with one job, no magic values, comments explain why, not what. |
-| SOLID | Single responsibility per module; core depends on port interfaces (dependency inversion); adapters are swappable without touching core (open/closed). |
-| TypeScript | `strict: true`, no `any`, explicit return types on exported functions, errors as typed results in core. |
-| Formatting | Prettier, one shared config at the repo root; format on save and in CI. |
-| Linting | ESLint with `typescript-eslint` strict + stylistic rules; `dependency-cruiser` for layer rules; zero warnings in CI. |
-| Commits | Conventional Commits (`feat:`, `fix:`, `docs:`…), small and focused; checked by commitlint. |
-| Tests | Tests describe behaviour in plain names (`closes the round and opens the next one`), not implementation. |
+| Area       | Rule                                                                                                                                                  |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clean Code | Intention-revealing names, small functions with one job, no magic values, comments explain why, not what.                                             |
+| SOLID      | Single responsibility per module; core depends on port interfaces (dependency inversion); adapters are swappable without touching core (open/closed). |
+| TypeScript | `strict: true`, no `any`, explicit return types on exported functions, errors as typed results in core.                                               |
+| Formatting | Prettier, one shared config at the repo root; format on save and in CI.                                                                               |
+| Linting    | ESLint with `typescript-eslint` strict + stylistic rules; `dependency-cruiser` for layer rules; zero warnings in CI.                                  |
+| Commits    | Conventional Commits (`feat:`, `fix:`, `docs:`…), small and focused; checked by commitlint.                                                           |
+| Tests      | Tests describe behaviour in plain names (`closes the round and opens the next one`), not implementation.                                              |
 
 ### Documentation
 
-| File | Audience | Content |
-| --- | --- | --- |
-| `README.md` | Users | What it is, a screenshot, install, quick start, similar projects. Short and plain. |
-| `CONTRIBUTING.md` | Contributors | Setup, scripts, folder map, commit and PR rules. |
-| `docs/adr/` | Maintainers | One Architecture Decision Record per significant choice (e.g. ADR-001 hexagonal architecture). |
-| `CLAUDE.md` / `AGENTS.md` | AI agents | Architecture rules, layer boundaries, naming and test conventions, commands, what never to do. |
-| Package `README.md` | Both | One per package: its responsibility, public API, what it may depend on. |
+| File                      | Audience     | Content                                                                                        |
+| ------------------------- | ------------ | ---------------------------------------------------------------------------------------------- |
+| `README.md`               | Users        | What it is, a screenshot, install, quick start, similar projects. Short and plain.             |
+| `CONTRIBUTING.md`         | Contributors | Setup, scripts, folder map, commit and PR rules.                                               |
+| `docs/adr/`               | Maintainers  | One Architecture Decision Record per significant choice (e.g. ADR-001 hexagonal architecture). |
+| `CLAUDE.md` / `AGENTS.md` | AI agents    | Architecture rules, layer boundaries, naming and test conventions, commands, what never to do. |
+| Package `README.md`       | Both         | One per package: its responsibility, public API, what it may depend on.                        |
 
 ### Working agreement
 
