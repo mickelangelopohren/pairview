@@ -25,13 +25,13 @@ If a change seems to need breaking a rule, stop and propose an ADR instead.
 ## Code conventions
 
 - TypeScript `strict`, no `any`, explicit return types on exported functions.
-- Names say what things are: `closeRound`, `viewedBlobHash`, not `handle`, `data`, `tmp`.
+- Names say what things are: `sendReview`, `viewedContentHash`, not `handle`, `data`, `tmp`.
 - Small functions with one job. Comments explain why, not what.
 - In core, expected failures are typed results, not thrown exceptions.
 - Prettier formats everything; do not hand-format.
 - Tests live in each package's `tests/` folder, never in `src/`, split by type: `unit/`, `integrated/`, `load/`. Fakes, fixtures and helpers go in `tests/support/`. Create a folder only when it has something in it.
 - Test paths mirror `src/`: `src/domain/round.ts` is tested by `tests/unit/domain/round.test.ts`.
-- Tests are named by behaviour: `it('closes the round and opens the next one')`.
+- Tests are named by behaviour: `it('sends the review and opens the next round')`.
 - Core use cases are tested with in-memory fakes of the ports.
 
 ## Commands
@@ -59,3 +59,4 @@ Run `pnpm check` before every commit. It must pass with zero warnings.
 - Run git through a shell string; use `execFile` with an args array.
 - Bind the server to anything other than `127.0.0.1`.
 - Add a dependency to `core`.
+- Change the reviewed project's git state, or store Pairview data inside the reviewed project.
