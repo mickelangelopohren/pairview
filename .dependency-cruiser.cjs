@@ -10,8 +10,8 @@ module.exports = {
       comment:
         'core holds the domain and use cases. It imports nothing outside itself: no Node built-ins, no npm packages, no other workspace packages.',
       severity: 'error',
-      from: { path: '^packages/core/' },
-      to: { pathNot: '^packages/core/' },
+      from: { path: '^packages/core/src/' },
+      to: { pathNot: '^packages/core/src/' },
     },
     {
       name: 'adapters-do-not-import-apps-or-ui',
@@ -29,8 +29,8 @@ module.exports = {
     },
   ],
   options: {
-    doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)(dist|coverage)/' },
+    // Not `exclude`: that would also hide imports of packages that resolve to a dist folder.
+    doNotFollow: { path: '(^|/)(node_modules|dist|coverage)/' },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.base.json' },
     enhancedResolveOptions: {
