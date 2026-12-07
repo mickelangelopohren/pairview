@@ -2,6 +2,29 @@
 
 One entry per work session, newest first. Each entry says what was done, what is next, and which decisions are open, so any session (human or agent) can resume from here.
 
+## 2026-12-07 — Session 3: core domain
+
+**Done**
+
+- Merged the scaffold (PR #1) and the core purity check fix (PR #2).
+- Implemented `core/domain` as pure functions over immutable types, with unit tests: Review, Round, Comment, FileState.
+- Decided: rounds compare file snapshots taken by "Send review", not commits, so no commit is needed between rounds.
+- Decided: Pairview only reads git, and stores its data in the user config folder, never in the reviewed project.
+- Decided: uncommitted changes are included when head is the current branch.
+- Updated the spec to match.
+
+**Next**
+
+1. Define the ports in `core/ports`: GitPort, ReviewRepository, SnapshotStore, Clock, IdGenerator.
+2. Implement the use cases in `core/application`, tested with in-memory fakes.
+
+**Open decisions**
+
+- Diff library: `@git-diff-view/react` or `react-diff-view` (spike needed).
+- Agent export format: XML-like tags, Markdown, or both.
+- v0.2: how the AI replies to and resolves comments, since sent rounds are read-only.
+- License (MIT suggested).
+
 ## 2026-12-07 — Session 2: monorepo scaffold
 
 **Done**

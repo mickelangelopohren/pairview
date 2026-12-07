@@ -4,19 +4,22 @@ Status: draft · 2026-12-07
 
 ## Overview
 
-Pairview is a local, GitHub-style review tool for AI-assisted code: you review the agent's changes in rounds, leave inline comments, and each new round shows only what changed since the last one, with a toggle back to the full branch diff.
+Pairview is a local, GitHub-style review tool for AI-assisted code: you review the agent's changes in rounds, leave inline comments and send them to the agent, and each new round shows only what changed since the last one, with a toggle back to the full comparison.
+
+The point is a fast pairing loop: the AI edits, the developer comments on lines, the AI adjusts, and the developer checks only the adjustments. No commits are needed between rounds.
 
 It is a personal open-source project, built to fit one developer's review workflow first. Others are welcome to use it; there is no commercial goal.
 
 **Goals**
 
 - Review a branch diff quickly, with GitHub-like navigation: file tree, per-file diff, viewed state, inline comments.
-- Make review rounds first-class: close a round, and the next one shows only the changes since then.
+- Make review rounds first-class: send a review, and the next round shows only the changes since then.
 - Keep all review logic in one core, reused by three shells: a local CLI, a Claude Code plugin and a VS Code extension.
 - Serve as a portfolio example of hexagonal architecture with enforced boundaries.
 
 **Non-goals**
 
+- Managing git. Pairview only reads it.
 - Replacing GitHub or GitLab pull requests, or syncing comments to them.
 - Running AI reviews itself; the agent is a consumer of the review, not part of Pairview.
 - Multi-user collaboration or any hosted/cloud component.
@@ -27,49 +30,52 @@ v0.1 is the local CLI shell, good enough for daily use. The other shells come af
 
 ### v0.1 — local CLI (MVP)
 
-| Feature         | Behaviour                                                                                                                                                                                                |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project picker  | Scan a root folder for git repos; pick one. The root is configurable and remembered.                                                                                                                     |
-| Branch compare  | Pick "compare with" (head, default: current branch) and "compare to" (base, default: `origin/<default branch>`). Diff uses the merge base.                                                               |
-| File tree       | Folder tree of changed files with status A / M / D / R and a viewed counter ("0 of 118 viewed").                                                                                                         |
-| File view       | Per file: Diff or full File, plus a global "All: Diff / All: File" switch. Unified view first; split view later.                                                                                         |
-| Viewed          | Checkbox per file. Stored with the file's content hash; un-checks itself when the file changes.                                                                                                          |
-| Inline comments | Comment on any line of the diff (added, removed or context). Edit and delete. Count shown per file.                                                                                                      |
-| Refresh diff    | Re-read git without losing comments or viewed state.                                                                                                                                                     |
-| Send review     | Save the review and close the current round. The next review starts round N+1.                                                                                                                           |
-| Rounds          | Round 2+ shows only what changed since the previous round's snapshot (interdiff), with a toggle to switch between "since last round" and "full branch" at any time. The choice is remembered per review. |
-| Copy for agent  | Copy the open comments of the current round as structured text with `file:line` and the code line.                                                                                                       |
-| Themes          | UI theme (dark / light) and a separate code theme ("match page" or a Shiki theme).                                                                                                                       |
+| Feature         | Behaviour                                                                                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project picker  | Scan a root folder for git repos; pick one. The root is configurable and remembered.                                                                                                                          |
+| Branch compare  | Pick "compare with" (head, default: current branch) and "compare to" (base, default: `origin/<default branch>`). Diff uses the merge base. When head is the current branch, uncommitted changes are included. |
+| File tree       | Folder tree of changed files with status A / M / D / R and a viewed counter ("0 of 118 viewed").                                                                                                              |
+| File view       | Per file: Diff or full File, plus a global "All: Diff / All: File" switch. Unified view first; split view later.                                                                                              |
+| Viewed          | Checkbox per file. Stored with the file's content hash; un-checks itself when the file changes.                                                                                                               |
+| Inline comments | Comment on any line of the diff (added, removed or context). Edit and delete. Count shown per file.                                                                                                           |
+| Refresh diff    | Re-read the files without losing comments or viewed state.                                                                                                                                                    |
+| Send review     | Register the round for the AI to read: its comments plus a snapshot of the files. The round becomes read-only and the next one opens. Never creates a commit.                                                 |
+| Rounds          | Round 2+ shows only what changed since the last snapshot, with a toggle to switch between "since last round" and "full comparison" at any time. The choice is remembered per review.                          |
+| Copy for agent  | Copy the comments of the last sent round as structured text with `file:line` and the code line.                                                                                                               |
+| Themes          | UI theme (dark / light) and a separate code theme ("match page" or a Shiki theme).                                                                                                                            |
 
 ### Later
 
-| Version | Adds                                                                                                                            |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| v0.2    | MCP server + Claude Code plugin: read open comments, reply, resolve, start a round. Comment status (open / replied / resolved). |
-| v0.3    | VS Code extension: webview with the same UI, jump-to-file, optional native Comments API.                                        |
-| Backlog | Split diff view, keyboard shortcuts, search in diff, uncommitted changes as a target, export to Markdown.                       |
+| Version | Adds                                                                                                             |
+| ------- | ---------------------------------------------------------------------------------------------------------------- |
+| v0.2    | MCP server + Claude Code plugin: read sent comments, reply, resolve. Comment status (open / replied / resolved). |
+| v0.3    | VS Code extension: webview with the same UI, jump-to-file, optional native Comments API.                         |
+| Backlog | Split diff view, keyboard shortcuts, search in diff, export to Markdown.                                         |
 
 ## Domain model
 
-A Review belongs to one repo and one base/head pair; it holds Rounds, and each Round holds the Comments made during it. File viewed state lives on the Review, keyed by content hash.
+A Review belongs to one repo and one base/head pair; it holds Rounds, and each Round holds the Comments made during it. File viewed state lives on the Review.
 
-| Entity    | Key fields                                                                          | Notes                                                                                                                              |
-| --------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Review    | id, repoPath, baseRef, headRef, createdAt                                           | One per (repoPath, baseRef, headRef). Reopening the same pair resumes it.                                                          |
-| Round     | id, reviewId, number, status (open / closed), baseSha, headSha, startedAt, closedAt | `headSha` is the snapshot reviewed in this round. Closed by "Send review".                                                         |
-| Comment   | id, roundId, path, side (old / new), line, codeLine, body, createdAt, updatedAt     | `codeLine` = the line's text when commented, used to detect outdated comments. Status (open / replied / resolved) arrives in v0.2. |
-| FileState | reviewId, path, viewed, viewedBlobHash                                              | Viewed is valid only while the file's blob hash at head equals `viewedBlobHash`.                                                   |
+| Entity    | Key fields                                                                                           | Notes                                                                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Review    | id, repoPath, baseRef, headRef, createdAt                                                            | One per (repoPath, baseRef, headRef). Reopening the same pair resumes it.                                                             |
+| Round     | id, number, status (open / sent), baseSnapshotId, startedAt, comments; once sent: snapshotId, sentAt | `baseSnapshotId` is where the round starts; null in round 1, which starts at the base branch. `snapshotId` is saved by "Send review". |
+| Comment   | id, path, side (old / new), line, codeLine, body, createdAt, updatedAt                               | `codeLine` = the line's text when commented, used to detect outdated comments. Status (open / replied / resolved) arrives in v0.2.    |
+| FileState | path, viewedContentHash                                                                              | Exists only for files marked as viewed. A null hash means the file was viewed as deleted.                                             |
+| Snapshot  | id, files that differ from the base branch, with their content                                       | The files as the developer saw them when sending the review. Kept by Pairview, never in git.                                          |
 
 Value objects (no identity): `DiffTarget` (base, head), `FileDiff` (path, oldPath, status, hunks), `Hunk`, `DiffLine` (side, oldLine, newLine, text), `LineRef` (path, side, line).
 
 ### Invariants
 
-1. A Review has exactly one open Round at a time.
-2. Comments are added, edited or deleted only in the open Round; closed Rounds are read-only.
-3. Round 1 diffs `merge-base(base, head)` → `head`. Round N+1 diffs Round N's `headSha` → current `head` (the interdiff). `git diff <sha1> <sha2>` works even after a rebase, so no ancestry is required.
-4. Closing a Round stores the current `headSha`; the next Round opens immediately with the new head.
-5. A Comment whose `codeLine` no longer matches the line at the current head is shown as outdated, never silently moved or dropped.
-6. A file shows as viewed only when its current blob hash equals `viewedBlobHash`.
+1. A Review always has exactly one open Round.
+2. Comments are added, edited or deleted only in the open Round; sent Rounds are read-only. A Comment cannot be blank.
+3. Round 1 compares `merge-base(base, head)` with the current files. Round N+1 compares Round N's snapshot with the current files. No commit is needed between rounds.
+4. Sending a review snapshots the files as last loaded on screen, so edits the developer has not seen appear in the next Round, which opens immediately.
+5. A Comment whose `codeLine` no longer matches the current text of that line is shown as outdated, never silently moved or dropped.
+6. A file shows as viewed only while its current content hash equals `viewedContentHash`.
+7. Pairview never changes git: no commits, branches, staging, stashes or fetches, and nothing written inside `.git`.
+8. Reviews, comments and snapshots are stored in the user config folder, never inside the reviewed project, so they cannot be committed.
 
 ## Use cases and ports
 
@@ -77,27 +83,28 @@ The core exposes use cases to the shells and depends only on driven ports; every
 
 ### Use cases (`core/application`)
 
-| Use case                                 | Input                         | Output                                    |
-| ---------------------------------------- | ----------------------------- | ----------------------------------------- |
-| listProjects                             | rootDir                       | repos found under rootDir                 |
-| listRefs                                 | repoPath                      | local and remote branches, current branch |
-| openReview                               | repoPath, baseRef, headRef    | Review + open Round (created or resumed)  |
-| getChangedFiles                          | reviewId, mode (round / full) | FileDiff summaries + viewed state         |
-| getFileDiff                              | reviewId, path, mode          | FileDiff with hunks + comments on it      |
-| getFileContent                           | reviewId, path                | full file at head + comments on it        |
-| setViewed                                | reviewId, path, viewed        | FileState                                 |
-| addComment / editComment / deleteComment | roundId, LineRef, body        | Comment                                   |
-| closeRound ("Send review")               | reviewId                      | closed Round + new open Round             |
-| exportForAgent                           | reviewId, roundId?            | structured text of open comments          |
+| Use case                                 | Input                                   | Output                                    |
+| ---------------------------------------- | --------------------------------------- | ----------------------------------------- |
+| listProjects                             | rootDir                                 | repos found under rootDir                 |
+| listRefs                                 | repoPath                                | local and remote branches, current branch |
+| openReview                               | repoPath, baseRef, headRef              | Review + open Round (created or resumed)  |
+| getChangedFiles                          | reviewId, mode (round / full)           | FileDiff summaries + viewed state         |
+| getFileDiff                              | reviewId, path, mode                    | FileDiff with hunks + comments on it      |
+| getFileContent                           | reviewId, path                          | full file at head + comments on it        |
+| setViewed                                | reviewId, path, viewed                  | FileState                                 |
+| addComment / editComment / deleteComment | roundId, LineRef, body                  | Comment                                   |
+| sendReview                               | reviewId                                | sent Round + new open Round               |
+| exportForAgent                           | reviewId, roundId? (default: last sent) | structured text of the round's comments   |
 
 ### Driven ports (`core/ports`)
 
-| Port               | Responsibility                                                             | v0.1 adapter                                 |
-| ------------------ | -------------------------------------------------------------------------- | -------------------------------------------- |
-| `GitPort`          | find repos, list refs, resolve sha, merge-base, diff, read blob, blob hash | `adapters/git-cli` (`execFile('git', args)`) |
-| `ReviewRepository` | persist Reviews, Rounds, Comments, FileStates                              | `adapters/storage-sqlite`                    |
-| `Clock`            | current time                                                               | system clock (fake in tests)                 |
-| `IdGenerator`      | new ids                                                                    | `crypto.randomUUID`                          |
+| Port               | Responsibility                                                                                                 | v0.1 adapter                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `GitPort`          | read only: find repos, list refs, merge-base, diff, read files and their hashes, including uncommitted changes | `adapters/git-cli` (`execFile('git', args)`) |
+| `ReviewRepository` | persist Reviews, Rounds, Comments, FileStates                                                                  | `adapters/storage-sqlite`                    |
+| `SnapshotStore`    | save, read and clean up Snapshots                                                                              | `adapters/storage-sqlite`                    |
+| `Clock`            | current time                                                                                                   | system clock (fake in tests)                 |
+| `IdGenerator`      | new ids                                                                                                        | `crypto.randomUUID`                          |
 
 ### Frontend port (`ui/web`)
 
@@ -117,10 +124,10 @@ flowchart TB
   subgraph core[core: pure TypeScript, no I/O]
     domain[domain<br/>Review, Round, Comment, FileState]
     application[application<br/>use cases]
-    ports[ports<br/>GitPort, ReviewRepository, Clock, IdGenerator]
+    ports[ports<br/>GitPort, ReviewRepository, SnapshotStore, Clock, IdGenerator]
   end
   git[git-cli<br/>GitPort via execFile]
-  sqlite[storage-sqlite<br/>ReviewRepository]
+  sqlite[storage-sqlite<br/>ReviewRepository, SnapshotStore]
   cli -- call use cases --> core
   plugin -- call use cases --> core
   vscode -- call use cases --> core
@@ -137,11 +144,11 @@ packages/
   core/                  # pure TS, no I/O, no framework
     src/domain/          # entities, value objects, invariants
     src/application/     # use cases
-    src/ports/           # GitPort, ReviewRepository, Clock, IdGenerator
+    src/ports/           # GitPort, ReviewRepository, SnapshotStore, Clock, IdGenerator
   shared/                # API types + Zod schemas used by server and web
   adapters/
     git-cli/             # GitPort via execFile('git', [...])
-    storage-sqlite/      # ReviewRepository via better-sqlite3
+    storage-sqlite/      # ReviewRepository and SnapshotStore via better-sqlite3
   ui/
     web/                 # React app, depends on the ReviewClient port
     client-http/         # ReviewClient over HTTP
@@ -170,10 +177,10 @@ The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Ea
 | POST   | `/api/rounds/:id/comments`                | addComment                                  |
 | PATCH  | `/api/comments/:id`                       | editComment                                 |
 | DELETE | `/api/comments/:id`                       | deleteComment                               |
-| POST   | `/api/reviews/:id/rounds/close`           | closeRound ("Send review")                  |
+| POST   | `/api/reviews/:id/send`                   | sendReview                                  |
 | GET    | `/api/reviews/:id/export?format=agent`    | exportForAgent                              |
 
-Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a closed round, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, so clients never send raw filesystem paths.
+Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, so clients never send raw filesystem paths.
 
 ## Tech stack and requirements
 
@@ -199,6 +206,8 @@ Everything is TypeScript in a pnpm monorepo; library choices below are the start
 
 - Bind to `127.0.0.1` only; never `0.0.0.0` by default.
 - Run git with `execFile` and an args array; validate refs with `git check-ref-format` and resolve them to SHAs before use.
+- Run only read-only git commands, with `GIT_OPTIONAL_LOCKS=0` so that git does not refresh the index.
+- Leave git-ignored files, such as `.env`, out of diffs and snapshots.
 - Accept only `repoId`s issued by the server; reject paths outside the scanned root.
 - Require a random session token (printed in the URL the CLI opens) on every API call, so other local pages cannot call the API.
 
@@ -220,7 +229,7 @@ Code is written for humans first: clear names, small units and consistent format
 | Formatting | Prettier, one shared config at the repo root; format on save and in CI.                                                                               |
 | Linting    | ESLint with `typescript-eslint` strict + stylistic rules; `dependency-cruiser` for layer rules; zero warnings in CI.                                  |
 | Commits    | Conventional Commits (`feat:`, `fix:`, `docs:`…), small and focused; checked by commitlint.                                                           |
-| Tests      | Tests describe behaviour in plain names (`closes the round and opens the next one`), not implementation.                                              |
+| Tests      | Tests describe behaviour in plain names (`sends the review and opens the next round`), not implementation.                                            |
 
 ### Documentation
 
@@ -245,8 +254,8 @@ See the [README](../README.md#similar-projects).
 ## Open questions
 
 - [ ] Diff library: `@git-diff-view/react` or `react-diff-view`? Decide with a spike on a 100+ file diff.
-- [ ] Where does the DB live: one global file in the user config folder, or one per repo inside `.git/`?
+- [x] Where does the DB live? One global file in the user config folder.
 - [ ] Agent export format: XML-like tags, Markdown, or both?
-- [ ] Should uncommitted working-tree changes be a review target in v0.1 or later?
+- [x] Are uncommitted changes part of v0.1? Yes, when head is the current branch.
 - [ ] npm name: is `pairview` free, or publish as `@mickelangelopohren/pairview`?
 - [ ] License: MIT?

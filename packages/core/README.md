@@ -5,8 +5,8 @@ The heart of Pairview: the domain model and the use cases. Every shell (CLI, Cla
 ## Responsibility
 
 - `src/domain/` — entities (Review, Round, Comment, FileState), value objects and invariants.
-- `src/application/` — use cases such as `openReview`, `addComment` and `closeRound`.
-- `src/ports/` — interfaces the outside world implements: `GitPort`, `ReviewRepository`, `Clock`, `IdGenerator`.
+- `src/application/` — use cases such as `openReview`, `addComment` and `sendReview`.
+- `src/ports/` — interfaces the outside world implements: `GitPort`, `ReviewRepository`, `SnapshotStore`, `Clock`, `IdGenerator`.
 
 ## May depend on
 
