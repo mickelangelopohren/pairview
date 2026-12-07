@@ -12,6 +12,7 @@ One entry per work session, newest first. Each entry says what was done, what is
 - Chose the stack: TypeScript, React + Vite, Fastify, SQLite, Shiki.
 - Wrote the v0.1 spec: [docs/spec.md](spec.md).
 - Agreed on engineering principles (Clean Code, SOLID, Prettier, ESLint, Conventional Commits) and on documentation for humans and agents.
+- Set up the repo and connected the Claude GitHub app with push access, so AI-assisted sessions can commit directly.
 
 **Next**
 
