@@ -23,13 +23,13 @@ Later: a Claude Code plugin (MCP server) and a VS Code extension, both on the sa
 
 Pairview is built around one personal review workflow. If it doesn't fit yours, these are great alternatives:
 
-| Project | Type | Highlights |
-| --- | --- | --- |
-| [difit](https://github.com/azu/difit) | CLI + web | GitHub-style viewer for local diffs; copy comments as AI prompts; PR mode |
-| [diffx](https://github.com/wong2/diffx) | CLI + web + agent skills | Agents reply to and resolve comments through an API |
-| [diffity](https://github.com/nilbuild/diffity) | CLI + agent skills | Slash commands; the agent can leave its own comments |
-| [linemark](https://github.com/gdaybrice/linemark) | Claude Code command | Opens a browser review from Claude Code, round after round |
-| [VS Code agent review](https://code.visualstudio.com/docs/agents/run/review-code-edits) | Built into VS Code | Inline feedback on agent edits, sent back to the agent |
+| Project                                                                                 | Type                     | Highlights                                                                |
+| --------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------- |
+| [difit](https://github.com/azu/difit)                                                   | CLI + web                | GitHub-style viewer for local diffs; copy comments as AI prompts; PR mode |
+| [diffx](https://github.com/wong2/diffx)                                                 | CLI + web + agent skills | Agents reply to and resolve comments through an API                       |
+| [diffity](https://github.com/nilbuild/diffity)                                          | CLI + agent skills       | Slash commands; the agent can leave its own comments                      |
+| [linemark](https://github.com/gdaybrice/linemark)                                       | Claude Code command      | Opens a browser review from Claude Code, round after round                |
+| [VS Code agent review](https://code.visualstudio.com/docs/agents/run/review-code-edits) | Built into VS Code       | Inline feedback on agent edits, sent back to the agent                    |
 
 ## Acknowledgments
 

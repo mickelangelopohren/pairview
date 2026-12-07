@@ -2,6 +2,31 @@
 
 One entry per work session, newest first. Each entry says what was done, what is next, and which decisions are open, so any session (human or agent) can resume from here.
 
+## 2026-12-07 — Session 2: monorepo scaffold
+
+**Done**
+
+- pnpm workspace with `packages/core` (empty public API, README).
+- Strict TypeScript base config, Prettier, ESLint (typescript-eslint strict + stylistic, type-checked), Vitest.
+- dependency-cruiser rules: core is pure, adapters never import apps/ui, no circular imports.
+- commitlint (Conventional Commits) and a GitHub Actions CI running `format`, `lint`, `typecheck`, `test`, `deps:check` and commitlint on PRs.
+- `CLAUDE.md`, `CONTRIBUTING.md` and ADR-001 (hexagonal architecture).
+- Dev dependencies installed, `pnpm-lock.yaml` committed, `pnpm check` passes locally.
+- Decided: TypeScript stays on 6.0 (`~6.0`). typescript-eslint and dependency-cruiser do not support 7.0.
+- Decided: Node.js 26 LTS. The VS Code extension may need a lower build target, since it runs on the Node version bundled with VS Code.
+- Decided: tests live in each package's `tests/` folder, split by type, not next to the code.
+- Decided: dependency-cruiser (not eslint-plugin-boundaries) for layer rules.
+
+**Next**
+
+1. Open a PR for `chore/scaffold`, make CI green, merge.
+2. Implement `core/domain`: Review, Round, Comment, FileState and their invariants, with tests.
+3. Define the ports in `core/ports`.
+
+**Open decisions**
+
+- Same as session 1.
+
 ## 2026-12-07 — Session 1: idea and spec
 
 **Done**

@@ -1,0 +1,42 @@
+/**
+ * Architecture rules for Pairview (see docs/adr/0001-hexagonal-architecture.md).
+ * CI fails when any of these is broken.
+ */
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    {
+      name: 'core-is-pure',
+      comment:
+        'core holds the domain and use cases. It imports nothing outside itself: no Node built-ins, no npm packages, no other workspace packages.',
+      severity: 'error',
+      from: { path: '^packages/core/' },
+      to: { pathNot: '^packages/core/' },
+    },
+    {
+      name: 'adapters-do-not-import-apps-or-ui',
+      comment: 'Adapters implement core ports. They never depend on shells or the UI.',
+      severity: 'error',
+      from: { path: '^packages/adapters/' },
+      to: { path: '^packages/(apps|ui)/' },
+    },
+    {
+      name: 'no-circular',
+      comment: 'Circular imports hide unclear responsibilities.',
+      severity: 'error',
+      from: {},
+      to: { circular: true },
+    },
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    exclude: { path: '(^|/)(dist|coverage)/' },
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: 'tsconfig.base.json' },
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default', 'types'],
+      extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
+    },
+  },
+};
