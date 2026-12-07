@@ -2,6 +2,27 @@
 
 One entry per work session, newest first. Each entry says what was done, what is next, and which decisions are open, so any session (human or agent) can resume from here.
 
+## 2026-12-07 — Session 2: monorepo scaffold
+
+**Done**
+
+- pnpm workspace with `packages/core` (empty public API, README).
+- Strict TypeScript base config, Prettier, ESLint (typescript-eslint strict + stylistic, type-checked), Vitest.
+- dependency-cruiser rules: core is pure, adapters never import apps/ui, no circular imports.
+- commitlint (Conventional Commits) and a GitHub Actions CI running `format`, `lint`, `typecheck`, `test`, `deps:check` and commitlint on PRs.
+- `CLAUDE.md`, `CONTRIBUTING.md` and ADR-001 (hexagonal architecture).
+- Decided: dependency-cruiser (not eslint-plugin-boundaries) for layer rules.
+
+**Next**
+
+1. Install dev dependencies locally, commit `pnpm-lock.yaml`, make `pnpm check` and CI green, merge `chore/scaffold`.
+2. Implement `core/domain`: Review, Round, Comment, FileState and their invariants, with tests.
+3. Define the ports in `core/ports`.
+
+**Open decisions**
+
+- Same as session 1.
+
 ## 2026-12-07 — Session 1: idea and spec
 
 **Done**

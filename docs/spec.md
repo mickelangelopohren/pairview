@@ -218,7 +218,7 @@ Code is written for humans first: clear names, small units and consistent format
 | SOLID | Single responsibility per module; core depends on port interfaces (dependency inversion); adapters are swappable without touching core (open/closed). |
 | TypeScript | `strict: true`, no `any`, explicit return types on exported functions, errors as typed results in core. |
 | Formatting | Prettier, one shared config at the repo root; format on save and in CI. |
-| Linting | ESLint with `typescript-eslint` strict + stylistic rules, `eslint-plugin-boundaries` or `dependency-cruiser` for layer rules; zero warnings in CI. |
+| Linting | ESLint with `typescript-eslint` strict + stylistic rules; `dependency-cruiser` for layer rules; zero warnings in CI. |
 | Commits | Conventional Commits (`feat:`, `fix:`, `docs:`…), small and focused; checked by commitlint. |
 | Tests | Tests describe behaviour in plain names (`closes the round and opens the next one`), not implementation. |
 

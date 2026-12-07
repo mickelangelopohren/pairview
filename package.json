@@ -1,0 +1,18 @@
+{
+  "name": "pairview-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "deps:check": "depcruise packages --config .dependency-cruiser.cjs",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm deps:check"
+  }
+}

@@ -1,0 +1,48 @@
+# Contributing to Pairview
+
+Thanks for your interest. Pairview is a small personal project, so issues and pull requests are welcome but may take a while to get a reply.
+
+## Setup
+
+Requirements: Node.js 22+ and pnpm 10+ (`corepack enable` installs the pinned pnpm).
+
+```bash
+git clone https://github.com/mickelangelopohren/pairview.git
+cd pairview
+pnpm install
+pnpm check
+```
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `pnpm check` | Everything CI runs: format check, lint, typecheck, tests, architecture rules |
+| `pnpm format` | Format all files with Prettier |
+| `pnpm lint` | ESLint, zero warnings allowed |
+| `pnpm typecheck` | TypeScript in every package |
+| `pnpm test` | Vitest in every package |
+| `pnpm deps:check` | dependency-cruiser architecture rules |
+
+## Folder map
+
+```
+packages/
+  core/        domain model, use cases and ports (no I/O)
+  adapters/    implementations of core ports (git, SQLite)
+  ui/          React app and its ReviewClient implementations
+  apps/        shells: CLI, MCP server, VS Code extension
+docs/
+  spec.md      what we are building
+  PROGRESS.md  session log: done, next, open decisions
+  adr/         architecture decision records
+```
+
+The architecture is explained in [ADR-001](docs/adr/0001-hexagonal-architecture.md).
+
+## Commits and pull requests
+
+- Use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`.
+- Keep commits small and focused.
+- `pnpm check` must pass before you open a pull request.
+- Describe what changed and why; link the issue if there is one.
