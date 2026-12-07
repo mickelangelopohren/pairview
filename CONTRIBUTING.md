@@ -4,7 +4,7 @@ Thanks for your interest. Pairview is a small personal project, so issues and pu
 
 ## Setup
 
-Requirements: Node.js 22+ and pnpm 10+ (`corepack enable` installs the pinned pnpm).
+Requirements: Node.js 26+ and pnpm 10 (`npm install -g pnpm@10` if you do not have it; Node 26 no longer bundles Corepack).
 
 ```bash
 git clone https://github.com/mickelangelopohren/pairview.git
