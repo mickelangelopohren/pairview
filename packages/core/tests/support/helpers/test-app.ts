@@ -2,6 +2,11 @@ import {
   createAddComment,
   createDeleteComment,
   createEditComment,
+  createGetChangedFiles,
+  createGetFileContent,
+  createGetFileDiff,
+  createListProjects,
+  createListRefs,
   createOpenReview,
   createRefreshReview,
   createSendReview,
@@ -9,12 +14,18 @@ import {
   type AddComment,
   type DeleteComment,
   type EditComment,
+  type GetChangedFiles,
+  type GetFileContent,
+  type GetFileDiff,
+  type ListProjects,
+  type ListRefs,
   type OpenReview,
   type RefreshReview,
   type SendReview,
   type SetViewed,
 } from '../../../src/index.js';
 import { FakeClock } from '../fakes/fake-clock.js';
+import { FakeLineDiff } from '../fakes/fake-line-diff.js';
 import { FakeGit } from '../fakes/fake-git.js';
 import { InMemoryReviews } from '../fakes/in-memory-reviews.js';
 import { InMemorySnapshots } from '../fakes/in-memory-snapshots.js';
@@ -25,6 +36,7 @@ export class TestApp {
   readonly clock = new FakeClock(STARTED_AT);
   readonly ids = new SequentialIds();
   readonly git = new FakeGit();
+  readonly lineDiff = new FakeLineDiff();
   readonly reviews = new InMemoryReviews();
   readonly snapshots = new InMemorySnapshots();
 
@@ -35,4 +47,9 @@ export class TestApp {
   readonly deleteComment: DeleteComment = createDeleteComment(this);
   readonly setViewed: SetViewed = createSetViewed(this);
   readonly sendReview: SendReview = createSendReview(this);
+  readonly listProjects: ListProjects = createListProjects(this);
+  readonly listRefs: ListRefs = createListRefs(this);
+  readonly getChangedFiles: GetChangedFiles = createGetChangedFiles(this);
+  readonly getFileDiff: GetFileDiff = createGetFileDiff(this);
+  readonly getFileContent: GetFileContent = createGetFileContent(this);
 }

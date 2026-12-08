@@ -1,9 +1,9 @@
-import type { ContentHash } from './file-state.js';
+import type { FileVersion } from './file-version.js';
 
 export interface SnapshotFile {
   readonly path: string;
-  readonly contentHash: ContentHash;
-  readonly content: Uint8Array | null;
+  // A deleted file has no version.
+  readonly version: FileVersion | null;
 }
 
 export interface ChangedFiles {

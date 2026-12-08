@@ -16,17 +16,22 @@ One entry per work session, newest first. Each entry says what was done, what is
 - Implemented the pairing loop in `core/application`, with the ports it needs and in-memory fakes: openReview, refreshReview, addComment, editComment, deleteComment, setViewed, sendReview.
 - Decided: opening and refreshing take the snapshot, and Send refers to it by id, so a round holds exactly what was on screen.
 - Decided: `ReviewRepository` updates must be atomic, so simultaneous actions cannot overwrite each other.
+- Merged the pairing loop (PR #4) and the CI actions update (PR #5).
+- Implemented the use cases that show changes: listProjects, listRefs, getChangedFiles, getFileDiff, getFileContent.
+- Decided: snapshots keep text only. Binary files are tracked by hash and shown without lines.
+- Decided: a file keeps showing the comments of every round, so fixes can be checked against earlier feedback.
 
 **Next**
 
-1. Implement the remaining use cases: listProjects, listRefs, getChangedFiles, getFileDiff, getFileContent, exportForAgent.
-2. Build the adapters: `git-cli` and `storage-sqlite`.
+1. Implement the last use case, exportForAgent.
+2. Build the adapters: `git-cli`, `storage-sqlite` and one for `LineDiff`.
 3. Build the CLI app and the web UI.
 
 **Open decisions**
 
 - Diff library: `@git-diff-view/react` or `react-diff-view` (spike needed).
 - Agent export format: XML-like tags, Markdown, or both.
+- Renames: the spec lists status R, but core shows a rename as a deleted file plus an added one for now.
 - v0.2: how the AI replies to and resolves comments, since sent rounds are read-only.
 - License (MIT suggested).
 
