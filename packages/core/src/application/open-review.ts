@@ -12,15 +12,15 @@ export function createOpenReview(dependencies: LoadReviewDependencies): OpenRevi
     const changedFiles = await git.readChangedFiles(target);
     if (!changedFiles.ok) return changedFiles;
 
-    const review = await reviews.findOrCreate(target, () =>
-      startReview({
-        ...target,
-        id: ids.generate(),
-        firstRoundId: ids.generate(),
-        startedAt: clock.now(),
-      }),
-    );
+    const newReview = {
+      ...target,
+      id: ids.generate(),
+      firstRoundId: ids.generate(),
+      startedAt: clock.now(),
+    };
+    const review = await reviews.findOrCreate(target, () => startReview(newReview));
+    const loadedReview = await takeSnapshot(dependencies, review, changedFiles.value);
 
-    return succeed(await takeSnapshot(dependencies, review, changedFiles.value));
+    return succeed(loadedReview);
   };
 }

@@ -24,8 +24,9 @@ export type AddComment = (
 ) => Promise<Result<Review, ReviewNotFound | FindRoundError | CommentBodyError>>;
 
 export function createAddComment({ reviews, clock, ids }: AddCommentDependencies): AddComment {
-  return ({ reviewId, ...comment }) =>
-    reviews.update(reviewId, (review) =>
-      addComment(review, { ...comment, id: ids.generate(), createdAt: clock.now() }),
-    );
+  return ({ reviewId, ...comment }) => {
+    const newComment = { ...comment, id: ids.generate(), createdAt: clock.now() };
+
+    return reviews.update(reviewId, (review) => addComment(review, newComment));
+  };
 }

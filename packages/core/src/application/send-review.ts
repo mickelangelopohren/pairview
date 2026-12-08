@@ -29,14 +29,8 @@ export function createSendReview(dependencies: SendReviewDependencies): SendRevi
     const snapshot = await snapshots.findById(snapshotId);
     if (snapshot?.reviewId !== reviewId) return fail('snapshot-not-found');
 
-    const result = await reviews.update(reviewId, (review) =>
-      sendReview(review, {
-        roundId,
-        snapshotId,
-        nextRoundId: ids.generate(),
-        sentAt: clock.now(),
-      }),
-    );
+    const round = { roundId, snapshotId, nextRoundId: ids.generate(), sentAt: clock.now() };
+    const result = await reviews.update(reviewId, (review) => sendReview(review, round));
     if (result.ok) await deleteUnsentSnapshots(snapshots, result.value);
 
     return result;

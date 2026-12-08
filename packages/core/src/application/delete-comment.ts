@@ -17,6 +17,7 @@ export type DeleteComment = (
 ) => Promise<Result<Review, ReviewNotFound | FindCommentError>>;
 
 export function createDeleteComment({ reviews }: DeleteCommentDependencies): DeleteComment {
-  return ({ reviewId, commentId }) =>
-    reviews.update(reviewId, (review) => deleteComment(review, commentId));
+  return ({ reviewId, commentId }) => {
+    return reviews.update(reviewId, (review) => deleteComment(review, commentId));
+  };
 }

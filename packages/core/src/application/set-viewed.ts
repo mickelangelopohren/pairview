@@ -20,12 +20,19 @@ export type SetViewedRequest =
 export type SetViewed = (request: SetViewedRequest) => Promise<Result<Review, ReviewNotFound>>;
 
 export function createSetViewed({ reviews }: SetViewedDependencies): SetViewed {
-  return (request) =>
-    reviews.update(request.reviewId, (review) =>
-      succeed(
-        request.viewed
-          ? markViewed(review, request.path, request.contentHash)
-          : unmarkViewed(review, request.path),
-      ),
-    );
+  return (request) => {
+    const changeViewed = (review: Review) => applyViewed(review, request);
+
+    return reviews.update(request.reviewId, changeViewed);
+  };
+}
+
+function applyViewed(review: Review, request: SetViewedRequest): Result<Review, never> {
+  if (!request.viewed) {
+    const unmarkedReview = unmarkViewed(review, request.path);
+    return succeed(unmarkedReview);
+  }
+
+  const markedReview = markViewed(review, request.path, request.contentHash);
+  return succeed(markedReview);
 }

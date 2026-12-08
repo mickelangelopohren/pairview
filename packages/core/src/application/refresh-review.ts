@@ -17,6 +17,8 @@ export function createRefreshReview(dependencies: LoadReviewDependencies): Refre
     const changedFiles = await git.readChangedFiles(review);
     if (!changedFiles.ok) return changedFiles;
 
-    return succeed(await takeSnapshot(dependencies, review, changedFiles.value));
+    const loadedReview = await takeSnapshot(dependencies, review, changedFiles.value);
+
+    return succeed(loadedReview);
   };
 }

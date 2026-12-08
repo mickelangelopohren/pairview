@@ -24,8 +24,9 @@ export type EditComment = (
 ) => Promise<Result<Review, ReviewNotFound | FindCommentError | CommentBodyError>>;
 
 export function createEditComment({ reviews, clock }: EditCommentDependencies): EditComment {
-  return ({ reviewId, commentId, body }) =>
-    reviews.update(reviewId, (review) =>
-      editComment(review, { commentId, body, editedAt: clock.now() }),
-    );
+  return ({ reviewId, commentId, body }) => {
+    const edit = { commentId, body, editedAt: clock.now() };
+
+    return reviews.update(reviewId, (review) => editComment(review, edit));
+  };
 }
