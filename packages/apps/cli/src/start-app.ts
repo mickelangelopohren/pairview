@@ -1,0 +1,66 @@
+import { GitCli } from '@pairview/git-cli';
+import { JsLineDiff } from '@pairview/line-diff';
+import { SqliteStorage } from '@pairview/storage-sqlite';
+import type { FastifyInstance } from 'fastify';
+import { randomUUID } from 'node:crypto';
+import { createServer } from './server/create-server.js';
+import { createSessionToken } from './server/session-token.js';
+import { createUseCases } from './use-cases.js';
+import { UserError } from './user-error.js';
+
+const LOCAL_HOST = '127.0.0.1';
+
+export interface AppOptions {
+  readonly rootDir: string;
+  readonly databasePath: string;
+  readonly port: number;
+}
+
+export interface RunningApp {
+  readonly url: string;
+  close(): Promise<void>;
+}
+
+export async function startApp({ rootDir, databasePath, port }: AppOptions): Promise<RunningApp> {
+  const storage = new SqliteStorage(databasePath);
+  const useCases = createUseCases({
+    git: new GitCli(),
+    reviews: storage.reviews,
+    snapshots: storage.snapshots,
+    lineDiff: new JsLineDiff(),
+    clock: { now: () => new Date() },
+    ids: { generate: () => randomUUID() },
+  });
+  const token = createSessionToken();
+  const server = createServer({ rootDir, token, useCases });
+
+  server.addHook('onClose', (_server, done) => {
+    storage.close();
+    done();
+  });
+
+  const address = await listen(server, port);
+
+  // Browsers never send what comes after the #, so the token stays out of requests and logs.
+  const url = `${address}/#token=${token}`;
+
+  return { url, close: () => server.close() };
+}
+
+async function listen(server: FastifyInstance, port: number): Promise<string> {
+  try {
+    return await server.listen({ host: LOCAL_HOST, port });
+  } catch (error) {
+    await server.close();
+
+    throw describeListenError(error, port);
+  }
+}
+
+function describeListenError(error: unknown, port: number): unknown {
+  const isPortTaken = error instanceof Error && 'code' in error && error.code === 'EADDRINUSE';
+
+  if (!isPortTaken) return error;
+
+  return new UserError(`Port ${String(port)} is in use. Choose another: pairview --port <number>`);
+}

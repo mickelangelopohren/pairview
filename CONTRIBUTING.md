@@ -18,6 +18,7 @@ pnpm check
 | Script            | What it does                                                                 |
 | ----------------- | ---------------------------------------------------------------------------- |
 | `pnpm check`      | Everything CI runs: format check, lint, typecheck, tests, architecture rules |
+| `pnpm start`      | Build every package and start the local server                               |
 | `pnpm format`     | Format all files with Prettier                                               |
 | `pnpm lint`       | ESLint, zero warnings allowed                                                |
 | `pnpm typecheck`  | TypeScript in every package                                                  |
@@ -29,6 +30,7 @@ pnpm check
 ```
 packages/
   core/        domain model, use cases and ports (no I/O)
+  shared/      API contract between the server and the web app
   adapters/    implementations of core ports (git, SQLite)
   ui/          React app and its ReviewClient implementations
   apps/        shells: CLI, MCP server, VS Code extension

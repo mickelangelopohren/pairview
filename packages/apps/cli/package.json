@@ -1,0 +1,24 @@
+{
+  "name": "@pairview/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The local Pairview app: a command that starts the server.",
+  "type": "module",
+  "bin": {
+    "pairview": "./dist/main.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pairview/core": "workspace:*",
+    "@pairview/git-cli": "workspace:*",
+    "@pairview/line-diff": "workspace:*",
+    "@pairview/shared": "workspace:*",
+    "@pairview/storage-sqlite": "workspace:*",
+    "fastify": "^5.12.8",
+    "typebox": "^1.4.8"
+  }
+}

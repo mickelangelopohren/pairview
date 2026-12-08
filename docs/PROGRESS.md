@@ -27,10 +27,13 @@ One entry per work session, newest first. Each entry says what was done, what is
 - Packages import each other's source in development through the `@pairview/source` export condition, so checks need no build.
 - Merged `git-cli` (PR #8) and built the `line-diff` adapter, using the `diff` library.
 - Merged `line-diff` (PR #9) and built the `storage-sqlite` adapter, using Node's built-in SQLite (ADR-002).
+- Merged `storage-sqlite` (PR #10) and built the local server in `apps/cli`, with its API contract in `packages/shared`.
+- Decided: the session token goes in the URL fragment, and API calls send it as a bearer token.
+- Decided: TypeBox instead of Zod, because Fastify validates its schemas natively.
 
 **Next**
 
-1. Build the CLI app: the local server, then the web UI.
+1. Pick the diff library with a spike, then build the web UI and serve it from the CLI.
 
 **Open decisions**
 

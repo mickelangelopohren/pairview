@@ -1,0 +1,22 @@
+{
+  "name": "@pairview/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The HTTP API's request schemas and response types, used by the server and the web app.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@pairview/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@pairview/core": "workspace:*",
+    "typebox": "^1.4.8"
+  }
+}

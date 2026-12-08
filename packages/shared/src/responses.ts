@@ -1,0 +1,50 @@
+import type {
+  FileContent,
+  FileDiff,
+  FileSummary,
+  ProjectRefs,
+  Review,
+  Snapshot,
+} from '@pairview/core';
+
+// JSON has no dates, so they arrive as text.
+export type Json<Value> = Value extends Date
+  ? string
+  : Value extends object
+    ? { [Key in keyof Value]: Json<Value[Key]> }
+    : Value;
+
+export interface ProjectSummary {
+  readonly repoId: string;
+  readonly name: string;
+  readonly path: string;
+}
+
+export interface LoadedReviewSummary {
+  readonly review: Review;
+  // The files stay on the server, since together they can be very large.
+  readonly snapshot: Pick<Snapshot, 'id' | 'takenAt'>;
+}
+
+export interface ExportResponse {
+  readonly markdown: string;
+}
+
+export interface ErrorResponse {
+  readonly code: string;
+  readonly message: string;
+  readonly details?: readonly ErrorDetail[];
+}
+
+export interface ErrorDetail {
+  readonly field: string;
+  readonly message: string;
+}
+
+export type ProjectsResponse = readonly ProjectSummary[];
+export type RefsResponse = Json<ProjectRefs>;
+export type ReviewResponse = Json<Review>;
+export type LoadedReviewResponse = Json<LoadedReviewSummary>;
+export type ChangedFilesResponse = Json<readonly FileSummary[]>;
+export type FileDiffResponse = Json<FileDiff>;
+export type FileContentResponse = Json<FileContent>;
