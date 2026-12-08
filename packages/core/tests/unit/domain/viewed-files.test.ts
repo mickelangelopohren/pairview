@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isViewed, markViewed, unmarkViewed } from '../../../src/index.js';
+import { isViewed, markViewed, unmarkViewed } from '../../../src/domain/viewed-files.js';
 import { aReview, sent } from '../../support/fixtures/review-fixtures.js';
 
 const PATH = 'src/cart.ts';

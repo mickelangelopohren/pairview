@@ -83,18 +83,20 @@ The core exposes use cases to the shells and depends only on driven ports; every
 
 ### Use cases (`core/application`)
 
-| Use case                                 | Input                                   | Output                                    |
-| ---------------------------------------- | --------------------------------------- | ----------------------------------------- |
-| listProjects                             | rootDir                                 | repos found under rootDir                 |
-| listRefs                                 | repoPath                                | local and remote branches, current branch |
-| openReview                               | repoPath, baseRef, headRef              | Review + open Round (created or resumed)  |
-| getChangedFiles                          | reviewId, mode (round / full)           | FileDiff summaries + viewed state         |
-| getFileDiff                              | reviewId, path, mode                    | FileDiff with hunks + comments on it      |
-| getFileContent                           | reviewId, path                          | full file at head + comments on it        |
-| setViewed                                | reviewId, path, viewed                  | FileState                                 |
-| addComment / editComment / deleteComment | roundId, LineRef, body                  | Comment                                   |
-| sendReview                               | reviewId                                | sent Round + new open Round               |
-| exportForAgent                           | reviewId, roundId? (default: last sent) | structured text of the round's comments   |
+| Use case                    | Input                                      | Output                                                        |
+| --------------------------- | ------------------------------------------ | ------------------------------------------------------------- |
+| listProjects                | rootDir                                    | repos found under rootDir                                     |
+| listRefs                    | repoPath                                   | local and remote branches, current branch                     |
+| openReview                  | repoPath, baseRef, headRef                 | Review (created or resumed) + Snapshot of the files on screen |
+| refreshReview               | reviewId                                   | Review + new Snapshot of the files on screen                  |
+| getChangedFiles             | reviewId, mode (round / full)              | FileDiff summaries + viewed state                             |
+| getFileDiff                 | reviewId, path, mode                       | FileDiff with hunks + comments on it                          |
+| getFileContent              | reviewId, path                             | full file at head + comments on it                            |
+| setViewed                   | reviewId, path, viewed, contentHash        | updated Review                                                |
+| addComment                  | reviewId, roundId, LineRef, codeLine, body | updated Review                                                |
+| editComment / deleteComment | reviewId, commentId, body (edit only)      | updated Review                                                |
+| sendReview                  | reviewId, roundId, snapshotId              | Review with the sent Round + new open Round                   |
+| exportForAgent              | reviewId, roundId? (default: last sent)    | structured text of the round's comments                       |
 
 ### Driven ports (`core/ports`)
 
@@ -170,14 +172,15 @@ The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Ea
 | GET    | `/api/projects`                           | listProjects                                |
 | GET    | `/api/projects/:repoId/refs`              | listRefs                                    |
 | POST   | `/api/reviews`                            | openReview (body: repoId, baseRef, headRef) |
+| POST   | `/api/reviews/:id/refresh`                | refreshReview                               |
 | GET    | `/api/reviews/:id/files?mode=round\|full` | getChangedFiles                             |
 | GET    | `/api/reviews/:id/files/diff?path=&mode=` | getFileDiff                                 |
 | GET    | `/api/reviews/:id/files/content?path=`    | getFileContent                              |
-| PUT    | `/api/reviews/:id/files/viewed`           | setViewed (body: path, viewed)              |
-| POST   | `/api/rounds/:id/comments`                | addComment                                  |
-| PATCH  | `/api/comments/:id`                       | editComment                                 |
-| DELETE | `/api/comments/:id`                       | deleteComment                               |
-| POST   | `/api/reviews/:id/send`                   | sendReview                                  |
+| PUT    | `/api/reviews/:id/files/viewed`           | setViewed (body: path, viewed, contentHash) |
+| POST   | `/api/reviews/:id/comments`               | addComment                                  |
+| PATCH  | `/api/reviews/:id/comments/:commentId`    | editComment                                 |
+| DELETE | `/api/reviews/:id/comments/:commentId`    | deleteComment                               |
+| POST   | `/api/reviews/:id/send`                   | sendReview (body: roundId, snapshotId)      |
 | GET    | `/api/reviews/:id/export?format=agent`    | exportForAgent                              |
 
 Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, so clients never send raw filesystem paths.

@@ -1,6 +1,6 @@
 import { isBlank, type Comment, type LineRef } from './comment.js';
 import { fail, succeed, type Result } from './result.js';
-import type { Review } from './review.js';
+import { findRoundError, type FindRoundError, type Review } from './review.js';
 
 export interface AddCommentInput extends LineRef {
   readonly id: string;
@@ -16,7 +16,6 @@ export interface EditCommentInput {
   readonly editedAt: Date;
 }
 
-export type FindRoundError = 'round-already-sent' | 'round-not-found';
 export type FindCommentError = 'round-already-sent' | 'comment-not-found';
 export type CommentBodyError = 'blank-comment';
 
@@ -66,13 +65,6 @@ export function deleteComment(review: Review, commentId: string): Result<Review,
   const comments = review.openRound.comments.filter((comment) => comment.id !== commentId);
 
   return succeed(withOpenComments(review, comments));
-}
-
-function findRoundError(review: Review, roundId: string): FindRoundError | null {
-  if (review.openRound.id === roundId) return null;
-
-  const wasSent = review.sentRounds.some((round) => round.id === roundId);
-  return wasSent ? 'round-already-sent' : 'round-not-found';
 }
 
 function findCommentError(review: Review, commentId: string): FindCommentError | null {

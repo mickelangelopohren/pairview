@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addComment, deleteComment, editComment } from '../../../src/index.js';
+import { addComment, deleteComment, editComment } from '../../../src/domain/review-comments.js';
 import {
   aCommentInput,
   aReview,

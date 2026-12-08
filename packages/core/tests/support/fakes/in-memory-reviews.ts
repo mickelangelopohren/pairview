@@ -1,0 +1,46 @@
+import {
+  fail,
+  type Result,
+  type Review,
+  type ReviewNotFound,
+  type ReviewRepository,
+  type ReviewTarget,
+} from '../../../src/index.js';
+
+export class InMemoryReviews implements ReviewRepository {
+  private readonly reviews = new Map<string, Review>();
+
+  get all(): readonly Review[] {
+    return [...this.reviews.values()];
+  }
+
+  findById(reviewId: string): Promise<Review | null> {
+    return Promise.resolve(this.reviews.get(reviewId) ?? null);
+  }
+
+  findOrCreate(target: ReviewTarget, create: () => Review): Promise<Review> {
+    const review = this.all.find((existing) => hasTarget(existing, target)) ?? create();
+    this.reviews.set(review.id, review);
+    return Promise.resolve(review);
+  }
+
+  update<Failure>(
+    reviewId: string,
+    change: (review: Review) => Result<Review, Failure>,
+  ): Promise<Result<Review, Failure | ReviewNotFound>> {
+    const review = this.reviews.get(reviewId);
+    if (review === undefined) return Promise.resolve(fail('review-not-found'));
+
+    const result = change(review);
+    if (result.ok) this.reviews.set(reviewId, result.value);
+    return Promise.resolve(result);
+  }
+}
+
+function hasTarget(review: Review, target: ReviewTarget): boolean {
+  return (
+    review.repoPath === target.repoPath &&
+    review.baseRef === target.baseRef &&
+    review.headRef === target.headRef
+  );
+}

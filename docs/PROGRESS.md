@@ -12,11 +12,16 @@ One entry per work session, newest first. Each entry says what was done, what is
 - Decided: Pairview only reads git, and stores its data in the user config folder, never in the reviewed project.
 - Decided: uncommitted changes are included when head is the current branch.
 - Updated the spec to match.
+- Merged the core domain (PR #3).
+- Implemented the pairing loop in `core/application`, with the ports it needs and in-memory fakes: openReview, refreshReview, addComment, editComment, deleteComment, setViewed, sendReview.
+- Decided: opening and refreshing take the snapshot, and Send refers to it by id, so a round holds exactly what was on screen.
+- Decided: `ReviewRepository` updates must be atomic, so simultaneous actions cannot overwrite each other.
 
 **Next**
 
-1. Define the ports in `core/ports`: GitPort, ReviewRepository, SnapshotStore, Clock, IdGenerator.
-2. Implement the use cases in `core/application`, tested with in-memory fakes.
+1. Implement the remaining use cases: listProjects, listRefs, getChangedFiles, getFileDiff, getFileContent, exportForAgent.
+2. Build the adapters: `git-cli` and `storage-sqlite`.
+3. Build the CLI app and the web UI.
 
 **Open decisions**
 

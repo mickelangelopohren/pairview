@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOutdated, type Comment } from '../../../src/index.js';
+import { isOutdated, type Comment } from '../../../src/domain/comment.js';
 import { COMMENTED_AT } from '../../support/fixtures/review-fixtures.js';
 
 describe('isOutdated', () => {

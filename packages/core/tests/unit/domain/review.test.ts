@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sendReview } from '../../../src/domain/review.js';
 import {
   aReview,
   aReviewWithComment,
@@ -51,6 +52,20 @@ describe('sendReview', () => {
 
   it('can be sent without comments', () => {
     expect(sent(aReview()).sentRounds).toHaveLength(1);
+  });
+
+  it.each([
+    ['round-1', 'round-already-sent'],
+    ['unknown', 'round-not-found'],
+  ])('rejects sending %s when it is not the open round', (roundId, error) => {
+    const result = sendReview(sent(aReview()), {
+      roundId,
+      snapshotId: 'snapshot-2',
+      nextRoundId: 'round-3',
+      sentAt: SENT_AT,
+    });
+
+    expect(result).toEqual({ ok: false, error });
   });
 
   it('does not modify the original review', () => {
