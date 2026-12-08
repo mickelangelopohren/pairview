@@ -210,7 +210,8 @@ Everything is TypeScript in a pnpm monorepo; library choices below are the start
 
 - Bind to `127.0.0.1` only; never `0.0.0.0` by default.
 - Run git with `execFile` and an args array; validate refs with `git check-ref-format` and resolve them to SHAs before use.
-- Run only read-only git commands, with `GIT_OPTIONAL_LOCKS=0` so that git does not refresh the index.
+- Run only read-only git commands, with `GIT_OPTIONAL_LOCKS=0` and `diff.autoRefreshIndex=false` so that git does not refresh the index.
+- Never run commands configured in the reviewed project, such as git filters (including LFS) or file system monitors.
 - Leave git-ignored files, such as `.env`, out of diffs and snapshots.
 - Accept only `repoId`s issued by the server; reject paths outside the scanned root.
 - Require a random session token (printed in the URL the CLI opens) on every API call, so other local pages cannot call the API.
