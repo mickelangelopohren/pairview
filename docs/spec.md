@@ -152,7 +152,7 @@ packages/
   adapters/
     git-cli/             # GitPort via execFile('git', [...])
     line-diff/           # LineDiff via the diff library
-    storage-sqlite/      # ReviewRepository and SnapshotStore via better-sqlite3
+    storage-sqlite/      # ReviewRepository and SnapshotStore via node:sqlite
   ui/
     web/                 # React app, depends on the ReviewClient port
     client-http/         # ReviewClient over HTTP
@@ -191,21 +191,21 @@ Errors use one shape, `{ code, message, details? }`, with 400 for validation, 40
 
 Everything is TypeScript in a pnpm monorepo; library choices below are the starting picks and can change per ADR.
 
-| Area                | Choice                                                                      |
-| ------------------- | --------------------------------------------------------------------------- |
-| Language / runtime  | TypeScript (strict), Node.js LTS                                            |
-| Monorepo            | pnpm workspaces, project references                                         |
-| Backend (CLI shell) | Fastify, Zod for request validation                                         |
-| Git                 | `git` binary via `execFile` (args array, no shell)                          |
-| Storage             | SQLite via `better-sqlite3`, one DB file in the user config folder          |
-| Frontend            | React + Vite                                                                |
-| Diff rendering      | `@git-diff-view/react` or `react-diff-view` (spike to decide)               |
-| Syntax highlighting | Shiki                                                                       |
-| Large lists         | TanStack Virtual                                                            |
-| Data / UI state     | TanStack Query / Zustand                                                    |
-| Tests               | Vitest; core tested with fake ports; adapters tested against temp git repos |
-| Boundaries          | `dependency-cruiser` rule in CI: `core` imports nothing outside itself      |
-| CI                  | GitHub Actions: lint, typecheck, test, boundary check                       |
+| Area                | Choice                                                                          |
+| ------------------- | ------------------------------------------------------------------------------- |
+| Language / runtime  | TypeScript (strict), Node.js LTS                                                |
+| Monorepo            | pnpm workspaces, project references                                             |
+| Backend (CLI shell) | Fastify, Zod for request validation                                             |
+| Git                 | `git` binary via `execFile` (args array, no shell)                              |
+| Storage             | SQLite via Node's built-in `node:sqlite`, one DB file in the user config folder |
+| Frontend            | React + Vite                                                                    |
+| Diff rendering      | `@git-diff-view/react` or `react-diff-view` (spike to decide)                   |
+| Syntax highlighting | Shiki                                                                           |
+| Large lists         | TanStack Virtual                                                                |
+| Data / UI state     | TanStack Query / Zustand                                                        |
+| Tests               | Vitest; core tested with fake ports; adapters tested against temp git repos     |
+| Boundaries          | `dependency-cruiser` rule in CI: `core` imports nothing outside itself          |
+| CI                  | GitHub Actions: lint, typecheck, test, boundary check                           |
 
 ### Security
 

@@ -1,0 +1,165 @@
+import { fail, succeed, type Review } from '@pairview/core';
+import { describe, expect, it, vi } from 'vitest';
+import { aComment, aReview, aSentReview, TARGET } from '../support/fixtures/storage-fixtures.js';
+import { createDatabasePath, openStorage } from '../support/helpers/temp-database.js';
+
+function addComment(review: Review, id: string): Review {
+  const comments = [...review.openRound.comments, aComment(id)];
+
+  return { ...review, openRound: { ...review.openRound, comments } };
+}
+
+describe('findById', () => {
+  it('finds nothing when the review does not exist', async () => {
+    const { reviews } = openStorage();
+
+    expect(await reviews.findById('unknown')).toBeNull();
+  });
+
+  it('returns the review exactly as it was saved', async () => {
+    const { reviews } = openStorage();
+    await reviews.findOrCreate(TARGET, aSentReview);
+
+    expect(await reviews.findById('review-1')).toStrictEqual(aSentReview());
+  });
+
+  it('rejects when the database is closed', async () => {
+    const storage = openStorage();
+    storage.close();
+
+    await expect(storage.reviews.findById('review-1')).rejects.toThrow();
+  });
+});
+
+describe('findOrCreate', () => {
+  it('returns the existing review of the same target', async () => {
+    const { reviews } = openStorage();
+    await reviews.findOrCreate(TARGET, aReview);
+    const create = vi.fn(() => aReview({ id: 'review-2' }));
+
+    const review = await reviews.findOrCreate(TARGET, create);
+
+    expect(review).toEqual(aReview());
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it.each([{ repoPath: '/projects/blog' }, { baseRef: 'origin/main' }, { headRef: 'fix/tax' }])(
+    'creates another review when the target differs by %j',
+    async (difference) => {
+      const { reviews } = openStorage();
+      const otherReview = aReview({ id: 'review-2', ...difference });
+      await reviews.findOrCreate(TARGET, aReview);
+
+      const review = await reviews.findOrCreate(otherReview, () => otherReview);
+
+      expect(review.id).toBe('review-2');
+    },
+  );
+
+  it('creates one review when two connections open the same target', async () => {
+    const path = createDatabasePath();
+    const first = openStorage(path);
+    const second = openStorage(path);
+
+    const [created, found] = await Promise.all([
+      first.reviews.findOrCreate(TARGET, aReview),
+      second.reviews.findOrCreate(TARGET, () => aReview({ id: 'review-2' })),
+    ]);
+
+    expect(found).toEqual(created);
+  });
+});
+
+describe('update', () => {
+  it('saves and returns the changed review', async () => {
+    const { reviews } = openStorage();
+    await reviews.findOrCreate(TARGET, aReview);
+
+    const result = await reviews.update('review-1', (review) =>
+      succeed(addComment(review, 'comment-1')),
+    );
+
+    const expectedReview = addComment(aReview(), 'comment-1');
+    expect(result).toEqual({ ok: true, value: expectedReview });
+    expect(await reviews.findById('review-1')).toStrictEqual(expectedReview);
+  });
+
+  it('saves nothing when the change fails', async () => {
+    const { reviews } = openStorage();
+    await reviews.findOrCreate(TARGET, aReview);
+
+    expect(await reviews.update('review-1', () => fail('blank-comment'))).toEqual({
+      ok: false,
+      error: 'blank-comment',
+    });
+    expect(await reviews.findById('review-1')).toEqual(aReview());
+  });
+
+  it('keeps working after a change throws', async () => {
+    const { reviews } = openStorage();
+    await reviews.findOrCreate(TARGET, aReview);
+    const explode = (): never => {
+      throw new Error('Unexpected');
+    };
+
+    await expect(reviews.update('review-1', explode)).rejects.toThrow('Unexpected');
+
+    const result = await reviews.update('review-1', (review) => succeed(review));
+    expect(result.ok).toBe(true);
+  });
+
+  it('rejects an unknown review', async () => {
+    const { reviews } = openStorage();
+
+    expect(await reviews.update('unknown', (review) => succeed(review))).toEqual({
+      ok: false,
+      error: 'review-not-found',
+    });
+  });
+
+  it('changes only that review', async () => {
+    const { reviews } = openStorage();
+    const otherReview = aReview({ id: 'review-2', headRef: 'fix/tax' });
+    await reviews.findOrCreate(TARGET, aReview);
+    await reviews.findOrCreate(otherReview, () => otherReview);
+
+    await reviews.update('review-1', (review) => succeed(addComment(review, 'comment-1')));
+
+    expect(await reviews.findById('review-2')).toEqual(otherReview);
+  });
+
+  it('loses nothing when many changes happen at once', async () => {
+    const path = createDatabasePath();
+    const first = openStorage(path);
+    const second = openStorage(path);
+    const ids = Array.from({ length: 50 }, (_, index) => `comment-${String(index)}`);
+    await first.reviews.findOrCreate(TARGET, aReview);
+
+    const updates = ids.map((id, index) => {
+      const { reviews } = index % 2 === 0 ? first : second;
+
+      return reviews.update('review-1', (review) => succeed(addComment(review, id)));
+    });
+    await Promise.all(updates);
+
+    const review = await first.reviews.findById('review-1');
+    expect(review?.openRound.comments.map(({ id }) => id).sort()).toEqual(ids.sort());
+  });
+
+  it('locks out other connections until the change is saved', async () => {
+    const path = createDatabasePath();
+    const first = openStorage(path);
+    const second = openStorage(path, { lockTimeoutMs: 0 });
+    await first.reviews.findOrCreate(TARGET, aReview);
+    let competingUpdate: Promise<unknown> = Promise.resolve();
+
+    await first.reviews.update('review-1', (review) => {
+      competingUpdate = second.reviews.update('review-1', (other) => succeed(other));
+      competingUpdate.catch(() => undefined);
+
+      return succeed(review);
+    });
+
+    await expect(competingUpdate).rejects.toThrow('database is locked');
+  });
+});
