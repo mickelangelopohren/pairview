@@ -21,6 +21,14 @@ module.exports = {
       to: { path: '^packages/(apps|ui)/' },
     },
     {
+      name: 'shared-only-imports-core',
+      comment:
+        'shared is the API contract. Both the server and the web app must be able to use it.',
+      severity: 'error',
+      from: { path: '^packages/shared/' },
+      to: { path: '^packages/(adapters|apps|ui)/' },
+    },
+    {
       name: 'no-circular',
       comment: 'Circular imports hide unclear responsibilities.',
       severity: 'error',

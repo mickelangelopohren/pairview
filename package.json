@@ -7,6 +7,8 @@
     "node": ">=26"
   },
   "scripts": {
+    "build": "pnpm -r build",
+    "start": "pnpm build && node packages/apps/cli/dist/main.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings=0",

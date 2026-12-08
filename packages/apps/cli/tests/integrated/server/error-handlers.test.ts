@@ -1,0 +1,53 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createServer } from '../../../src/server/create-server.js';
+import type { UseCases } from '../../../src/use-cases.js';
+import { TestApp } from '../../support/helpers/test-app.js';
+
+describe('errors', () => {
+  it('says which fields of a request are wrong', async () => {
+    const app = await TestApp.start();
+    const body = { repoId: 'x', baseRef: 'main\0', headRef: 'feature' };
+
+    const response = await app.call('POST', '/reviews', body);
+
+    const details = [{ field: 'baseRef', message: 'Must be a branch name' }];
+    expect(response).toMatchObject({ status: 400, body: { code: 'invalid-request', details } });
+  });
+
+  it('refuses malformed JSON', async () => {
+    const app = await TestApp.start();
+    const headers = { authorization: `Bearer ${app.token}`, 'content-type': 'application/json' };
+
+    const response = await fetch(`${app.origin}/api/reviews`, {
+      method: 'POST',
+      headers,
+      body: '{',
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: 'invalid-request' });
+  });
+
+  it('reports an unknown address', async () => {
+    const app = await TestApp.start();
+
+    const response = await app.call('GET', '/missing');
+
+    expect(response).toMatchObject({ status: 404, body: { code: 'route-not-found' } });
+  });
+
+  it('hides the details of an unexpected failure', async () => {
+    const listProjects = vi.fn().mockRejectedValue(new Error('secret detail'));
+    const useCases = { listProjects } as unknown as UseCases;
+    const server = createServer({ rootDir: '/', token: 'token', useCases });
+
+    const response = await server.inject({
+      url: '/api/projects',
+      headers: { authorization: 'Bearer token' },
+    });
+
+    expect(response.statusCode).toBe(500);
+    expect(response.json()).toMatchObject({ code: 'internal-error' });
+    expect(response.body).not.toContain('secret detail');
+  });
+});
