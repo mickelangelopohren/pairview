@@ -1,6 +1,6 @@
 import { isBlank, type Comment, type LineRef } from './comment.js';
 import { fail, succeed, type Result } from './result.js';
-import type { Review } from './review.js';
+import { findRoundError, type FindRoundError, type Review } from './review.js';
 
 export interface AddCommentInput extends LineRef {
   readonly id: string;
@@ -16,7 +16,6 @@ export interface EditCommentInput {
   readonly editedAt: Date;
 }
 
-export type FindRoundError = 'round-already-sent' | 'round-not-found';
 export type FindCommentError = 'round-already-sent' | 'comment-not-found';
 export type CommentBodyError = 'blank-comment';
 
@@ -39,7 +38,9 @@ export function addComment(
     updatedAt: input.createdAt,
   };
 
-  return succeed(withOpenComments(review, [...review.openRound.comments, comment]));
+  const comments = [...review.openRound.comments, comment];
+
+  return replaceOpenComments(review, comments);
 }
 
 export function editComment(
@@ -50,13 +51,9 @@ export function editComment(
   if (commentError !== null) return fail(commentError);
   if (isBlank(input.body)) return fail('blank-comment');
 
-  const comments = review.openRound.comments.map((comment) =>
-    comment.id === input.commentId
-      ? { ...comment, body: input.body, updatedAt: input.editedAt }
-      : comment,
-  );
+  const comments = review.openRound.comments.map((comment) => applyEdit(comment, input));
 
-  return succeed(withOpenComments(review, comments));
+  return replaceOpenComments(review, comments);
 }
 
 export function deleteComment(review: Review, commentId: string): Result<Review, FindCommentError> {
@@ -65,14 +62,7 @@ export function deleteComment(review: Review, commentId: string): Result<Review,
 
   const comments = review.openRound.comments.filter((comment) => comment.id !== commentId);
 
-  return succeed(withOpenComments(review, comments));
-}
-
-function findRoundError(review: Review, roundId: string): FindRoundError | null {
-  if (review.openRound.id === roundId) return null;
-
-  const wasSent = review.sentRounds.some((round) => round.id === roundId);
-  return wasSent ? 'round-already-sent' : 'round-not-found';
+  return replaceOpenComments(review, comments);
 }
 
 function findCommentError(review: Review, commentId: string): FindCommentError | null {
@@ -86,6 +76,14 @@ function hasComment(comments: readonly Comment[], commentId: string): boolean {
   return comments.some((comment) => comment.id === commentId);
 }
 
-function withOpenComments(review: Review, comments: readonly Comment[]): Review {
-  return { ...review, openRound: { ...review.openRound, comments } };
+function applyEdit(comment: Comment, edit: EditCommentInput): Comment {
+  if (comment.id !== edit.commentId) return comment;
+
+  return { ...comment, body: edit.body, updatedAt: edit.editedAt };
+}
+
+function replaceOpenComments(review: Review, comments: readonly Comment[]): Result<Review, never> {
+  const openRound = { ...review.openRound, comments };
+
+  return succeed({ ...review, openRound });
 }
