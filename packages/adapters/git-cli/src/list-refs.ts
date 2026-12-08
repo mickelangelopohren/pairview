@@ -8,6 +8,7 @@ const COMMON_BASES = Object.freeze(['origin/main', 'origin/master', 'origin/deve
 
 export async function listRefs(repoPath: string): Promise<Result<ProjectRefs, RepoNotFound>> {
   const exists = await isRepository(repoPath);
+
   if (!exists) return fail('repo-not-found');
 
   const localBranches = await listBranches(repoPath, LOCAL_PREFIX);

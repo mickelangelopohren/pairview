@@ -19,10 +19,13 @@ export async function readFilesAtCommit({
   const versionsByHash = await readBlobs(repoPath, hashes);
 
   const versions = new Map<string, FileVersion>();
+
   for (const { path, hash } of requestedFiles) {
     const version = versionsByHash.get(hash);
+
     if (version !== undefined) versions.set(path, version);
   }
+
   return versions;
 }
 

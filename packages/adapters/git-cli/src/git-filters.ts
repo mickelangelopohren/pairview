@@ -1,4 +1,5 @@
-import { runGit, splitNul, tryGitText, type GitConfig } from './run-git.js';
+import type { GitConfig } from './git-environment.js';
+import { runGit, splitNul, tryGitText } from './run-git.js';
 
 const FILTER_SETTINGS = /^filter\..*\.(clean|smudge|process|required)$/i;
 const NO_FILTER_VALUES = new Set(['unspecified', 'unset']);
@@ -28,10 +29,13 @@ export async function findFilteredPaths(
   const fields = splitNul(output);
 
   const filteredPaths = new Set<string>();
+
   for (let index = 0; index < fields.length; index += 3) {
     const path = fields[index] ?? '';
     const value = fields[index + 2] ?? '';
+
     if (!NO_FILTER_VALUES.has(value)) filteredPaths.add(path);
   }
+
   return filteredPaths;
 }

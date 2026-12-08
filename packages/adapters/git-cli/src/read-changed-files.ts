@@ -11,7 +11,8 @@ import { disableFilters, findFilteredPaths } from './git-filters.js';
 import { readFilesAtCommit } from './read-files-at-commit.js';
 import { readWorkingFile, type WorkingFolder } from './read-working-file.js';
 import { findCurrentBranch, findMergeBase, isRepository, resolveCommit } from './repository.js';
-import { runGit, runGitText, splitNul, type GitConfig } from './run-git.js';
+import type { GitConfig } from './git-environment.js';
+import { runGit, runGitText, splitNul } from './run-git.js';
 
 const DIFF_OPTIONS = Object.freeze([
   '-z',
@@ -33,15 +34,19 @@ export async function readChangedFiles(
   const { repoPath, baseRef, headRef } = target;
 
   const exists = await isRepository(repoPath);
+
   if (!exists) return fail('repo-not-found');
 
   const baseRefCommit = await resolveCommit(repoPath, baseRef);
+
   if (baseRefCommit === null) return fail('base-ref-not-found');
 
   const headCommit = await resolveCommit(repoPath, headRef);
+
   if (headCommit === null) return fail('head-ref-not-found');
 
   const baseCommit = await findMergeBase(repoPath, baseRefCommit, headCommit);
+
   if (baseCommit === null) return fail('no-common-ancestor');
 
   const isCurrent = await isCurrentHead(repoPath, headRef);
@@ -56,6 +61,7 @@ async function isCurrentHead(repoPath: string, headRef: string): Promise<boolean
   if (headRef === 'HEAD') return true;
 
   const currentBranch = await findCurrentBranch(repoPath);
+
   return headRef === currentBranch;
 }
 
@@ -86,10 +92,12 @@ async function readWorkingFiles(
   const folder = await openWorkingFolder(repoPath, config, [...present]);
 
   const files: SnapshotFile[] = [...deleted].map((path) => ({ path, version: null }));
+
   for (const path of present) {
     const version = await readWorkingFile(folder, path);
     files.push({ path, version });
   }
+
   return files;
 }
 
@@ -146,10 +154,12 @@ function parseStatuses(output: Buffer): ReadonlyMap<string, string> {
   const fields = splitNul(output);
 
   const statuses = new Map<string, string>();
+
   for (let index = 0; index < fields.length; index += 2) {
     const status = fields[index] ?? '';
     const path = fields[index + 1] ?? '';
     statuses.set(path, status);
   }
+
   return statuses;
 }

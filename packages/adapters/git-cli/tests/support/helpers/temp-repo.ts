@@ -24,6 +24,7 @@ export function createTempFolder(): string {
   onTestFinished(() => {
     rmSync(path, { recursive: true, force: true });
   });
+
   return path;
 }
 
@@ -36,6 +37,7 @@ export class TempRepo {
 
   git(...args: readonly string[]): string {
     const output = execFileSync('git', ['-C', this.path, ...args], { stdio: 'pipe' });
+
     return output.toString().trim();
   }
 
@@ -68,6 +70,7 @@ export class TempRepo {
     this.write(files);
     this.git('add', '--all');
     this.git('commit', '--quiet', '--allow-empty', '--message', 'change');
+
     return this.git('rev-parse', 'HEAD');
   }
 
@@ -84,6 +87,7 @@ function fingerprint(folder: string): readonly string[] {
     const stats = lstatSync(absolutePath);
     const content = stats.isFile() ? readFileSync(absolutePath) : '';
     const hash = createHash('sha256').update(content).digest('hex');
+
     return `${path} ${String(stats.mtimeMs)} ${hash}`;
   });
 }

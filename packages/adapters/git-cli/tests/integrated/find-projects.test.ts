@@ -8,11 +8,13 @@ import { createTempFolder, TempRepo } from '../support/helpers/temp-repo.js';
 function createRepo(root: string, path: string): string {
   const repoPath = join(root, path);
   mkdirSync(repoPath, { recursive: true });
+
   return new TempRepo(repoPath).path;
 }
 
 async function findNames(root: string): Promise<readonly string[]> {
   const projects = expectSuccess(await new GitCli().findProjects(root));
+
   return projects.map(({ name }) => name);
 }
 

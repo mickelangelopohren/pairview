@@ -3,7 +3,8 @@ import { lstat, readFile, readlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isMissingFile } from './errors.js';
 import { createFileVersion, hashBlob, isBinary, MAX_TEXT_BYTES } from './file-content.js';
-import { runGitText, type GitConfig } from './run-git.js';
+import type { GitConfig } from './git-environment.js';
+import { runGitText } from './run-git.js';
 
 export interface WorkingFolder {
   readonly repoPath: string;
@@ -20,6 +21,7 @@ export async function readWorkingFile(
     return await readExistingFile(folder, path);
   } catch (error) {
     if (isMissingFile(error)) return null;
+
     throw error;
   }
 }
@@ -31,6 +33,7 @@ async function readExistingFile(folder: WorkingFolder, path: string): Promise<Fi
   if (stats.isSymbolicLink()) return readLink(folder, absolutePath);
   if (!stats.isFile()) return null;
   if (stats.size > MAX_TEXT_BYTES) return readLargeFile(folder, path);
+
   return readRegularFile(folder, path);
 }
 
@@ -53,6 +56,7 @@ async function readRegularFile(folder: WorkingFolder, path: string): Promise<Fil
   const bytes = await readFile(join(folder.repoPath, path));
   const committableBytes = await convertLineEndings(folder, path, bytes);
   const contentHash = hashBlob(committableBytes, folder.hashAlgorithm);
+
   if (folder.filteredPaths.has(path)) return { contentHash, text: null };
 
   return createFileVersion(contentHash, committableBytes);
@@ -66,6 +70,7 @@ async function convertLineEndings(
   bytes: Buffer,
 ): Promise<Buffer> {
   const hasWindowsLineEndings = bytes.includes('\r\n') && !isBinary(bytes);
+
   if (!hasWindowsLineEndings) return bytes;
 
   const unixText = bytes.toString('latin1').replaceAll('\r\n', '\n');

@@ -10,6 +10,7 @@ function createFeatureBranch(files: Readonly<Record<string, string | Buffer>> = 
   const repo = new TempRepo();
   repo.commit(files);
   repo.git('switch', '--quiet', '--create', 'feature');
+
   return repo;
 }
 
@@ -191,6 +192,7 @@ describe('file versions', () => {
     const committed = await new GitCli().readFilesAtCommit({ repoPath: repo.path, commit, paths });
 
     expect(files.length).toBe(3);
+
     for (const { path, version } of files) expect(committed.get(path)).toEqual(version);
   });
 
@@ -217,6 +219,7 @@ describe('file versions', () => {
     for (const { path, version } of files) {
       expect(version).toEqual({ contentHash: repo.git('hash-object', path), text: null });
     }
+
     expect(files).toHaveLength(2);
   });
 

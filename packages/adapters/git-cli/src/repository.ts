@@ -3,9 +3,11 @@ import { tryGitText } from './run-git.js';
 
 export async function isRepository(path: string): Promise<boolean> {
   const topLevel = await tryGitText(path, ['rev-parse', '--show-toplevel']);
+
   if (topLevel === null) return false;
 
   const realPath = await realpath(path);
+
   return topLevel === realPath;
 }
 

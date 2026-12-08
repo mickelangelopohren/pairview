@@ -12,9 +12,11 @@ export async function findProjects(
 ): Promise<Result<readonly Project[], RootNotFound>> {
   const rootPath = resolve(rootDir);
   const entries = await listEntries(rootPath);
+
   if (entries === null) return fail('root-not-found');
 
   const projects = await findProjectsIn(rootPath, entries, MAX_DEPTH);
+
   return succeed(projects);
 }
 
@@ -24,6 +26,7 @@ async function findProjectsIn(
   remainingDepth: number,
 ): Promise<readonly Project[]> {
   const isProject = entries.some((entry) => entry.name === '.git');
+
   if (isProject) return [{ name: basename(path), path }];
   if (remainingDepth === 0) return [];
 
@@ -31,11 +34,13 @@ async function findProjectsIn(
   folders.sort();
 
   const projects: Project[] = [];
+
   for (const folder of folders) {
     const folderEntries = (await listEntries(folder)) ?? [];
     const folderProjects = await findProjectsIn(folder, folderEntries, remainingDepth - 1);
     projects.push(...folderProjects);
   }
+
   return projects;
 }
 
@@ -50,6 +55,7 @@ async function listEntries(path: string): Promise<readonly Dirent[] | null> {
     return await readdir(path, { withFileTypes: true });
   } catch (error) {
     if (isMissingFile(error) || isAccessDenied(error)) return null;
+
     throw error;
   }
 }
