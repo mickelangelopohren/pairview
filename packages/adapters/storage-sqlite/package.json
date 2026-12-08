@@ -1,0 +1,22 @@
+{
+  "name": "@pairview/storage-sqlite",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Saves reviews and snapshots in a SQLite file. Implements ReviewRepository and SnapshotStore.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@pairview/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pairview/core": "workspace:*"
+  }
+}
