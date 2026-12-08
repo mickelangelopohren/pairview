@@ -25,10 +25,11 @@ One entry per work session, newest first. Each entry says what was done, what is
 - Merged exportForAgent (PR #7).
 - Built the `git-cli` adapter, tested against temporary git projects, including that it never writes to `.git`.
 - Packages import each other's source in development through the `@pairview/source` export condition, so checks need no build.
+- Merged `git-cli` (PR #8) and built the `line-diff` adapter, using the `diff` library.
 
 **Next**
 
-1. Build the remaining adapters: one for `LineDiff`, then `storage-sqlite`.
+1. Build the last adapter, `storage-sqlite`.
 2. Build the CLI app and the web UI.
 
 **Open decisions**

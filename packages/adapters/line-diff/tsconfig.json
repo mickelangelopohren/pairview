@@ -1,0 +1,7 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "customConditions": ["@pairview/source"]
+  },
+  "include": ["src", "tests"]
+}

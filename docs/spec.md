@@ -106,7 +106,7 @@ The core exposes use cases to the shells and depends only on driven ports; every
 | `ReviewRepository` | persist Reviews, Rounds, Comments, FileStates                                                                  | `adapters/storage-sqlite`                    |
 | `SnapshotStore`    | save, read and clean up Snapshots                                                                              | `adapters/storage-sqlite`                    |
 | `Clock`            | current time                                                                                                   | system clock (fake in tests)                 |
-| `LineDiff`         | compare two versions of a file line by line                                                                    | to be decided                                |
+| `LineDiff`         | compare two versions of a file line by line                                                                    | `adapters/line-diff` (`diff` library)        |
 | `IdGenerator`      | new ids                                                                                                        | `crypto.randomUUID`                          |
 
 ### Frontend port (`ui/web`)
@@ -151,6 +151,7 @@ packages/
   shared/                # API types + Zod schemas used by server and web
   adapters/
     git-cli/             # GitPort via execFile('git', [...])
+    line-diff/           # LineDiff via the diff library
     storage-sqlite/      # ReviewRepository and SnapshotStore via better-sqlite3
   ui/
     web/                 # React app, depends on the ReviewClient port
@@ -162,7 +163,7 @@ packages/
     vscode/              # extension host + webview (v0.3)
 ```
 
-v0.1 builds only `core`, `shared`, both adapters, `web`, `client-http` and `apps/cli`; the other folders are created when their version starts.
+v0.1 builds only `core`, `shared`, the adapters, `web`, `client-http` and `apps/cli`; the other folders are created when their version starts.
 
 ## HTTP API (CLI shell)
 

@@ -1,0 +1,23 @@
+{
+  "name": "@pairview/line-diff",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Compares two versions of a file line by line. Implements LineDiff.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@pairview/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pairview/core": "workspace:*",
+    "diff": "^9.0.0"
+  }
+}
