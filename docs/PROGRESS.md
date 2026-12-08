@@ -22,15 +22,19 @@ One entry per work session, newest first. Each entry says what was done, what is
 - Decided: a file keeps showing the comments of every round, so fixes can be checked against earlier feedback.
 - Merged the use cases that show changes (PR #6).
 - Implemented exportForAgent, the last v0.1 use case. Decided: the export format is Markdown.
+- Merged exportForAgent (PR #7).
+- Built the `git-cli` adapter, tested against temporary git projects, including that it never writes to `.git`.
+- Packages import each other's source in development through the `@pairview/source` export condition, so checks need no build.
 
 **Next**
 
-1. Build the adapters: `git-cli`, `storage-sqlite` and one for `LineDiff`.
+1. Build the remaining adapters: one for `LineDiff`, then `storage-sqlite`.
 2. Build the CLI app and the web UI.
 
 **Open decisions**
 
 - Diff library: `@git-diff-view/react` or `react-diff-view` (spike needed).
+- Submodules: changes inside them are not shown.
 - Renames: the spec lists status R, but core shows a rename as a deleted file plus an added one for now.
 - v0.2: how the AI replies to and resolves comments, since sent rounds are read-only.
 - License (MIT suggested).

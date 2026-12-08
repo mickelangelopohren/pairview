@@ -1,0 +1,73 @@
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { GitCli } from '../../src/index.js';
+import { expectSuccess } from '../support/helpers/read-changes.js';
+import { createTempFolder, TempRepo } from '../support/helpers/temp-repo.js';
+
+function createRepo(root: string, path: string): string {
+  const repoPath = join(root, path);
+  mkdirSync(repoPath, { recursive: true });
+
+  return new TempRepo(repoPath).path;
+}
+
+async function findNames(root: string): Promise<readonly string[]> {
+  const projects = expectSuccess(await new GitCli().findProjects(root));
+
+  return projects.map(({ name }) => name);
+}
+
+describe('findProjects', () => {
+  it('finds git projects at any level, sorted by path', async () => {
+    const root = createTempFolder();
+    const shop = createRepo(root, 'work/shop');
+    const blog = createRepo(root, 'blog');
+    mkdirSync(join(root, 'not-a-project'));
+
+    expect(expectSuccess(await new GitCli().findProjects(root))).toEqual([
+      { name: 'blog', path: blog },
+      { name: 'shop', path: shop },
+    ]);
+  });
+
+  it('finds the root folder itself when it is a project', async () => {
+    const root = createTempFolder();
+    createRepo(root, '.');
+
+    expect(await findNames(root)).toHaveLength(1);
+  });
+
+  it('finds linked worktrees', async () => {
+    const root = createTempFolder();
+    mkdirSync(join(root, 'shop'));
+    const repo = new TempRepo(join(root, 'shop'));
+    repo.commit();
+    repo.git('worktree', 'add', '--quiet', join(root, 'shop-fix'));
+
+    expect(await findNames(root)).toEqual(['shop', 'shop-fix']);
+  });
+
+  it('skips hidden folders, node_modules, links and projects inside projects', async () => {
+    const root = createTempFolder();
+    createRepo(root, 'shop');
+    createRepo(root, 'shop/vendor/inner');
+    createRepo(root, '.cache/hidden');
+    createRepo(root, 'node_modules/package');
+    symlinkSync(root, join(root, 'loop'));
+
+    expect(await findNames(root)).toEqual(['shop']);
+  });
+
+  it('rejects a root that does not exist or is a file', async () => {
+    const root = createTempFolder();
+    writeFileSync(join(root, 'file'), '');
+
+    for (const path of ['missing', 'file']) {
+      expect(await new GitCli().findProjects(join(root, path))).toEqual({
+        ok: false,
+        error: 'root-not-found',
+      });
+    }
+  });
+});
