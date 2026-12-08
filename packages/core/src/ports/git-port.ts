@@ -1,10 +1,24 @@
+import type { FileVersion } from '../domain/file-version.js';
+import type { Project, ProjectRefs } from '../domain/project.js';
 import type { Result } from '../domain/result.js';
 import type { ReviewTarget } from '../domain/review.js';
 import type { ChangedFiles } from '../domain/snapshot.js';
 
+export type RootNotFound = 'root-not-found';
+export type RepoNotFound = 'repo-not-found';
 export type CompareError =
-  'repo-not-found' | 'base-ref-not-found' | 'head-ref-not-found' | 'no-common-ancestor';
+  RepoNotFound | 'base-ref-not-found' | 'head-ref-not-found' | 'no-common-ancestor';
+
+export interface CommitFiles {
+  readonly repoPath: string;
+  readonly commit: string;
+  readonly paths: readonly string[];
+}
 
 export interface GitPort {
+  findProjects(rootDir: string): Promise<Result<readonly Project[], RootNotFound>>;
+  listRefs(repoPath: string): Promise<Result<ProjectRefs, RepoNotFound>>;
   readChangedFiles(target: ReviewTarget): Promise<Result<ChangedFiles, CompareError>>;
+  // Files that do not exist in the commit are left out of the map.
+  readFilesAtCommit(files: CommitFiles): Promise<ReadonlyMap<string, FileVersion>>;
 }

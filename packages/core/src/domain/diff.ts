@@ -1,0 +1,34 @@
+import { isBinary, type FileVersion } from './file-version.js';
+
+export type DiffLine =
+  | {
+      readonly kind: 'context';
+      readonly oldLine: number;
+      readonly newLine: number;
+      readonly text: string;
+    }
+  | { readonly kind: 'removed'; readonly oldLine: number; readonly text: string }
+  | { readonly kind: 'added'; readonly newLine: number; readonly text: string };
+
+export interface Hunk {
+  readonly lines: readonly DiffLine[];
+}
+
+export type FileStatus = 'added' | 'modified' | 'deleted' | 'unchanged';
+
+export interface FileComparison {
+  readonly path: string;
+  readonly oldVersion: FileVersion | null;
+  readonly newVersion: FileVersion | null;
+}
+
+export function getFileStatus({ oldVersion, newVersion }: FileComparison): FileStatus {
+  if (oldVersion?.contentHash === newVersion?.contentHash) return 'unchanged';
+  if (oldVersion === null) return 'added';
+  if (newVersion === null) return 'deleted';
+  return 'modified';
+}
+
+export function hasBinaryVersion({ oldVersion, newVersion }: FileComparison): boolean {
+  return isBinary(oldVersion) || isBinary(newVersion);
+}

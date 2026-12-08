@@ -64,7 +64,7 @@ A Review belongs to one repo and one base/head pair; it holds Rounds, and each R
 | FileState | path, viewedContentHash                                                                              | Exists only for files marked as viewed. A null hash means the file was viewed as deleted.                                             |
 | Snapshot  | id, files that differ from the base branch, with their content                                       | The files as the developer saw them when sending the review. Kept by Pairview, never in git.                                          |
 
-Value objects (no identity): `DiffTarget` (base, head), `FileDiff` (path, oldPath, status, hunks), `Hunk`, `DiffLine` (side, oldLine, newLine, text), `LineRef` (path, side, line).
+Value objects (no identity): `ReviewTarget` (repoPath, baseRef, headRef), `FileVersion` (contentHash, text), `FileDiff` (path, status, binary, hunks, comments), `Hunk`, `DiffLine` (kind, oldLine, newLine, text), `LineRef` (path, side, line).
 
 ### Invariants
 
@@ -86,12 +86,12 @@ The core exposes use cases to the shells and depends only on driven ports; every
 | Use case                    | Input                                      | Output                                                        |
 | --------------------------- | ------------------------------------------ | ------------------------------------------------------------- |
 | listProjects                | rootDir                                    | repos found under rootDir                                     |
-| listRefs                    | repoPath                                   | local and remote branches, current branch                     |
+| listRefs                    | repoPath                                   | local and remote branches, current branch, default base       |
 | openReview                  | repoPath, baseRef, headRef                 | Review (created or resumed) + Snapshot of the files on screen |
 | refreshReview               | reviewId                                   | Review + new Snapshot of the files on screen                  |
-| getChangedFiles             | reviewId, mode (round / full)              | FileDiff summaries + viewed state                             |
-| getFileDiff                 | reviewId, path, mode                       | FileDiff with hunks + comments on it                          |
-| getFileContent              | reviewId, path                             | full file at head + comments on it                            |
+| getChangedFiles             | reviewId, snapshotId, mode (round / full)  | file summaries: status, viewed state, comment count           |
+| getFileDiff                 | reviewId, snapshotId, path, mode           | FileDiff with hunks + comments of every round on it           |
+| getFileContent              | reviewId, snapshotId, path                 | full file as loaded + comments of every round on it           |
 | setViewed                   | reviewId, path, viewed, contentHash        | updated Review                                                |
 | addComment                  | reviewId, roundId, LineRef, codeLine, body | updated Review                                                |
 | editComment / deleteComment | reviewId, commentId, body (edit only)      | updated Review                                                |
@@ -106,6 +106,7 @@ The core exposes use cases to the shells and depends only on driven ports; every
 | `ReviewRepository` | persist Reviews, Rounds, Comments, FileStates                                                                  | `adapters/storage-sqlite`                    |
 | `SnapshotStore`    | save, read and clean up Snapshots                                                                              | `adapters/storage-sqlite`                    |
 | `Clock`            | current time                                                                                                   | system clock (fake in tests)                 |
+| `LineDiff`         | compare two versions of a file line by line                                                                    | to be decided                                |
 | `IdGenerator`      | new ids                                                                                                        | `crypto.randomUUID`                          |
 
 ### Frontend port (`ui/web`)
@@ -126,7 +127,7 @@ flowchart TB
   subgraph core[core: pure TypeScript, no I/O]
     domain[domain<br/>Review, Round, Comment, FileState]
     application[application<br/>use cases]
-    ports[ports<br/>GitPort, ReviewRepository, SnapshotStore, Clock, IdGenerator]
+    ports[ports<br/>GitPort, ReviewRepository, SnapshotStore, LineDiff, Clock, IdGenerator]
   end
   git[git-cli<br/>GitPort via execFile]
   sqlite[storage-sqlite<br/>ReviewRepository, SnapshotStore]
@@ -146,7 +147,7 @@ packages/
   core/                  # pure TS, no I/O, no framework
     src/domain/          # entities, value objects, invariants
     src/application/     # use cases
-    src/ports/           # GitPort, ReviewRepository, SnapshotStore, Clock, IdGenerator
+    src/ports/           # GitPort, ReviewRepository, SnapshotStore, LineDiff, Clock, IdGenerator
   shared/                # API types + Zod schemas used by server and web
   adapters/
     git-cli/             # GitPort via execFile('git', [...])
@@ -167,21 +168,21 @@ v0.1 builds only `core`, `shared`, both adapters, `web`, `client-http` and `apps
 
 The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Each route maps to one use case; request and response types live in `packages/shared` and are validated with Zod at the boundary.
 
-| Method | Route                                     | Use case                                    |
-| ------ | ----------------------------------------- | ------------------------------------------- |
-| GET    | `/api/projects`                           | listProjects                                |
-| GET    | `/api/projects/:repoId/refs`              | listRefs                                    |
-| POST   | `/api/reviews`                            | openReview (body: repoId, baseRef, headRef) |
-| POST   | `/api/reviews/:id/refresh`                | refreshReview                               |
-| GET    | `/api/reviews/:id/files?mode=round\|full` | getChangedFiles                             |
-| GET    | `/api/reviews/:id/files/diff?path=&mode=` | getFileDiff                                 |
-| GET    | `/api/reviews/:id/files/content?path=`    | getFileContent                              |
-| PUT    | `/api/reviews/:id/files/viewed`           | setViewed (body: path, viewed, contentHash) |
-| POST   | `/api/reviews/:id/comments`               | addComment                                  |
-| PATCH  | `/api/reviews/:id/comments/:commentId`    | editComment                                 |
-| DELETE | `/api/reviews/:id/comments/:commentId`    | deleteComment                               |
-| POST   | `/api/reviews/:id/send`                   | sendReview (body: roundId, snapshotId)      |
-| GET    | `/api/reviews/:id/export?format=agent`    | exportForAgent                              |
+| Method | Route                                                 | Use case                                    |
+| ------ | ----------------------------------------------------- | ------------------------------------------- |
+| GET    | `/api/projects`                                       | listProjects                                |
+| GET    | `/api/projects/:repoId/refs`                          | listRefs                                    |
+| POST   | `/api/reviews`                                        | openReview (body: repoId, baseRef, headRef) |
+| POST   | `/api/reviews/:id/refresh`                            | refreshReview                               |
+| GET    | `/api/reviews/:id/files?snapshotId=&mode=round\|full` | getChangedFiles                             |
+| GET    | `/api/reviews/:id/files/diff?snapshotId=&path=&mode=` | getFileDiff                                 |
+| GET    | `/api/reviews/:id/files/content?snapshotId=&path=`    | getFileContent                              |
+| PUT    | `/api/reviews/:id/files/viewed`                       | setViewed (body: path, viewed, contentHash) |
+| POST   | `/api/reviews/:id/comments`                           | addComment                                  |
+| PATCH  | `/api/reviews/:id/comments/:commentId`                | editComment                                 |
+| DELETE | `/api/reviews/:id/comments/:commentId`                | deleteComment                               |
+| POST   | `/api/reviews/:id/send`                               | sendReview (body: roundId, snapshotId)      |
+| GET    | `/api/reviews/:id/export?format=agent`                | exportForAgent                              |
 
 Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, so clients never send raw filesystem paths.
 
