@@ -2,6 +2,7 @@ import {
   createAddComment,
   createDeleteComment,
   createEditComment,
+  createExportForAgent,
   createGetChangedFiles,
   createGetFileContent,
   createGetFileDiff,
@@ -14,6 +15,7 @@ import {
   type AddComment,
   type DeleteComment,
   type EditComment,
+  type ExportForAgent,
   type GetChangedFiles,
   type GetFileContent,
   type GetFileDiff,
@@ -52,4 +54,5 @@ export class TestApp {
   readonly getChangedFiles: GetChangedFiles = createGetChangedFiles(this);
   readonly getFileDiff: GetFileDiff = createGetFileDiff(this);
   readonly getFileContent: GetFileContent = createGetFileContent(this);
+  readonly exportForAgent: ExportForAgent = createExportForAgent(this);
 }

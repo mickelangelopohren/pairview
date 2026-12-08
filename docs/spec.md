@@ -41,7 +41,7 @@ v0.1 is the local CLI shell, good enough for daily use. The other shells come af
 | Refresh diff    | Re-read the files without losing comments or viewed state.                                                                                                                                                    |
 | Send review     | Register the round for the AI to read: its comments plus a snapshot of the files. The round becomes read-only and the next one opens. Never creates a commit.                                                 |
 | Rounds          | Round 2+ shows only what changed since the last snapshot, with a toggle to switch between "since last round" and "full comparison" at any time. The choice is remembered per review.                          |
-| Copy for agent  | Copy the comments of the last sent round as structured text with `file:line` and the code line.                                                                                                               |
+| Copy for agent  | Copy the comments of the last sent round as Markdown, grouped by file, with each line number and its code.                                                                                                    |
 | Themes          | UI theme (dark / light) and a separate code theme ("match page" or a Shiki theme).                                                                                                                            |
 
 ### Later
@@ -96,7 +96,7 @@ The core exposes use cases to the shells and depends only on driven ports; every
 | addComment                  | reviewId, roundId, LineRef, codeLine, body | updated Review                                                |
 | editComment / deleteComment | reviewId, commentId, body (edit only)      | updated Review                                                |
 | sendReview                  | reviewId, roundId, snapshotId              | Review with the sent Round + new open Round                   |
-| exportForAgent              | reviewId, roundId? (default: last sent)    | structured text of the round's comments                       |
+| exportForAgent              | reviewId, roundId? (default: last sent)    | Markdown text of the round's comments                         |
 
 ### Driven ports (`core/ports`)
 
@@ -182,7 +182,7 @@ The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Ea
 | PATCH  | `/api/reviews/:id/comments/:commentId`                | editComment                                 |
 | DELETE | `/api/reviews/:id/comments/:commentId`                | deleteComment                               |
 | POST   | `/api/reviews/:id/send`                               | sendReview (body: roundId, snapshotId)      |
-| GET    | `/api/reviews/:id/export?format=agent`                | exportForAgent                              |
+| GET    | `/api/reviews/:id/export?roundId=`                    | exportForAgent                              |
 
 Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, so clients never send raw filesystem paths.
 
@@ -259,7 +259,7 @@ See the [README](../README.md#similar-projects).
 
 - [ ] Diff library: `@git-diff-view/react` or `react-diff-view`? Decide with a spike on a 100+ file diff.
 - [x] Where does the DB live? One global file in the user config folder.
-- [ ] Agent export format: XML-like tags, Markdown, or both?
+- [x] Agent export format? Markdown.
 - [x] Are uncommitted changes part of v0.1? Yes, when head is the current branch.
 - [ ] npm name: is `pairview` free, or publish as `@mickelangelopohren/pairview`?
 - [ ] License: MIT?

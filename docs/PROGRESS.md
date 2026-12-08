@@ -20,17 +20,17 @@ One entry per work session, newest first. Each entry says what was done, what is
 - Implemented the use cases that show changes: listProjects, listRefs, getChangedFiles, getFileDiff, getFileContent.
 - Decided: snapshots keep text only. Binary files are tracked by hash and shown without lines.
 - Decided: a file keeps showing the comments of every round, so fixes can be checked against earlier feedback.
+- Merged the use cases that show changes (PR #6).
+- Implemented exportForAgent, the last v0.1 use case. Decided: the export format is Markdown.
 
 **Next**
 
-1. Implement the last use case, exportForAgent.
-2. Build the adapters: `git-cli`, `storage-sqlite` and one for `LineDiff`.
-3. Build the CLI app and the web UI.
+1. Build the adapters: `git-cli`, `storage-sqlite` and one for `LineDiff`.
+2. Build the CLI app and the web UI.
 
 **Open decisions**
 
 - Diff library: `@git-diff-view/react` or `react-diff-view` (spike needed).
-- Agent export format: XML-like tags, Markdown, or both.
 - Renames: the spec lists status R, but core shows a rename as a deleted file plus an added one for now.
 - v0.2: how the AI replies to and resolves comments, since sent rounds are read-only.
 - License (MIT suggested).
