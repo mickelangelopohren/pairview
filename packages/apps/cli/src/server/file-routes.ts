@@ -5,44 +5,55 @@ import {
   reviewParams,
   setViewedBody,
 } from '@pairview/shared';
-import type { FastifyInstance } from 'fastify';
 import type { UseCases } from '../use-cases.js';
-import { parseRequest } from './parse-request.js';
+import type { Api } from './api.js';
 import { unwrap } from './use-case-errors.js';
 
 export function registerFileRoutes(
-  api: FastifyInstance,
+  api: Api,
   { getChangedFiles, getFileDiff, getFileContent, setViewed }: UseCases,
 ): void {
-  api.get('/reviews/:reviewId/files', async (request) => {
-    const { reviewId } = parseRequest(reviewParams, request.params);
-    const query = parseRequest(changedFilesQuery, request.query);
-    const result = await getChangedFiles({ ...query, reviewId });
+  api.get(
+    '/reviews/:reviewId/files',
+    { schema: { params: reviewParams, querystring: changedFilesQuery } },
+    async (request) => {
+      const { reviewId } = request.params;
+      const result = await getChangedFiles({ ...request.query, reviewId });
 
-    return unwrap(result);
-  });
+      return unwrap(result);
+    },
+  );
 
-  api.get('/reviews/:reviewId/files/diff', async (request) => {
-    const { reviewId } = parseRequest(reviewParams, request.params);
-    const query = parseRequest(fileDiffQuery, request.query);
-    const result = await getFileDiff({ ...query, reviewId });
+  api.get(
+    '/reviews/:reviewId/files/diff',
+    { schema: { params: reviewParams, querystring: fileDiffQuery } },
+    async (request) => {
+      const { reviewId } = request.params;
+      const result = await getFileDiff({ ...request.query, reviewId });
 
-    return unwrap(result);
-  });
+      return unwrap(result);
+    },
+  );
 
-  api.get('/reviews/:reviewId/files/content', async (request) => {
-    const { reviewId } = parseRequest(reviewParams, request.params);
-    const query = parseRequest(fileContentQuery, request.query);
-    const result = await getFileContent({ ...query, reviewId });
+  api.get(
+    '/reviews/:reviewId/files/content',
+    { schema: { params: reviewParams, querystring: fileContentQuery } },
+    async (request) => {
+      const { reviewId } = request.params;
+      const result = await getFileContent({ ...request.query, reviewId });
 
-    return unwrap(result);
-  });
+      return unwrap(result);
+    },
+  );
 
-  api.put('/reviews/:reviewId/files/viewed', async (request) => {
-    const { reviewId } = parseRequest(reviewParams, request.params);
-    const body = parseRequest(setViewedBody, request.body);
-    const result = await setViewed({ ...body, reviewId });
+  api.put(
+    '/reviews/:reviewId/files/viewed',
+    { schema: { params: reviewParams, body: setViewedBody } },
+    async (request) => {
+      const { reviewId } = request.params;
+      const result = await setViewed({ ...request.body, reviewId });
 
-    return unwrap(result);
-  });
+      return unwrap(result);
+    },
+  );
 }

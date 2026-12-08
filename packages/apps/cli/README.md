@@ -26,4 +26,4 @@ Every error is `{ code, message, details? }`. Core's error codes are listed with
 
 ## May depend on
 
-`@pairview/core`, `@pairview/shared`, the adapters, `fastify`, `zod` and Node built-ins.
+`@pairview/core`, `@pairview/shared`, the adapters, `fastify`, `typebox` and Node built-ins.

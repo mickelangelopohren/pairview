@@ -1,5 +1,5 @@
-import type { FastifyInstance } from 'fastify';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { Api } from './api.js';
 import { ApiError } from './api-error.js';
 import { HTTP_STATUS } from './http-status.js';
 
@@ -9,7 +9,7 @@ export function createSessionToken(): string {
   return randomBytes(TOKEN_BYTES).toString('base64url');
 }
 
-export function requireSessionToken(api: FastifyInstance, token: string): void {
+export function requireSessionToken(api: Api, token: string): void {
   const expectedHash = hash(`Bearer ${token}`);
 
   api.addHook('onRequest', (request, _reply, done) => {

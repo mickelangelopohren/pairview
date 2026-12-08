@@ -34,9 +34,9 @@ describe('chooseRootFolder', () => {
     expect(chooseRootFolder(null, settingsPath)).toBe(folder);
   });
 
-  it('ignores damaged settings', () => {
+  it.each(['{', 'null', '{}', '{"rootDir":1}'])('ignores damaged settings: %s', (text) => {
     const settingsPath = join(createTempFolder(), 'settings.json');
-    writeFileSync(settingsPath, '{');
+    writeFileSync(settingsPath, text);
 
     expect(chooseRootFolder(null, settingsPath)).toBe(process.cwd());
   });

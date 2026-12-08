@@ -4,13 +4,17 @@ import type { UseCases } from '../../../src/use-cases.js';
 import { TestApp } from '../../support/helpers/test-app.js';
 
 describe('errors', () => {
-  it('says which fields of a request are wrong', async () => {
+  it.each([
+    ['invalid', { baseRef: 'main\0', headRef: 'feature' }, 'baseRef'],
+    ['missing', { baseRef: 'main' }, 'headRef'],
+    ['unknown', { baseRef: 'main', headRef: 'feature', extra: true }, 'extra'],
+    ['of the wrong type', { baseRef: 1, headRef: 'feature' }, 'baseRef'],
+  ])('says which field is %s', async (_case, target, field) => {
     const app = await TestApp.start();
-    const body = { repoId: 'x', baseRef: 'main\0', headRef: 'feature' };
 
-    const response = await app.call('POST', '/reviews', body);
+    const response = await app.call('POST', '/reviews', { repoId: 'x', ...target });
 
-    const details = [{ field: 'baseRef', message: 'Must be a branch name' }];
+    const details = [{ field }];
     expect(response).toMatchObject({ status: 400, body: { code: 'invalid-request', details } });
   });
 

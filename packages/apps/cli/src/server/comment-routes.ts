@@ -1,33 +1,41 @@
 import { addCommentBody, commentParams, editCommentBody, reviewParams } from '@pairview/shared';
-import type { FastifyInstance } from 'fastify';
 import type { UseCases } from '../use-cases.js';
-import { parseRequest } from './parse-request.js';
+import type { Api } from './api.js';
 import { unwrap } from './use-case-errors.js';
 
 export function registerCommentRoutes(
-  api: FastifyInstance,
+  api: Api,
   { addComment, editComment, deleteComment }: UseCases,
 ): void {
-  api.post('/reviews/:reviewId/comments', async (request) => {
-    const { reviewId } = parseRequest(reviewParams, request.params);
-    const body = parseRequest(addCommentBody, request.body);
-    const result = await addComment({ ...body, reviewId });
+  api.post(
+    '/reviews/:reviewId/comments',
+    { schema: { params: reviewParams, body: addCommentBody } },
+    async (request) => {
+      const { reviewId } = request.params;
+      const result = await addComment({ ...request.body, reviewId });
 
-    return unwrap(result);
-  });
+      return unwrap(result);
+    },
+  );
 
-  api.patch('/reviews/:reviewId/comments/:commentId', async (request) => {
-    const params = parseRequest(commentParams, request.params);
-    const { body } = parseRequest(editCommentBody, request.body);
-    const result = await editComment({ ...params, body });
+  api.patch(
+    '/reviews/:reviewId/comments/:commentId',
+    { schema: { params: commentParams, body: editCommentBody } },
+    async (request) => {
+      const { body } = request.body;
+      const result = await editComment({ ...request.params, body });
 
-    return unwrap(result);
-  });
+      return unwrap(result);
+    },
+  );
 
-  api.delete('/reviews/:reviewId/comments/:commentId', async (request) => {
-    const params = parseRequest(commentParams, request.params);
-    const result = await deleteComment(params);
+  api.delete(
+    '/reviews/:reviewId/comments/:commentId',
+    { schema: { params: commentParams } },
+    async (request) => {
+      const result = await deleteComment(request.params);
 
-    return unwrap(result);
-  });
+      return unwrap(result);
+    },
+  );
 }

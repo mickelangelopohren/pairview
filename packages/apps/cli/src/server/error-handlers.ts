@@ -1,6 +1,7 @@
 import type { ErrorResponse } from '@pairview/shared';
 import type { FastifyInstance } from 'fastify';
 import { ApiError } from './api-error.js';
+import { describeInvalidFields } from './describe-invalid-fields.js';
 import { HTTP_STATUS } from './http-status.js';
 
 export function registerErrorHandlers(app: FastifyInstance): void {
@@ -28,7 +29,7 @@ function describeError(error: unknown): ApiError {
   return describeFastifyError(error) ?? createInternalError();
 }
 
-// Fastify rejects requests it cannot read, such as malformed JSON, with its own errors.
+// Fastify rejects invalid requests, such as malformed JSON, with its own errors.
 function describeFastifyError(error: unknown): ApiError | null {
   if (!(error instanceof Error) || !('statusCode' in error)) return null;
 
@@ -37,7 +38,9 @@ function describeFastifyError(error: unknown): ApiError | null {
 
   if (!isClientError) return null;
 
-  return new ApiError(status, { code: 'invalid-request', message: error.message });
+  const details = describeInvalidFields(error);
+
+  return new ApiError(status, { code: 'invalid-request', message: error.message, details });
 }
 
 // The real message could reveal private details, so it only goes to the log.

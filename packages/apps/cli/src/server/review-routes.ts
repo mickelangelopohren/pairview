@@ -7,20 +7,19 @@ import {
   type ExportResponse,
   type LoadedReviewSummary,
 } from '@pairview/shared';
-import type { FastifyInstance } from 'fastify';
 import type { ProjectRegistry } from '../project-registry.js';
 import type { UseCases } from '../use-cases.js';
 import { findRepoPath } from './find-repo-path.js';
-import { parseRequest } from './parse-request.js';
+import type { Api } from './api.js';
 import { unwrap } from './use-case-errors.js';
 
 export function registerReviewRoutes(
-  api: FastifyInstance,
+  api: Api,
   projects: ProjectRegistry,
   { openReview, refreshReview, sendReview, exportForAgent }: UseCases,
 ): void {
-  api.post('/reviews', async (request) => {
-    const { repoId, baseRef, headRef } = parseRequest(openReviewBody, request.body);
+  api.post('/reviews', { schema: { body: openReviewBody } }, async (request) => {
+    const { repoId, baseRef, headRef } = request.body;
     const repoPath = await findRepoPath(projects, repoId);
     const result = await openReview({ repoPath, baseRef, headRef });
     const loadedReview = unwrap(result);
@@ -28,30 +27,36 @@ export function registerReviewRoutes(
     return summarize(loadedReview);
   });
 
-  api.post('/reviews/:reviewId/refresh', async (request) => {
-    const { reviewId } = parseRequest(reviewParams, request.params);
+  api.post('/reviews/:reviewId/refresh', { schema: { params: reviewParams } }, async (request) => {
+    const { reviewId } = request.params;
     const result = await refreshReview(reviewId);
     const loadedReview = unwrap(result);
 
     return summarize(loadedReview);
   });
 
-  api.post('/reviews/:reviewId/send', async (request) => {
-    const { reviewId } = parseRequest(reviewParams, request.params);
-    const body = parseRequest(sendReviewBody, request.body);
-    const result = await sendReview({ ...body, reviewId });
+  api.post(
+    '/reviews/:reviewId/send',
+    { schema: { params: reviewParams, body: sendReviewBody } },
+    async (request) => {
+      const { reviewId } = request.params;
+      const result = await sendReview({ ...request.body, reviewId });
 
-    return unwrap(result);
-  });
+      return unwrap(result);
+    },
+  );
 
-  api.get('/reviews/:reviewId/export', async (request): Promise<ExportResponse> => {
-    const { reviewId } = parseRequest(reviewParams, request.params);
-    const query = parseRequest(exportQuery, request.query);
-    const result = await exportForAgent({ ...query, reviewId });
-    const markdown = unwrap(result);
+  api.get(
+    '/reviews/:reviewId/export',
+    { schema: { params: reviewParams, querystring: exportQuery } },
+    async (request): Promise<ExportResponse> => {
+      const { reviewId } = request.params;
+      const result = await exportForAgent({ ...request.query, reviewId });
+      const markdown = unwrap(result);
 
-    return { markdown };
-  });
+      return { markdown };
+    },
+  );
 }
 
 function summarize({ review, snapshot }: LoadedReview): LoadedReviewSummary {

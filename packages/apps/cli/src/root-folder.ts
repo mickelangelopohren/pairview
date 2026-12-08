@@ -1,11 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { z } from 'zod';
 import { UserError } from './user-error.js';
 
 const OWNER_ONLY_FOLDER = 0o700;
-
-const settingsSchema = z.object({ rootDir: z.string().min(1) });
 
 export function chooseRootFolder(requestedFolder: string | null, settingsPath: string): string {
   const folder = requestedFolder ?? readSavedFolder(settingsPath) ?? process.cwd();
@@ -23,10 +20,16 @@ function readSavedFolder(settingsPath: string): string | null {
   if (!existsSync(settingsPath)) return null;
 
   const text = readFileSync(settingsPath, 'utf8');
-  const settings = settingsSchema.safeParse(parseJson(text));
+  const settings = parseJson(text);
 
   // Damaged settings are ignored, since they only hold the folder.
-  return settings.success ? settings.data.rootDir : null;
+  return hasFolder(settings) ? settings.rootDir : null;
+}
+
+function hasFolder(settings: unknown): settings is { readonly rootDir: string } {
+  if (typeof settings !== 'object' || settings === null) return false;
+
+  return 'rootDir' in settings && typeof settings.rootDir === 'string';
 }
 
 function parseJson(text: string): unknown {

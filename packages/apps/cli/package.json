@@ -19,6 +19,6 @@
     "@pairview/shared": "workspace:*",
     "@pairview/storage-sqlite": "workspace:*",
     "fastify": "^5.12.8",
-    "zod": "^4.6.7"
+    "typebox": "^1.4.8"
   }
 }
