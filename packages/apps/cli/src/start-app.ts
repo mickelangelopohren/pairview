@@ -6,14 +6,17 @@ import { randomUUID } from 'node:crypto';
 import { createServer } from './server/create-server.js';
 import { createSessionToken } from './server/session-token.js';
 import { createUseCases } from './use-cases.js';
+import { readWebAssets } from './web-assets.js';
+import type { RootFolder } from './root-folder.js';
 import { UserError } from './user-error.js';
 
 const LOCAL_HOST = '127.0.0.1';
 
 export interface AppOptions {
-  readonly rootDir: string;
+  readonly rootFolder: RootFolder;
   readonly databasePath: string;
   readonly port: number;
+  readonly webFolder: string;
 }
 
 export interface RunningApp {
@@ -21,7 +24,8 @@ export interface RunningApp {
   close(): Promise<void>;
 }
 
-export async function startApp({ rootDir, databasePath, port }: AppOptions): Promise<RunningApp> {
+export async function startApp(options: AppOptions): Promise<RunningApp> {
+  const { rootFolder, databasePath, port, webFolder } = options;
   const storage = new SqliteStorage(databasePath);
   const useCases = createUseCases({
     git: new GitCli(),
@@ -32,7 +36,8 @@ export async function startApp({ rootDir, databasePath, port }: AppOptions): Pro
     ids: { generate: () => randomUUID() },
   });
   const token = createSessionToken();
-  const server = createServer({ rootDir, token, useCases });
+  const webAssets = readWebAssets(webFolder);
+  const server = createServer({ rootFolder, token, useCases, webAssets });
 
   server.addHook('onClose', (_server, done) => {
     storage.close();

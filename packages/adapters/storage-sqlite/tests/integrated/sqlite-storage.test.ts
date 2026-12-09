@@ -73,7 +73,7 @@ describe('SqliteStorage', () => {
 
     const { review, snapshot } = opened.value;
     const round = { reviewId: review.id, roundId: review.openRound.id };
-    const line = { path: 'a.ts', side: 'new', line: 1, codeLine: 'one' } as const;
+    const line = { path: 'a.ts', side: 'new', line: 1, codeLines: ['one'] } as const;
     await createAddComment(dependencies)({ ...round, ...line, body: 'Please fix' });
     const sent = await createSendReview(dependencies)({ ...round, snapshotId: snapshot.id });
     storage.close();

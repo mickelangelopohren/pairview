@@ -1,0 +1,217 @@
+.review {
+  height: 100%;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / min(var(--tree-width), 45vw) 0 minmax(0, 1fr);
+}
+.top-bar {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.top-target,
+.top-tools,
+.top-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.top-status {
+  justify-content: flex-end;
+  gap: 14px;
+}
+.top-bar .project-name {
+  font-size: 16px;
+  font-weight: 600;
+  margin-right: 4px;
+  min-width: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top-target .pill,
+.arrow {
+  flex: none;
+}
+.top-bar code {
+  font: 12px var(--mono);
+  color: var(--link);
+  background: var(--chip);
+  border-radius: 6px;
+  padding: 3px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 40px;
+}
+.arrow {
+  color: var(--muted);
+}
+.progress {
+  width: 110px;
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.progress b {
+  color: var(--text);
+}
+.settings-button {
+  padding: 5px 7px;
+  display: flex;
+}
+.settings-button svg {
+  width: 16px;
+  height: 16px;
+}
+.send {
+  margin-left: 24px;
+  font-size: 14px;
+  padding: 6px 16px;
+}
+.badge {
+  background: #0004;
+  border-radius: 99px;
+  padding: 1px 7px;
+  margin-left: 8px;
+  font-size: 12px;
+}
+.menu {
+  inset: auto;
+  margin: 0;
+  width: 290px;
+  padding: 8px 14px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px #0006;
+}
+.menu label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.menu input {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 1250px) {
+  .top-status .counts {
+    display: none;
+  }
+}
+progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--line);
+}
+progress::-webkit-progress-bar {
+  background: var(--line);
+}
+progress::-webkit-progress-value {
+  background: var(--add);
+}
+progress::-moz-progress-bar {
+  background: var(--add);
+}
+main {
+  container-type: inline-size;
+  overflow: auto;
+  padding: 0 16px calc(100vh - 160px);
+  position: relative;
+}
+.no-changes {
+  color: var(--muted);
+  text-align: center;
+  margin: 64px 0;
+}
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 90vw;
+  padding: 10px 16px;
+  background: var(--panel);
+  border: 1px solid var(--del);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px #0006;
+}
+.dialog {
+  width: 400px;
+  padding: 20px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.dialog::backdrop {
+  background: #0008;
+}
+.dialog h2 {
+  font-size: 16px;
+  margin: 0;
+}
+
+/* When one line is too short, the tools go below. */
+@media (max-width: 1120px) {
+  .top-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .top-bar .top-target {
+    flex-wrap: wrap;
+  }
+
+  .top-bar .top-tools {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+}
+
+/* From round 2 on there are more tools, so that happens sooner. */
+@media (max-width: 1450px) {
+  .top-bar:has(.segmented + .segmented) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .top-bar:has(.segmented + .segmented) .top-target {
+    flex-wrap: wrap;
+  }
+
+  .top-bar:has(.segmented + .segmented) .top-tools {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .top-status .progress {
+    display: none;
+  }
+
+  .send {
+    margin-left: 8px;
+  }
+}

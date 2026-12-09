@@ -36,7 +36,7 @@ export async function comment(
     path,
     side,
     line: 1,
-    codeLine,
+    codeLines: [codeLine],
     body: 'Please fix',
   });
   expectSuccess(result);

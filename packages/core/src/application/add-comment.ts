@@ -1,4 +1,4 @@
-import type { LineRef } from '../domain/comment.js';
+import type { LineRange } from '../domain/comment.js';
 import type { Result } from '../domain/result.js';
 import { addComment, type CommentBodyError } from '../domain/review-comments.js';
 import type { FindRoundError, Review } from '../domain/review.js';
@@ -12,10 +12,9 @@ export interface AddCommentDependencies {
   readonly ids: IdGenerator;
 }
 
-export interface AddCommentRequest extends LineRef {
+export interface AddCommentRequest extends LineRange {
   readonly reviewId: string;
   readonly roundId: string;
-  readonly codeLine: string;
   readonly body: string;
 }
 

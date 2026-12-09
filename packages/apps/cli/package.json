@@ -8,8 +8,8 @@
     "pairview": "./dist/main.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json && vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p web/tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
@@ -20,5 +20,15 @@
     "@pairview/storage-sqlite": "workspace:*",
     "fastify": "^5.12.8",
     "typebox": "^1.4.8"
+  },
+  "devDependencies": {
+    "@pairview/client-http": "workspace:*",
+    "@pairview/web": "workspace:*",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.2"
   }
 }

@@ -39,8 +39,7 @@ function listRoundComments(
 }
 
 function describeComment(comment: Comment, round: Round, linesBySide: LinesBySide): FileComment {
-  const currentCodeLine = linesBySide[comment.side][comment.line - 1];
-  const outdated = isOutdated(comment, currentCodeLine);
+  const outdated = isOutdated(comment, linesBySide[comment.side]);
 
   return { ...comment, roundNumber: round.number, roundStatus: round.status, outdated };
 }

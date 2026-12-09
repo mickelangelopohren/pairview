@@ -32,6 +32,8 @@ describe('getFileDiff', () => {
           ],
         },
       ],
+      oldLines: ['old'],
+      newLines: ['new'],
       comments: [],
     });
   });
@@ -70,8 +72,8 @@ describe('getFileDiff', () => {
     const { comments } = await diff(app, loaded, 'round');
 
     expect(comments).toMatchObject([
-      { path: 'a.ts', codeLine: '1', roundNumber: 1, roundStatus: 'sent', outdated: true },
-      { path: 'a.ts', codeLine: '2', roundNumber: 2, roundStatus: 'open', outdated: false },
+      { path: 'a.ts', codeLines: ['1'], roundNumber: 1, roundStatus: 'sent', outdated: true },
+      { path: 'a.ts', codeLines: ['2'], roundNumber: 2, roundStatus: 'open', outdated: false },
     ]);
   });
 

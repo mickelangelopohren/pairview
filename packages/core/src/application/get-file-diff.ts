@@ -36,6 +36,8 @@ export interface FileDiff {
   readonly status: FileStatus;
   readonly binary: boolean;
   readonly hunks: readonly Hunk[];
+  readonly oldLines: readonly string[];
+  readonly newLines: readonly string[];
   readonly comments: readonly FileComment[];
 }
 
@@ -60,7 +62,7 @@ export function createGetFileDiff(dependencies: GetFileDiffDependencies): GetFil
     const binary = hasBinaryVersion(comparison);
     const hunks = binary ? [] : dependencies.lineDiff.compare(oldLines, newLines);
 
-    return succeed({ path, status, binary, hunks, comments });
+    return succeed({ path, status, binary, hunks, oldLines, newLines, comments });
   };
 }
 

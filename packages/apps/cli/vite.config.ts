@@ -1,0 +1,15 @@
+import react from '@vitejs/plugin-react';
+import { join } from 'node:path';
+import { defaultClientConditions, defineConfig } from 'vite';
+
+export default defineConfig({
+  root: join(import.meta.dirname, 'web'),
+  plugins: [react()],
+  resolve: { conditions: ['@pairview/source', ...defaultClientConditions] },
+  build: {
+    outDir: join(import.meta.dirname, 'dist/web'),
+    emptyOutDir: true,
+    // The app is read from this computer, so its size matters little.
+    chunkSizeWarningLimit: 2000,
+  },
+});

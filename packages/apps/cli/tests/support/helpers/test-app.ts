@@ -5,10 +5,12 @@ import type {
   ReviewResponse,
 } from '@pairview/shared';
 import { expect, onTestFinished } from 'vitest';
+import { RootFolder } from '../../../src/root-folder.js';
 import { startApp } from '../../../src/start-app.js';
 import { createTempFolder, TestProject } from './test-project.js';
 
 const ANY_FREE_PORT = 0;
+const NO_WEB_FOLDER = '/missing';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -24,14 +26,15 @@ export class TestApp {
     readonly project: TestProject,
   ) {}
 
-  static async start(): Promise<TestApp> {
+  static async start(webFolder = NO_WEB_FOLDER): Promise<TestApp> {
     const rootDir = createTempFolder();
     const configFolder = createTempFolder();
     const project = new TestProject(rootDir, 'shop');
     const app = await startApp({
-      rootDir,
+      rootFolder: RootFolder.open(rootDir, `${configFolder}/settings.json`),
       databasePath: `${configFolder}/pairview.db`,
       port: ANY_FREE_PORT,
+      webFolder,
     });
 
     onTestFinished(() => app.close());
@@ -74,7 +77,7 @@ export class TestApp {
   }
 
   async comment({ review }: LoadedReviewResponse, body: string): Promise<ReviewResponse> {
-    const comment = { path: 'cart.ts', side: 'new', line: 2, codeLine: '2', body };
+    const comment = { path: 'cart.ts', side: 'new', line: 2, codeLines: ['2'], body };
     const roundId = review.openRound.id;
 
     return this.callOk('POST', `/reviews/${review.id}/comments`, { ...comment, roundId });

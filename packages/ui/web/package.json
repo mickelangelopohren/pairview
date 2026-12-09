@@ -1,0 +1,30 @@
+{
+  "name": "@pairview/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Pairview web app. Talks to the backend only through ReviewClient.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@pairview/source": "./src/index.ts"
+    },
+    "./client": {
+      "@pairview/source": "./src/client/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@git-diff-view/react": "^0.1.8",
+    "@pairview/shared": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "shiki": "^4.6.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0"
+  }
+}

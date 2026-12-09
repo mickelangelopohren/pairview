@@ -1,11 +1,10 @@
-import { isBlank, type Comment, type LineRef } from './comment.js';
+import { isBlank, type Comment, type LineRange } from './comment.js';
 import { fail, succeed, type Result } from './result.js';
 import { findRoundError, type FindRoundError, type Review } from './review.js';
 
-export interface AddCommentInput extends LineRef {
+export interface AddCommentInput extends LineRange {
   readonly id: string;
   readonly roundId: string;
-  readonly codeLine: string;
   readonly body: string;
   readonly createdAt: Date;
 }
@@ -32,7 +31,7 @@ export function addComment(
     path: input.path,
     side: input.side,
     line: input.line,
-    codeLine: input.codeLine,
+    codeLines: input.codeLines,
     body: input.body,
     createdAt: input.createdAt,
     updatedAt: input.createdAt,

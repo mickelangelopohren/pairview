@@ -29,6 +29,20 @@ module.exports = {
       to: { path: '^packages/(adapters|apps|ui)/' },
     },
     {
+      name: 'web-only-imports-shared',
+      comment: 'The web app talks to the backend only through ReviewClient.',
+      severity: 'error',
+      from: { path: '^packages/ui/web/src/' },
+      to: { path: '^packages/', pathNot: '^packages/(ui/web/src|shared)/' },
+    },
+    {
+      name: 'web-clients-only-import-web-and-shared',
+      comment: 'A client implements ReviewClient. It knows the API, not how it is made.',
+      severity: 'error',
+      from: { path: '^packages/ui/client-' },
+      to: { path: '^packages/', pathNot: '^packages/(ui/|shared/)' },
+    },
+    {
       name: 'no-circular',
       comment: 'Circular imports hide unclear responsibilities.',
       severity: 'error',
