@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { ClientError } from '../../../src/client/client-error.js';
 import type { ReviewClient } from '../../../src/client/review-client.js';
 import { CopyForAgent } from '../../../src/review/copy-for-agent.js';
@@ -7,6 +8,7 @@ import {
   renderWithSession,
   type SessionScreen,
 } from '../../support/helpers/render-with-session.js';
+import '../../../src/styles/base.css';
 
 const SHOW_COPIED_MS = 2000;
 
@@ -37,6 +39,18 @@ describe('CopyForAgent', () => {
         timeout: SHOW_COPIED_MS * 2,
       })
       .toBeVisible();
+  });
+
+  it('keeps its width while it says it copied', async () => {
+    vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    const { screen } = await renderButton(createFakeClient());
+    const button = screen.getByRole('button', { name: 'Copy for agent' }).element();
+    const width = button.getBoundingClientRect().width;
+
+    await userEvent.click(button);
+    await expect.element(screen.getByRole('button', { name: 'Copied ✓' })).toBeVisible();
+
+    expect(button.getBoundingClientRect().width).toBe(width);
   });
 
   it('says why the review could not be copied', async () => {

@@ -1,7 +1,9 @@
 import { useState, type ReactElement } from 'react';
+import { SteadyLabel } from '../common/steady-label.js';
 import { useSession } from './session-context.js';
 
 const SHOW_COPIED_MS = 2000;
+const COPY_LABELS = Object.freeze(['Copy for agent', 'Copied ✓'] as const);
 
 export function CopyForAgent(): ReactElement {
   const session = useSession();
@@ -26,7 +28,7 @@ export function CopyForAgent(): ReactElement {
         void copy();
       }}
     >
-      {isCopied ? 'Copied ✓' : 'Copy for agent'}
+      <SteadyLabel labels={COPY_LABELS} shown={isCopied ? 'Copied ✓' : 'Copy for agent'} />
     </button>
   );
 }

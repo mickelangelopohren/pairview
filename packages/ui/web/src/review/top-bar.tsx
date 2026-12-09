@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import type { FileMode } from '../file/file-source.js';
 import { Segmented } from '../common/segmented.js';
+import { SteadyLabel } from '../common/steady-label.js';
 import { SettingsMenu } from '../settings/settings-menu.js';
 import type { ChangeSettings, Settings } from '../settings/settings.js';
 import type { Target } from '../start/target.js';
@@ -22,6 +23,8 @@ interface TopBarProps {
   readonly onChangeAllModes: (mode: FileMode) => void;
   readonly onLeave: () => void;
 }
+
+const REFRESH_LABELS = Object.freeze(['Refresh diff', 'Refreshing…'] as const);
 
 const MODE_OPTIONS = Object.freeze([
   { value: 'diff', label: 'All: Diff' },
@@ -101,7 +104,7 @@ export function TopBar(props: TopBarProps): ReactElement {
           Next unviewed ↓
         </button>
         <button type="button" disabled={busy} onClick={refresh}>
-          {busy ? 'Refreshing…' : 'Refresh diff'}
+          <SteadyLabel labels={REFRESH_LABELS} shown={busy ? 'Refreshing…' : 'Refresh diff'} />
         </button>
         {wasSent && <CopyForAgent />}
       </div>

@@ -1,5 +1,6 @@
 import type { ChangedFilesResponse, LoadedReviewResponse } from '@pairview/shared';
 import { describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import type { ReviewClient } from '../../../src/client/review-client.js';
 import type { Settings } from '../../../src/settings/settings.js';
 import { TopBar } from '../../../src/review/top-bar.js';
@@ -13,6 +14,7 @@ import {
   renderWithSession,
   type SessionScreen,
 } from '../../support/helpers/render-with-session.js';
+import '../../../src/styles/base.css';
 
 const TARGET = Object.freeze({
   repoId: 'shop-id',
@@ -153,6 +155,19 @@ describe('TopBar', () => {
     resolve(loadReview(createReview()));
     await expect.element(screen.getByRole('button', { name: 'Refresh diff' })).toBeEnabled();
     expect(refreshReview).toHaveBeenCalledExactlyOnceWith('review-1');
+  });
+
+  it('keeps the refresh button as wide while refreshing', async () => {
+    const { promise, resolve } = Promise.withResolvers<LoadedReviewResponse>();
+    const { screen } = await renderTopBar(createClient({ refreshReview: () => promise }));
+    const button = screen.getByRole('button', { name: 'Refresh diff' }).element();
+    const width = button.getBoundingClientRect().width;
+
+    await userEvent.click(button);
+    await expect.element(screen.getByRole('button', { name: 'Refreshing…' })).toBeDisabled();
+
+    expect(button.getBoundingClientRect().width).toBe(width);
+    resolve(loadReview(createReview()));
   });
 
   it('cannot go to the next unviewed file when every file was viewed', async () => {
