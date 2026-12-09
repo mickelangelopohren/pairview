@@ -14,10 +14,13 @@ One entry per work session, newest first. Each entry says what was done, what is
 - The text copied for the agent names the project.
 - The projects folder can be changed from the start page.
 
+- Decided: everything has automated tests. The web app's run in a real browser, with Vitest and Playwright.
+
 **Next**
 
-1. Let Claude Code read sent reviews, so that they need no copy and paste. Start with reading only.
-2. Prepare v0.1 for npm.
+1. Finish the web app's tests: top bar and file list, files and comments, full reviews.
+2. Let Claude Code read sent reviews, so that they need no copy and paste. Start with reading only.
+3. Prepare v0.1 for npm.
 
 **Open decisions**
 

@@ -10,8 +10,11 @@ Requirements: Node.js 26+ and pnpm 10 (`npm install -g pnpm@10` if you do not ha
 git clone https://github.com/mickelangelopohren/pairview.git
 cd pairview
 pnpm install
+pnpm --filter @pairview/web exec playwright install --with-deps --only-shell chromium
 pnpm check
 ```
+
+The second line downloads the browser that the web app's tests run in. On Linux it asks for your password, to install the system libraries that the browser needs.
 
 ## Scripts
 
@@ -23,6 +26,7 @@ pnpm check
 | `pnpm lint`       | ESLint, zero warnings allowed                                                |
 | `pnpm typecheck`  | TypeScript in every package                                                  |
 | `pnpm test`       | Vitest in every package                                                      |
+| `pnpm coverage`   | The tests, with a report of the code they do not reach                       |
 | `pnpm deps:check` | dependency-cruiser architecture rules                                        |
 
 ## Folder map

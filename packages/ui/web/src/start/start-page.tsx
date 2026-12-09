@@ -31,7 +31,8 @@ export function StartPage({ onStart }: StartPageProps): ReactElement {
   async function changeFolder(path: string): Promise<void> {
     await client.changeProjectsFolder(path);
     setProjects(null);
-    await loadProjects();
+    setError(null);
+    await loadProjects().catch(showError);
   }
 
   function showError(reason: unknown): void {
