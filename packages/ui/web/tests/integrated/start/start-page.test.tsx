@@ -95,4 +95,28 @@ describe('StartPage', () => {
     await expect.element(screen.getByText(UNREADABLE)).toBeVisible();
     await expect.element(screen.getByRole('button', { name: 'Start review' })).toBeEnabled();
   });
+
+  it('clears the error once a folder works', async () => {
+    const listProjects = vi.fn(() => Promise.resolve(PROJECTS));
+    listProjects.mockRejectedValueOnce(new ClientError(UNREADABLE));
+    const screen = await renderPage(createFolderClient({ listProjects }));
+    await expect.element(screen.getByText(UNREADABLE)).toBeVisible();
+
+    await changeFolder(screen, '/work');
+
+    await expect.element(screen.getByRole('button', { name: 'Start review' })).toBeEnabled();
+    await expect.element(screen.getByText(UNREADABLE)).not.toBeInTheDocument();
+  });
+
+  it('stops looking when the new folder cannot be searched', async () => {
+    const listProjects = vi.fn(() => Promise.resolve(PROJECTS));
+    const screen = await renderPage(createFolderClient({ listProjects }));
+    await expect.element(screen.getByRole('button', { name: 'Start review' })).toBeEnabled();
+    listProjects.mockRejectedValueOnce(new ClientError(UNREADABLE));
+
+    await changeFolder(screen, '/work');
+
+    await expect.element(screen.getByText(UNREADABLE)).toBeVisible();
+    await expect.element(screen.getByText('Looking for projects…')).not.toBeInTheDocument();
+  });
 });
