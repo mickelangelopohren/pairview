@@ -1,0 +1,245 @@
+import type { ChangedFilesResponse, FileDiffResponse } from '@pairview/shared';
+import { describe, expect, it, vi } from 'vitest';
+import { ClientContext } from '../../../src/client/client-context.js';
+import type { ReviewClient } from '../../../src/client/review-client.js';
+import { FileCard } from '../../../src/file/file-card.js';
+import type { FileMode } from '../../../src/file/file-source.js';
+import { measureDistance } from '../../../src/review/files-pane.js';
+import { createFakeClient } from '../../support/fakes/fake-review-client.js';
+import {
+  createComment,
+  createDiff,
+  createFile,
+  createReview,
+} from '../../support/fixtures/review-fixtures.js';
+import {
+  renderWithSession,
+  type SessionScreen,
+} from '../../support/helpers/render-with-session.js';
+import { waitForFrames } from '../../support/helpers/wait-for-frames.js';
+
+interface CardOptions {
+  readonly commentsKey?: string;
+  readonly onChangeMode?: (path: string, mode: FileMode) => void;
+}
+
+const SOURCE = Object.freeze({
+  reviewId: 'review-1',
+  snapshotId: 'snapshot-1',
+  comparison: 'full',
+} as const);
+const PANE_HEIGHT = 300;
+const SPACE_BELOW = 2000;
+const SCROLLED_PAST_START = 200;
+
+function createClient(
+  files: ChangedFilesResponse = [createFile()],
+  changes: Partial<ReviewClient> = {},
+): ReviewClient {
+  return createFakeClient({
+    getChangedFiles: () => Promise.resolve(files),
+    getFileDiff: () => Promise.resolve(createDiff()),
+    ...changes,
+  });
+}
+
+function renderCard(client: ReviewClient, options: CardOptions = {}): Promise<SessionScreen> {
+  const { commentsKey = '', onChangeMode = vi.fn() } = options;
+
+  return renderWithSession(client, ({ loaded }) => (
+    <ClientContext value={client}>
+      <main style={{ height: PANE_HEIGHT, overflow: 'auto', overflowAnchor: 'none' }}>
+        {loaded.files.map((file) => (
+          <FileCard
+            key={file.path}
+            file={file}
+            source={SOURCE}
+            mode="diff"
+            theme="dark"
+            commentsKey={commentsKey}
+            onChangeMode={onChangeMode}
+          />
+        ))}
+        <div style={{ height: SPACE_BELOW }} />
+      </main>
+    </ClientContext>
+  ));
+}
+
+function createTallDiff(): FileDiffResponse {
+  const newLines = Array.from({ length: 100 }, (_, index) => `line ${String(index + 1)}`);
+  const lines = newLines.map((text, index) => ({
+    kind: 'added' as const,
+    newLine: index + 1,
+    text,
+  }));
+
+  return createDiff({ status: 'added', hunks: [{ lines }], oldLines: [], newLines });
+}
+
+function getCard({ screen }: SessionScreen): HTMLElement {
+  const card = screen.container.querySelector<HTMLElement>('section[data-path="a.ts"]');
+
+  if (card === null) throw new Error('There is no file card');
+
+  return card;
+}
+
+async function startEditingComment(rendered: SessionScreen): Promise<void> {
+  const { screen } = rendered;
+  await screen.getByRole('button', { name: 'Edit' }).click();
+  await screen.getByLabelText('Comment').fill('Why not?');
+}
+
+describe('FileCard', () => {
+  it('shows the file and how it changed', async () => {
+    const file = createFile({ status: 'added', addedLines: 7, removedLines: 0 });
+    const { screen } = await renderCard(createClient([file]));
+
+    await expect.element(screen.getByRole('heading', { name: 'a.ts' })).toBeVisible();
+    await expect.element(screen.getByText('added')).toBeVisible();
+    await expect.element(screen.getByText('+7')).toBeVisible();
+    await expect.element(screen.getByText('−0')).toBeVisible();
+  });
+
+  it('counts the comments of the file', async () => {
+    const commentsKey = 'comment-1@date comment-2@date';
+    const { screen } = await renderCard(createClient(), { commentsKey });
+
+    await expect.element(screen.getByText('2 comments')).toBeVisible();
+  });
+
+  it('shows no count when the file has no comments', async () => {
+    const { screen } = await renderCard(createClient());
+
+    await expect.element(screen.getByText(/comment/)).not.toBeInTheDocument();
+  });
+
+  it('loads and shows the code', async () => {
+    const getFileDiff = vi.fn(() => Promise.resolve(createDiff()));
+    const { screen } = await renderCard(createClient(undefined, { getFileDiff }));
+
+    await expect.element(screen.getByText('old two')).toBeVisible();
+    expect(getFileDiff).toHaveBeenCalledWith('review-1', {
+      snapshotId: 'snapshot-1',
+      path: 'a.ts',
+      mode: 'full',
+    });
+  });
+
+  it('does not load a file that was viewed', async () => {
+    const getFileDiff = vi.fn(() => Promise.resolve(createDiff()));
+    const client = createClient([createFile({ viewed: true })], { getFileDiff });
+    const { screen } = await renderCard(client);
+
+    await expect.element(screen.getByLabelText('Viewed')).toBeChecked();
+    await waitForFrames();
+
+    expect(getFileDiff).not.toHaveBeenCalled();
+  });
+
+  it('hides the code once the file is viewed', async () => {
+    const setViewed = vi.fn(() => Promise.resolve(createReview()));
+    const rendered = await renderCard(createClient(undefined, { setViewed }));
+    const { screen } = rendered;
+    await expect.element(screen.getByText('old two')).toBeVisible();
+
+    await screen.getByLabelText('Viewed').click();
+
+    await expect.element(screen.getByText('old two')).not.toBeInTheDocument();
+    expect(setViewed).toHaveBeenCalledExactlyOnceWith('review-1', {
+      viewed: true,
+      path: 'a.ts',
+      contentHash: 'hash',
+    });
+  });
+
+  it('shows the code again when the file is no longer viewed', async () => {
+    const client = createClient([createFile({ viewed: true })]);
+    const { screen } = await renderCard(client);
+
+    await screen.getByLabelText('Viewed').click();
+
+    await expect.element(screen.getByText('old two')).toBeVisible();
+  });
+
+  it('brings the start of the file back when viewed after scrolling past it', async () => {
+    const client = createClient(undefined, {
+      getFileDiff: () => Promise.resolve(createTallDiff()),
+    });
+    const rendered = await renderCard(client);
+    const { screen } = rendered;
+    await expect.element(screen.getByText('line 1', { exact: true })).toBeVisible();
+    const card = getCard(rendered);
+    const pane = card.parentElement;
+
+    if (pane === null) throw new Error('There is no files pane');
+
+    pane.scrollTop = SCROLLED_PAST_START;
+    // A user click would first scroll the box into view, which is the case this test avoids.
+    const checkbox = screen.getByLabelText('Viewed').element();
+
+    if (!(checkbox instanceof HTMLInputElement)) throw new Error('There is no Viewed box');
+
+    checkbox.click();
+
+    await expect.poll(() => measureDistance(card)).toBeCloseTo(0, 0);
+  });
+
+  it('switches to the whole file', async () => {
+    const onChangeMode = vi.fn();
+    const { screen } = await renderCard(createClient(), { onChangeMode });
+
+    await screen.getByRole('button', { name: 'File' }).click();
+
+    expect(onChangeMode).toHaveBeenCalledExactlyOnceWith('a.ts', 'file');
+  });
+
+  it('cannot show a deleted file whole', async () => {
+    const { screen } = await renderCard(createClient([createFile({ status: 'deleted' })]));
+
+    await expect.element(screen.getByRole('button', { name: 'File' })).toBeDisabled();
+  });
+
+  describe('while a comment is being written', () => {
+    function createCommentedClient(changes: Partial<ReviewClient> = {}): ReviewClient {
+      const diff = createDiff({ comments: [createComment()] });
+
+      return createClient(undefined, { getFileDiff: () => Promise.resolve(diff), ...changes });
+    }
+
+    it('keeps the view when the user keeps the comment', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const onChangeMode = vi.fn();
+      const rendered = await renderCard(createCommentedClient(), { onChangeMode });
+      await startEditingComment(rendered);
+
+      await rendered.screen.getByRole('button', { name: 'File' }).click();
+
+      expect(onChangeMode).not.toHaveBeenCalled();
+    });
+
+    it('stays unviewed when the user keeps the comment', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const setViewed = vi.fn(() => Promise.resolve(createReview()));
+      const rendered = await renderCard(createCommentedClient({ setViewed }));
+      await startEditingComment(rendered);
+
+      await rendered.screen.getByLabelText('Viewed').click();
+
+      await expect.element(rendered.screen.getByLabelText('Viewed')).not.toBeChecked();
+      expect(setViewed).not.toHaveBeenCalled();
+    });
+
+    it('goes on when the user lets the comment go', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const onChangeMode = vi.fn();
+      const rendered = await renderCard(createCommentedClient(), { onChangeMode });
+      await startEditingComment(rendered);
+
+      await rendered.screen.getByRole('button', { name: 'File' }).click();
+
+      expect(onChangeMode).toHaveBeenCalledExactlyOnceWith('a.ts', 'file');
+    });
+  });
+});
