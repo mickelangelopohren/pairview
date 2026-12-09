@@ -21,7 +21,7 @@ describe('getFileContent', () => {
       path: 'a.ts',
       binary: false,
       lines: ['one', 'two'],
-      comments: [{ codeLine: 'one', outdated: false }],
+      comments: [{ codeLines: ['one'], outdated: false }],
     });
   });
 

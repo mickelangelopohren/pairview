@@ -1,0 +1,75 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { HttpReviewClient } from '../../src/index.js';
+
+const client = new HttpReviewClient('secret');
+const fetchFromServer = vi.fn<typeof fetch>();
+vi.stubGlobal('fetch', fetchFromServer);
+
+afterEach(() => {
+  fetchFromServer.mockReset();
+});
+
+function answer(body: unknown, status = 200): void {
+  fetchFromServer.mockResolvedValue(Response.json(body, { status }));
+}
+
+describe('HttpReviewClient', () => {
+  it('sends the token', async () => {
+    answer([]);
+
+    await expect(client.listProjects()).resolves.toEqual([]);
+
+    const headers = { authorization: 'Bearer secret' };
+    expect(fetchFromServer).toHaveBeenCalledWith('/api/projects', { headers });
+  });
+
+  it('escapes the values in addresses', async () => {
+    answer({});
+
+    await client.getFileDiff('a/b', { snapshotId: 's', path: 'x & y.ts', mode: 'full' });
+
+    const [address] = fetchFromServer.mock.calls[0] ?? [];
+    expect(address).toBe('/api/reviews/a%2Fb/files/diff?snapshotId=s&path=x+%26+y.ts&mode=full');
+  });
+
+  it('sends changes as JSON', async () => {
+    answer({});
+
+    await client.editComment('review', 'comment', 'New text');
+
+    expect(fetchFromServer).toHaveBeenCalledWith('/api/reviews/review/comments/comment', {
+      method: 'PATCH',
+      headers: { authorization: 'Bearer secret', 'content-type': 'application/json' },
+      body: '{"body":"New text"}',
+    });
+  });
+
+  it('sends no content type without a body, which the server would refuse', async () => {
+    answer({});
+
+    await client.refreshReview('review');
+
+    expect(fetchFromServer).toHaveBeenCalledWith('/api/reviews/review/refresh', {
+      method: 'POST',
+      headers: { authorization: 'Bearer secret' },
+    });
+  });
+
+  it("fails with the server's message", async () => {
+    answer({ code: 'review-not-found', message: 'This review does not exist.' }, 404);
+
+    await expect(client.refreshReview('x')).rejects.toThrow('This review does not exist.');
+  });
+
+  it('fails clearly when the answer is not from Pairview', async () => {
+    fetchFromServer.mockResolvedValue(new Response('<html>', { status: 502 }));
+
+    await expect(client.listProjects()).rejects.toThrow('Pairview could not answer.');
+  });
+
+  it('says when Pairview is not running', async () => {
+    fetchFromServer.mockRejectedValue(new TypeError('fetch failed'));
+
+    await expect(client.listProjects()).rejects.toThrow('Pairview is not running.');
+  });
+});

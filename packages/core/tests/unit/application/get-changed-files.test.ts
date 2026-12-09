@@ -127,6 +127,21 @@ describe('getChangedFiles', () => {
     expect(await listFiles(app, refreshed, 'full')).toMatchObject([{ viewed: false }]);
   });
 
+  it('counts the added and removed lines', async () => {
+    const app = new TestApp();
+    app.git.hasCommit('base-commit', { 'b.ts': textFile('1\n'), 'c.ts': textFile('1\n2\n') });
+    const loaded = await open(
+      app,
+      changes({ 'a.ts': textFile('1\n2\n'), 'b.ts': textFile('2\n3\n'), 'c.ts': null }),
+    );
+
+    expect(await listFiles(app, loaded, 'full')).toMatchObject([
+      { path: 'a.ts', addedLines: 2, removedLines: 0 },
+      { path: 'b.ts', addedLines: 2, removedLines: 1 },
+      { path: 'c.ts', addedLines: 0, removedLines: 2 },
+    ]);
+  });
+
   it('counts the comments of every round', async () => {
     const app = new TestApp();
     const opened = await open(app, changes({ 'a.ts': textFile('1'), 'b.ts': textFile('1') }));

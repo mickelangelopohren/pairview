@@ -1,5 +1,7 @@
 import { getFileStatus, type FileComparison, type FileStatus } from '../domain/diff.js';
 import { countFileComments } from '../domain/file-comments.js';
+import type { LineDiff } from '../ports/line-diff.js';
+import { countChangedLines } from './count-changed-lines.js';
 import { succeed, type Result } from '../domain/result.js';
 import type { Review } from '../domain/review.js';
 import { isViewed } from '../domain/viewed-files.js';
@@ -16,7 +18,10 @@ import {
   type LoadedReviewIds,
 } from './find-loaded-review.js';
 
-export type GetChangedFilesDependencies = CompareFilesDependencies & FindLoadedReviewDependencies;
+export interface GetChangedFilesDependencies
+  extends CompareFilesDependencies, FindLoadedReviewDependencies {
+  readonly lineDiff: LineDiff;
+}
 
 export interface GetChangedFilesRequest extends LoadedReviewIds {
   readonly mode: ComparisonMode;
@@ -28,6 +33,8 @@ export interface FileSummary {
   readonly contentHash: ContentHash;
   readonly viewed: boolean;
   readonly commentCount: number;
+  readonly addedLines: number;
+  readonly removedLines: number;
 }
 
 export type GetChangedFiles = (
@@ -42,7 +49,9 @@ export function createGetChangedFiles(dependencies: GetChangedFilesDependencies)
     const { review } = loadedReview.value;
     const comparisons = await compareAllFiles(dependencies, loadedReview.value, request.mode);
     const listedFiles = comparisons.filter((comparison) => isListed(review, comparison));
-    const summaries = listedFiles.map((comparison) => summarizeFile(review, comparison));
+    const summaries = listedFiles.map((comparison) => {
+      return summarizeFile(review, comparison, dependencies.lineDiff);
+    });
 
     return succeed(summaries);
   };
@@ -56,7 +65,11 @@ function isListed(review: Review, comparison: FileComparison): boolean {
   return hasChanged || hasUnsentComment;
 }
 
-function summarizeFile(review: Review, comparison: FileComparison): FileSummary {
+function summarizeFile(
+  review: Review,
+  comparison: FileComparison,
+  lineDiff: LineDiff,
+): FileSummary {
   const { path, newVersion } = comparison;
   const contentHash = newVersion?.contentHash ?? null;
 
@@ -66,5 +79,6 @@ function summarizeFile(review: Review, comparison: FileComparison): FileSummary 
     contentHash,
     viewed: isViewed(review, path, contentHash),
     commentCount: countFileComments(review, path),
+    ...countChangedLines(comparison, lineDiff),
   };
 }

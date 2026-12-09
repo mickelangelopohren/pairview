@@ -35,7 +35,7 @@ export function aCommentInput(overrides: Partial<AddCommentInput> = {}): AddComm
     path: 'src/cart.ts',
     side: 'new',
     line: 12,
-    codeLine: 'const t = sum(items);',
+    codeLines: ['const t = sum(items);'],
     body: 'Rename t to total',
     createdAt: COMMENTED_AT,
     ...overrides,

@@ -15,7 +15,7 @@ export * from './application/send-review.js';
 export * from './application/set-viewed.js';
 export type { LoadedReview, LoadReviewDependencies } from './application/take-snapshot.js';
 
-export type { Comment, DiffSide, LineRef } from './domain/comment.js';
+export type { Comment, DiffSide, LineRange } from './domain/comment.js';
 export type { DiffLine, FileStatus, Hunk } from './domain/diff.js';
 export type { FileComment } from './domain/file-comments.js';
 export type { ContentHash, FileState } from './domain/file-state.js';

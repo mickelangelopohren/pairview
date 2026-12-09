@@ -14,6 +14,10 @@ export type Json<Value> = Value extends Date
     ? { [Key in keyof Value]: Json<Value[Key]> }
     : Value;
 
+export interface ProjectsFolderResponse {
+  readonly path: string;
+}
+
 export interface ProjectSummary {
   readonly repoId: string;
   readonly name: string;

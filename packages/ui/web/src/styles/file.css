@@ -1,0 +1,167 @@
+.file {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin-top: 16px;
+}
+.file-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  border-radius: 6px 6px 0 0;
+}
+.file-header:last-child {
+  border-bottom: 0;
+  border-radius: 6px;
+}
+.file-header h2 {
+  font: 600 12px var(--mono);
+  margin: 0 auto 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viewed {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.file-body {
+  overflow: clip;
+  border-radius: 0 0 6px 6px;
+}
+.note {
+  padding: 10px 14px;
+  background: var(--panel);
+  color: var(--text);
+  font: 14px/1.5 var(--ui);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 8px;
+  max-width: 800px;
+  white-space: normal;
+}
+.note small {
+  color: var(--muted);
+}
+.note p {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+.note textarea {
+  display: block;
+  width: 100%;
+  min-height: 76px;
+  margin: 6px 0;
+  font: inherit;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+}
+.note-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.note-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
+}
+.note-actions svg {
+  width: 14px;
+  height: 14px;
+}
+.note-actions button:active {
+  transform: scale(0.95);
+}
+.note .delete {
+  color: var(--del);
+}
+.note .delete:hover {
+  background: #da3633;
+  border-color: #da3633;
+  color: #fff;
+}
+.note .delete:hover svg {
+  animation: shake 0.3s;
+}
+.note .edit:hover {
+  border-color: var(--link);
+  color: var(--link);
+}
+@keyframes shake {
+  25% {
+    transform: rotate(-12deg);
+  }
+  75% {
+    transform: rotate(12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .note-actions * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.file-loading {
+  height: calc((var(--rows) + 6) * var(--line-height));
+}
+.file-message {
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+}
+.file-message.error {
+  color: var(--del);
+}
+.note pre {
+  font: 12px/20px var(--mono);
+  margin: 6px 0;
+  padding: 8px;
+  background: var(--bg);
+  border-radius: 6px;
+  overflow: auto;
+}
+.note p {
+  overflow-wrap: anywhere;
+}
+.note .pill {
+  margin-left: 8px;
+}
+
+/* When the files have little space, the name gets a line of its own. */
+@container (max-width: 760px) {
+  .file-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .file-header h2 {
+    flex-basis: 100%;
+  }
+
+  .viewed {
+    margin-left: auto;
+  }
+}

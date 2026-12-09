@@ -1,0 +1,56 @@
+import { processAST, type DiffAST, type DiffFileHighlighter } from '@git-diff-view/react';
+import { createHighlighterCore, type HighlighterCore } from 'shiki/core';
+import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
+import githubDark from 'shiki/themes/github-dark-default.mjs';
+import githubDimmed from 'shiki/themes/github-dark-dimmed.mjs';
+import githubLight from 'shiki/themes/github-light-default.mjs';
+import { LANGUAGE_LOADERS } from './languages.js';
+
+// Each theme's colors go in CSS variables with these names, so changing themes needs no new work.
+const THEMES = Object.freeze({ dark: githubDark, dimmed: githubDimmed, light: githubLight });
+const CSS_VARIABLE_PREFIX = '--diff-view-';
+const MAX_HIGHLIGHTED_LINES = 10_000;
+
+let loadingShiki: Promise<HighlighterCore> | null = null;
+
+export async function loadHighlighter(language: string): Promise<DiffFileHighlighter> {
+  loadingShiki ??= createShiki();
+  const shiki = await loadingShiki;
+  const loadLanguage = LANGUAGE_LOADERS[language];
+
+  if (loadLanguage !== undefined) await shiki.loadLanguage(loadLanguage);
+
+  return adaptShiki(shiki);
+}
+
+function createShiki(): Promise<HighlighterCore> {
+  return createHighlighterCore({
+    themes: Object.values(THEMES),
+    langs: [],
+    engine: createJavaScriptRegexEngine({ forgiving: true }),
+  });
+}
+
+function adaptShiki(shiki: HighlighterCore): DiffFileHighlighter {
+  return {
+    name: 'github',
+    type: 'class',
+    maxLineToIgnoreSyntax: MAX_HIGHLIGHTED_LINES,
+    setMaxLineToIgnoreSyntax: () => undefined,
+    ignoreSyntaxHighlightList: [],
+    setIgnoreSyntaxHighlightList: () => undefined,
+    hasRegisteredCurrentLang: (language) => shiki.getLoadedLanguages().includes(language),
+    getAST: (code: string, _fileName?: string, language = '') => highlight(shiki, code, language),
+    processAST,
+  };
+}
+
+function highlight(shiki: HighlighterCore, code: string, language: string): DiffAST {
+  return shiki.codeToHast(code, {
+    lang: language,
+    themes: THEMES,
+    cssVariablePrefix: CSS_VARIABLE_PREFIX,
+    defaultColor: false,
+    mergeWhitespaces: false,
+  });
+}

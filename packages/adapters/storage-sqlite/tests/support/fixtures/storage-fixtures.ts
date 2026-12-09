@@ -34,7 +34,7 @@ export function aComment(id: string): Comment {
     path: 'src/ação.ts',
     side: 'new',
     line: 12,
-    codeLine: "const name = 'O''Hara';",
+    codeLines: ["const name = 'O''Hara';"],
     body: '2026-01-01T10:00:00Z 🎉\n"quoted"',
     createdAt: STARTED_AT,
     updatedAt: SENT_AT,

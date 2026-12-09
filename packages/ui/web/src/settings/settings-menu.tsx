@@ -1,0 +1,94 @@
+import { useRef, type ReactElement, type ToggleEvent } from 'react';
+import { Icon } from '../common/icon.js';
+import type { ChangeSettings, Settings, Theme } from './settings.js';
+
+const MENU_ID = 'settings-menu';
+const MENU_GAP = 6;
+
+interface SettingsMenuProps {
+  readonly settings: Settings;
+  readonly onChange: ChangeSettings;
+}
+
+export function SettingsMenu({ settings, onChange }: SettingsMenuProps): ReactElement {
+  const button = useRef<HTMLButtonElement>(null);
+
+  function placeUnderButton(event: ToggleEvent<HTMLDivElement>): void {
+    if (event.newState !== 'open' || button.current === null) return;
+
+    const { bottom, right } = button.current.getBoundingClientRect();
+    const { style } = event.currentTarget;
+    style.top = `${String(bottom + MENU_GAP)}px`;
+    style.right = `${String(window.innerWidth - right)}px`;
+  }
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className="settings-button"
+        popoverTarget={MENU_ID}
+        aria-label="Settings"
+        title="Settings"
+      >
+        <Icon name="settings" />
+      </button>
+      <div id={MENU_ID} popover="auto" className="menu" onBeforeToggle={placeUnderButton}>
+        <label>
+          Theme
+          <select
+            value={settings.theme}
+            onChange={(event) => {
+              onChange({ theme: event.target.value as Theme });
+            }}
+          >
+            <ThemeOptions />
+          </select>
+        </label>
+        <label>
+          Code theme
+          <select
+            value={settings.codeTheme}
+            onChange={(event) => {
+              onChange({ codeTheme: event.target.value as Settings['codeTheme'] });
+            }}
+          >
+            <option value="match">Match page</option>
+            <ThemeOptions />
+          </select>
+        </label>
+        <label>
+          Compact lines in Diff
+          <input
+            type="checkbox"
+            checked={settings.compactDiff}
+            onChange={(event) => {
+              onChange({ compactDiff: event.target.checked });
+            }}
+          />
+        </label>
+        <label>
+          Compact lines in File
+          <input
+            type="checkbox"
+            checked={settings.compactFile}
+            onChange={(event) => {
+              onChange({ compactFile: event.target.checked });
+            }}
+          />
+        </label>
+      </div>
+    </>
+  );
+}
+
+function ThemeOptions(): ReactElement {
+  return (
+    <>
+      <option value="dark">Dark</option>
+      <option value="dimmed">Dark dimmed</option>
+      <option value="light">Light</option>
+    </>
+  );
+}

@@ -2,6 +2,29 @@
 
 One entry per work session, newest first. Each entry says what was done, what is next, and which decisions are open, so any session (human or agent) can resume from here.
 
+## 2026-12-08 — Session 4: web UI
+
+**Done**
+
+- Merged the local server (PR #11).
+- Built the web UI in `packages/ui/web`, with its HTTP client in `packages/ui/client-http`. The CLI builds and serves it.
+- Decided: `@git-diff-view/react` draws the diffs and Shiki colors the code. No state or data library is needed.
+- Decided: a comment can cover several lines.
+- Decided: no Server-Driven UI.
+- The text copied for the agent names the project.
+- The projects folder can be changed from the start page.
+
+**Next**
+
+1. Let Claude Code read sent reviews, so that they need no copy and paste. Start with reading only.
+2. Prepare v0.1 for npm.
+
+**Open decisions**
+
+- A preview of Markdown files, which needs a library.
+- Changes to a file's permissions only are not shown.
+- Submodules, renames, v0.2 replies and the license: same as session 3.
+
 ## 2026-12-07 — Session 3: core domain
 
 **Done**

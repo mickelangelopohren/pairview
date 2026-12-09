@@ -1,0 +1,57 @@
+import { useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { useClient } from '../client/client-context.js';
+import type { ChangeSettings, Settings } from '../settings/settings.js';
+import type { Target } from '../start/target.js';
+import { LoadedReviewPage } from './loaded-review-page.js';
+import { ReviewSession } from './review-session.js';
+import { SessionContext } from './session-context.js';
+
+interface ReviewPageProps {
+  readonly target: Target;
+  readonly settings: Settings;
+  readonly onChangeSettings: ChangeSettings;
+  readonly onLeave: () => void;
+}
+
+export function ReviewPage(props: ReviewPageProps): ReactElement {
+  const { target, onLeave } = props;
+  const client = useClient();
+  const [session] = useState(() => new ReviewSession(client, localStorage));
+  const { loaded, error, busy } = useSyncExternalStore(session.subscribe, session.getState);
+
+  useEffect(() => {
+    void session.open(target);
+  }, [session, target]);
+
+  if (loaded === null) {
+    return (
+      <div className="start">
+        <div className="panel">
+          <p className={error === null ? 'hint' : 'error'}>{error ?? 'Comparing the branches…'}</p>
+          <button type="button" onClick={onLeave}>
+            Choose another project or branch
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <SessionContext value={session}>
+      <LoadedReviewPage {...props} loaded={loaded} busy={busy} />
+      {error !== null && (
+        <div className="toast" role="alert">
+          {error}
+          <button
+            type="button"
+            onClick={() => {
+              session.dismissError();
+            }}
+          >
+            Close
+          </button>
+        </div>
+      )}
+    </SessionContext>
+  );
+}

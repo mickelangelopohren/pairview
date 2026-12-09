@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { RootFolder } from '../../src/root-folder.js';
 import { startApp } from '../../src/start-app.js';
 import { TestApp } from '../support/helpers/test-app.js';
 import { createTempFolder } from '../support/helpers/test-project.js';
@@ -17,7 +18,12 @@ describe('startApp', () => {
     const rootDir = createTempFolder();
     const databasePath = join(rootDir, 'pairview.db');
 
-    const starting = startApp({ rootDir, databasePath, port });
+    const starting = startApp({
+      rootFolder: RootFolder.open(rootDir, join(rootDir, 'settings.json')),
+      databasePath,
+      port,
+      webFolder: '/missing',
+    });
 
     await expect(starting).rejects.toThrow(`Port ${String(port)} is in use`);
   });

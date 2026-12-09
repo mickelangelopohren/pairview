@@ -31,16 +31,23 @@ async function exportText(review: Review, roundId?: string): Promise<string> {
 }
 
 describe('exportForAgent', () => {
+  it('shows every line of a comment on several lines', async () => {
+    const review = withComments(aReview(), { line: 3, codeLines: ['if (a) {', '}'] });
+
+    expect(await exportText(sent(review))).toContain('### Lines 3 to 4\n\n```\nif (a) {\n}\n```');
+  });
+
   it('writes the comments as Markdown, grouped by file and sorted by line', async () => {
     const review = withComments(
       aReview(),
-      { path: 'src/user.ts', line: 5, codeLine: 'let name;', body: 'Use const' },
-      { line: 30, side: 'old', codeLine: 'validateStock(items);', body: 'Why removed?' },
-      { line: 12, codeLine: 'const t = sum(items);', body: 'Rename t to total' },
+      { path: 'src/user.ts', line: 5, codeLines: ['let name;'], body: 'Use const' },
+      { line: 30, side: 'old', codeLines: ['validateStock(items);'], body: 'Why removed?' },
+      { line: 12, codeLines: ['const t = sum(items);'], body: 'Rename t to total' },
     );
 
     expect(await exportText(sent(review))).toBe(`# Review round 1
 
+Project: shop
 Compared: origin/develop ← feature/cart
 
 ## src/cart.ts
@@ -73,6 +80,12 @@ Use const
 `);
   });
 
+  it('names the project of a Windows path', async () => {
+    const review = { ...aReview(), repoPath: 'C:\\projects\\shop' };
+
+    expect(await exportText(sent(review))).toContain('Project: shop\n');
+  });
+
   it('sorts lines by number, not as text', async () => {
     const review = withComments(aReview(), { line: 100 }, { line: 9 });
 
@@ -83,7 +96,7 @@ Use const
 
   it('keeps code that contains backticks inside its block', async () => {
     const codeLine = 'const fence = "```";';
-    const review = withComments(aReview(), { codeLine });
+    const review = withComments(aReview(), { codeLines: [codeLine] });
 
     expect(await exportText(sent(review))).toContain(`\n\`\`\`\`\n${codeLine}\n\`\`\`\`\n`);
   });

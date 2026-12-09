@@ -14,6 +14,7 @@ export const projectParams = Type.Object({ repoId: id });
 export const reviewParams = Type.Object({ reviewId: id });
 export const commentParams = Type.Object({ reviewId: id, commentId: id });
 
+export const changeFolderBody = Type.Object({ path: Type.String({ minLength: 1 }) }, strict);
 export const openReviewBody = Type.Object({ repoId: id, baseRef: gitRef, headRef: gitRef }, strict);
 export const sendReviewBody = Type.Object({ roundId: id, snapshotId: id }, strict);
 export const exportQuery = Type.Object({ roundId: Type.Optional(id) }, strict);
@@ -37,13 +38,14 @@ export const addCommentBody = Type.Object(
     path: filePath,
     side: diffSide,
     line: Type.Integer({ minimum: 1 }),
-    codeLine: Type.String(),
+    codeLines: Type.Array(Type.String(), { minItems: 1 }),
     body: Type.String(),
   },
   strict,
 );
 export const editCommentBody = Type.Object({ body: Type.String() }, strict);
 
+export type ChangeFolderBody = Static<typeof changeFolderBody>;
 export type OpenReviewBody = Static<typeof openReviewBody>;
 export type SendReviewBody = Static<typeof sendReviewBody>;
 export type ExportQuery = Static<typeof exportQuery>;

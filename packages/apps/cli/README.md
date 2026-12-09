@@ -1,6 +1,6 @@
 # @pairview/cli
 
-The local Pairview app. It wires the adapters into core's use cases and serves them as a JSON API. The web app is not built yet.
+The local Pairview app. It wires the adapters into core's use cases and serves them as a JSON API, together with the web app. `web/` holds the page that starts the web app, which Vite builds into `dist/web`.
 
 ## Usage
 
@@ -18,6 +18,7 @@ The database and settings live in the user config folder: `~/.config/pairview` o
 
 - Listens on `127.0.0.1` only.
 - Every `/api` call needs the session token, sent as `Authorization: Bearer <token>`. The token is in the printed URL, after `#`, so browsers never send it by themselves.
+- The web app's Content Security Policy allows only Pairview's own scripts, since the page shows code under review.
 - Clients choose a project by an id the server issued, never by a path.
 
 ## Errors
@@ -26,4 +27,4 @@ Every error is `{ code, message, details? }`. Core's error codes are listed with
 
 ## May depend on
 
-`@pairview/core`, `@pairview/shared`, the adapters, `fastify`, `typebox` and Node built-ins.
+`@pairview/core`, `@pairview/shared`, the adapters, the `ui` packages, `fastify`, `typebox` and Node built-ins.
