@@ -96,6 +96,15 @@ button:disabled {
 .segmented {
   display: inline-flex;
 }
+.steady-label {
+  display: inline-grid;
+}
+.steady-label > span {
+  grid-area: 1 / 1;
+}
+.steady-label > span[data-shown='false'] {
+  visibility: hidden;
+}
 .segmented button {
   border-radius: 0;
 }
