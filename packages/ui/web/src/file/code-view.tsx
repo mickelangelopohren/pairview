@@ -10,6 +10,7 @@ import type { FileDiffResponse } from '@pairview/shared';
 import { useCallback, useEffect, useMemo, useRef, type ReactElement } from 'react';
 import { findLineChanges } from '../code/changed-lines.js';
 import { drawIndentGuides } from '../code/draw-indent-guides.js';
+import { highlightSameWord } from '../code/highlight-same-word.js';
 import { markChangedLines } from '../code/mark-changed-lines.js';
 import { markRangeEnds } from '../code/mark-range-ends.js';
 import { startSelecting } from '../code/select-lines.js';
@@ -61,6 +62,8 @@ export function CodeView(props: CodeViewProps): ReactElement {
   }, [diff, mode]);
 
   useEffect(() => (box.current === null ? undefined : markRangeEnds(box.current)), []);
+
+  useEffect(() => (box.current === null ? undefined : highlightSameWord(box.current)), []);
 
   const saveWidget = useCallback((newWidget: Widget) => {
     widget.current = newWidget;

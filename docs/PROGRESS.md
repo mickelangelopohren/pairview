@@ -2,6 +2,25 @@
 
 One entry per work session, newest first. Each entry says what was done, what is next, and which decisions are open, so any session (human or agent) can resume from here.
 
+## 2026-12-09 — Session 5: web app tests
+
+**Done**
+
+- Merged the start page fix (PR #14) and the web app's tests in five PRs: top bar and file list (#15), comments (#16), file card (#17), code view (#18), whole review page (#19).
+- Checked each test by breaking the code it covers and seeing it fail. This found three gaps, now covered: searching paths with capital letters, `watchRows` merging changes made at separate moments, and where the comment form opens after dragging upwards.
+- Found: `Math.max` in `CodeView`'s `openForm` changes nothing, since git-diff-view already gives the selected lines in order.
+- Added: selecting a word in a file's code highlights its other uses in that file, with the browser's CSS Custom Highlight API. Whole words only, case-sensitive, one file at a time.
+
+**Next**
+
+1. Merge the word highlight.
+2. Let Claude Code read sent reviews, so that they need no copy and paste. Start with reading only.
+3. Prepare v0.1 for npm.
+
+**Open decisions**
+
+- Same as session 4.
+
 ## 2026-12-08 — Session 4: web UI
 
 **Done**

@@ -37,6 +37,7 @@ main[data-code] .diff-tailwindcss-wrapper .diff-style-root {
   --guide: #ffffff1f;
   --code: #f0f6fc;
   --sel: #3d2f13;
+  --same-word: #388bfd40;
 }
 main[data-code='light'] .diff-tailwindcss-wrapper .diff-style-root {
   --diff-border--: #d1d9e0;
@@ -60,6 +61,7 @@ main[data-code='light'] .diff-tailwindcss-wrapper .diff-style-root {
   --guide: #1f232826;
   --code: #1f2328;
   --sel: #fff8c5;
+  --same-word: #54aeff4d;
 }
 main[data-code='dimmed'] .diff-tailwindcss-wrapper .diff-style-root {
   --diff-plain-content--: #212830;
@@ -84,6 +86,9 @@ main[data-code] .diff-tailwindcss-wrapper[data-theme] [data-state='plain'] {
 main[data-code='dimmed'] .diff-tailwindcss-wrapper .diff-style-root .diff-line-syntax-raw * {
   color: var(--diff-view-dimmed, inherit);
   font-weight: var(--diff-view-dimmed-font-weight, inherit);
+}
+::highlight(same-word) {
+  background-color: var(--same-word);
 }
 main .diff-tailwindcss-wrapper .diff-line-num * {
   opacity: 1;

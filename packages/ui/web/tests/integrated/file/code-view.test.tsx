@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { ClientError } from '../../../src/client/client-error.js';
 import type { ReviewClient } from '../../../src/client/review-client.js';
+import { SAME_WORD_HIGHLIGHT } from '../../../src/code/highlight-same-word.js';
 import { loadHighlighter } from '../../../src/highlight/highlighter.js';
 import { createFakeClient } from '../../support/fakes/fake-review-client.js';
 import { createComment, createDiff, createReview } from '../../support/fixtures/review-fixtures.js';
@@ -39,6 +40,22 @@ async function writeComment({ screen }: SessionScreen, body: string): Promise<vo
 
 function createAddingClient(addComment: ReviewClient['addComment']): ReviewClient {
   return createFakeClient({ addComment });
+}
+
+function selectWord(row: HTMLElement, word: string): void {
+  const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+
+  for (let node = walker.nextNode(); node instanceof Text; node = walker.nextNode()) {
+    const start = node.data.indexOf(word);
+
+    if (start !== -1) {
+      document.getSelection()?.setBaseAndExtent(node, start, node, start + word.length);
+
+      return;
+    }
+  }
+
+  throw new Error(`"${word}" is not in the row`);
 }
 
 function readChange(line: number): string | undefined {
@@ -229,6 +246,16 @@ describe('CodeView', () => {
 
     const cell = getRow('new', 2).querySelector<HTMLElement>('td.diff-line-content');
     await expect.poll(() => cell?.style.getPropertyValue('--indent')).toBe('2');
+  });
+
+  it('highlights the other uses of the selected word', async () => {
+    const newLines = ['const total = 1;', 'return total;'];
+    const diff = createDiff({ hunks: [], oldLines: newLines, newLines });
+    await renderCodeView({ diff, mode: 'file' });
+
+    selectWord(getRow('new', 1), 'total');
+
+    await expect.poll(() => CSS.highlights.get(SAME_WORD_HIGHLIGHT)?.size).toBe(2);
   });
 
   it('colors the code', async () => {
