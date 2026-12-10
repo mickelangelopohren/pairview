@@ -46,6 +46,35 @@ describe('findById', () => {
   });
 });
 
+describe('findByRepo', () => {
+  it('finds nothing for a project with no reviews', async () => {
+    const { reviews } = openStorage();
+
+    expect(await reviews.findByRepo(TARGET.repoPath)).toEqual([]);
+  });
+
+  it('finds every review of the project, exactly as saved', async () => {
+    const { reviews } = openStorage();
+    const otherBranch = aReview({ id: 'review-2', headRef: 'feature/other' });
+    await reviews.findOrCreate(TARGET, aSentReview);
+    await reviews.findOrCreate(otherBranch, () => otherBranch);
+
+    const found = await reviews.findByRepo(TARGET.repoPath);
+
+    expect(found).toHaveLength(2);
+    expect(found).toContainEqual(aSentReview());
+    expect(found).toContainEqual(otherBranch);
+  });
+
+  it('leaves out the reviews of other projects', async () => {
+    const { reviews } = openStorage();
+    const otherProject = aReview({ id: 'review-2', repoPath: '/projects/blog' });
+    await reviews.findOrCreate(otherProject, () => otherProject);
+
+    expect(await reviews.findByRepo(TARGET.repoPath)).toEqual([]);
+  });
+});
+
 describe('findOrCreate', () => {
   it('returns the existing review of the same target', async () => {
     const { reviews } = openStorage();

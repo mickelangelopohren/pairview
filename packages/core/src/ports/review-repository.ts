@@ -7,6 +7,7 @@ export type ReviewNotFound = 'review-not-found';
 // such as marking two files as viewed, could overwrite each other.
 export interface ReviewRepository {
   findById(reviewId: string): Promise<Review | null>;
+  findByRepo(repoPath: string): Promise<readonly Review[]>;
   findOrCreate(target: ReviewTarget, create: () => Review): Promise<Review>;
   update<Failure>(
     reviewId: string,

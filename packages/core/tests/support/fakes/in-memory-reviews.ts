@@ -18,6 +18,10 @@ export class InMemoryReviews implements ReviewRepository {
     return Promise.resolve(this.reviews.get(reviewId) ?? null);
   }
 
+  findByRepo(repoPath: string): Promise<readonly Review[]> {
+    return Promise.resolve(this.all.filter((review) => review.repoPath === repoPath));
+  }
+
   findOrCreate(target: ReviewTarget, create: () => Review): Promise<Review> {
     const review = this.all.find((existing) => hasTarget(existing, target)) ?? create();
     this.reviews.set(review.id, review);

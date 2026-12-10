@@ -97,6 +97,7 @@ The core exposes use cases to the shells and depends only on driven ports; every
 | editComment / deleteComment | reviewId, commentId, body (edit only)     | updated Review                                                               |
 | sendReview                  | reviewId, roundId, snapshotId             | Review with the sent Round + new open Round                                  |
 | exportForAgent              | reviewId, roundId? (default: last sent)   | Markdown text of the round's comments                                        |
+| listReviews                 | repoPath                                  | the project's reviews, last sent first, with their sent rounds               |
 
 ### Driven ports (`core/ports`)
 
