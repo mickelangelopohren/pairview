@@ -12,6 +12,7 @@ export function openDatabase(filePath: string, lockTimeoutMs: number): DatabaseS
   const database = new DatabaseSync(filePath, { timeout: lockTimeoutMs });
 
   try {
+    useWriteAheadLog(database);
     migrate(database);
   } catch (error) {
     database.close();
@@ -20,6 +21,12 @@ export function openDatabase(filePath: string, lockTimeoutMs: number): DatabaseS
   }
 
   return database;
+}
+
+// The CLI and the MCP server use the same file. In this mode a process reading never waits for one
+// writing, nor the other way round. SQLite keeps the database's permissions for the files it adds.
+function useWriteAheadLog(database: DatabaseSync): void {
+  database.exec('PRAGMA journal_mode = WAL');
 }
 
 // SQLite would create a file that other users can read, and the database holds source code.

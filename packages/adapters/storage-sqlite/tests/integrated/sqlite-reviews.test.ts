@@ -1,5 +1,6 @@
 import { fail, succeed, type Review } from '@pairview/core';
-import { describe, expect, it, vi } from 'vitest';
+import { DatabaseSync } from 'node:sqlite';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { aComment, aReview, aSentReview, TARGET } from '../support/fixtures/storage-fixtures.js';
 import { createDatabasePath, openStorage } from '../support/helpers/temp-database.js';
 
@@ -7,6 +8,20 @@ function addComment(review: Review, id: string): Review {
   const comments = [...review.openRound.comments, aComment(id)];
 
   return { ...review, openRound: { ...review.openRound, comments } };
+}
+
+// Leaves a read transaction open, as another process reading the review would.
+function startReading(path: string): DatabaseSync {
+  const reader = new DatabaseSync(path);
+  reader.exec('BEGIN');
+  reader.prepare('SELECT data FROM reviews').all();
+
+  onTestFinished(() => {
+    reader.exec('COMMIT');
+    reader.close();
+  });
+
+  return reader;
 }
 
 describe('findById', () => {
@@ -144,6 +159,18 @@ describe('update', () => {
 
     const review = await first.reviews.findById('review-1');
     expect(review?.openRound.comments.map(({ id }) => id).sort()).toEqual(ids.sort());
+  });
+
+  it('saves a change while another connection is reading', async () => {
+    const path = createDatabasePath();
+    const { reviews } = openStorage(path, { lockTimeoutMs: 0 });
+    await reviews.findOrCreate(TARGET, aReview);
+    const reader = startReading(path);
+
+    const result = await reviews.update('review-1', (review) => succeed(addComment(review, 'c-1')));
+
+    expect(result.ok).toBe(true);
+    expect(reader.prepare('SELECT count(*) AS count FROM reviews').get()).toEqual({ count: 1 });
   });
 
   it('locks out other connections until the change is saved', async () => {
