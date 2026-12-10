@@ -42,6 +42,16 @@ describe('SqliteStorage', () => {
     expect(getPermissions(path)).toBe(0o600);
   });
 
+  it('lets only the current user read the files SQLite keeps next to the database', async () => {
+    const path = createDatabasePath();
+    const { reviews } = openStorage(path);
+
+    await reviews.findOrCreate(TARGET, aSentReview);
+
+    expect(getPermissions(`${path}-wal`)).toBe(0o600);
+    expect(getPermissions(`${path}-shm`)).toBe(0o600);
+  });
+
   it('refuses a database from a newer version of Pairview', () => {
     const path = createDatabasePath();
     openStorage(path).close();

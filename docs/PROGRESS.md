@@ -9,16 +9,19 @@ One entry per work session, newest first. Each entry says what was done, what is
 - Merged the start page fix (PR #14) and the web app's tests in five PRs: top bar and file list (#15), comments (#16), file card (#17), code view (#18), whole review page (#19).
 - Checked each test by breaking the code it covers and seeing it fail. This found three gaps, now covered: searching paths with capital letters, `watchRows` merging changes made at separate moments, and where the comment form opens after dragging upwards.
 - Found: `Math.max` in `CodeView`'s `openForm` changes nothing, since git-diff-view already gives the selected lines in order.
-- Added: selecting a word in a file's code highlights its other uses in that file, with the browser's CSS Custom Highlight API. Whole words only, case-sensitive, one file at a time.
+- Added: selecting a word in a file's code highlights its other uses in that file, with the browser's CSS Custom Highlight API. Whole words only, case-sensitive, one file at a time (PR #20). In the dimmed theme it is a little weak, but kept as is for now.
+- Fixed: the top bar buttons no longer move when Refresh diff or Copy for agent changes its label (PR #21).
+- Decided: the MCP server uses the official `@modelcontextprotocol/sdk`, in its own package only.
+- Checked that two processes can share the database, with two writers and a reader as separate processes: no lost changes and no errors. Decided: SQLite runs in WAL mode, so a process reading never waits for one writing.
 
 **Next**
 
-1. Merge the word highlight.
-2. Let Claude Code read sent reviews, so that they need no copy and paste. Start with reading only.
-3. Prepare v0.1 for npm.
+1. Let Claude Code read sent reviews, so that they need no copy and paste. Start with reading only, in small PRs: a `listReviews` use case in core, the MCP server, the Claude Code plugin, then docs and an ADR.
+2. Prepare v0.1 for npm.
 
 **Open decisions**
 
+- If Pairview runs on Windows and Claude Code in WSL, each uses its own config folder, so they would not share reviews. Not tested.
 - Same as session 4.
 
 ## 2026-12-08 — Session 4: web UI
