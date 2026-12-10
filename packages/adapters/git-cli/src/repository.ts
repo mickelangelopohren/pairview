@@ -1,3 +1,4 @@
+import { fail, succeed, type RepoNotFound, type Result } from '@pairview/core';
 import { realpath } from 'node:fs/promises';
 import { tryGitText } from './run-git.js';
 
@@ -9,6 +10,13 @@ export async function isRepository(path: string): Promise<boolean> {
   const realPath = await realpath(path);
 
   return topLevel === realPath;
+}
+
+// An agent can work anywhere inside a project, but reviews are saved under its top folder.
+export async function findRepoRoot(folder: string): Promise<Result<string, RepoNotFound>> {
+  const topLevel = await tryGitText(folder, ['rev-parse', '--show-toplevel']);
+
+  return topLevel === null ? fail('repo-not-found') : succeed(topLevel);
 }
 
 export function resolveCommit(repoPath: string, ref: string): Promise<string | null> {

@@ -22,6 +22,7 @@ describe('read-only access', () => {
     const before = repo.fingerprintGitFolder();
 
     await git.findProjects(repo.path);
+    await git.findRepoRoot(repo.path);
     await git.listRefs(repo.path);
     await readChanges(repo);
     await readChanges(repo, 'feature', 'main');
