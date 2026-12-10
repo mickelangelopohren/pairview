@@ -1,0 +1,156 @@
+import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { TestApp } from '../../support/helpers/test-app.js';
+import { callTool, connectMcpClient } from '../../support/helpers/test-mcp-client.js';
+import { createTempFolder } from '../../support/helpers/test-project.js';
+
+interface ListedReview {
+  readonly id: string;
+  readonly baseRef: string;
+  readonly headRef: string;
+  readonly openRoundNumber: number;
+  readonly sentRounds: readonly { readonly id: string; readonly commentCount: number }[];
+}
+
+async function startWithClient(): Promise<{ app: TestApp; client: Client }> {
+  const app = await TestApp.start();
+  const client = await connectMcpClient(app.databasePath);
+
+  return { app, client };
+}
+
+// A review whose first round was sent with one comment, and whose second round has another.
+async function sendFirstRound(app: TestApp): Promise<string> {
+  const loaded = await app.openReview();
+  await app.comment(loaded, 'Rename 2 to two');
+  await app.send(loaded);
+  const next = await app.openReview();
+  await app.comment(next, 'Still being written');
+
+  return loaded.review.id;
+}
+
+async function listReviews(client: Client, folder: string): Promise<readonly ListedReview[]> {
+  const { text } = await callTool(client, 'list_reviews', { folder });
+
+  return JSON.parse(text) as readonly ListedReview[];
+}
+
+describe('list_reviews', () => {
+  it('lists the reviews saved by the web app, from a folder inside the project', async () => {
+    const { app, client } = await startWithClient();
+    const reviewId = await sendFirstRound(app);
+    const folder = join(app.project.path, 'src');
+    mkdirSync(folder);
+
+    const reviews = await listReviews(client, folder);
+
+    expect(reviews).toEqual([
+      expect.objectContaining({
+        id: reviewId,
+        baseRef: 'main',
+        headRef: 'feature',
+        openRoundNumber: 2,
+        sentRounds: [expect.objectContaining({ number: 1, commentCount: 1 })],
+      }),
+    ]);
+  });
+
+  it('says when the project has no reviews yet', async () => {
+    const { app, client } = await startWithClient();
+
+    expect(await callTool(client, 'list_reviews', { folder: app.project.path })).toEqual({
+      text: `${app.project.path} has no Pairview reviews yet.`,
+      isError: false,
+    });
+  });
+
+  it('says when the folder is not inside a git project', async () => {
+    const { client } = await startWithClient();
+    const folder = createTempFolder();
+
+    expect(await callTool(client, 'list_reviews', { folder })).toEqual({
+      text: `${folder} is not inside a git project.`,
+      isError: true,
+    });
+  });
+
+  it('asks for an absolute path', async () => {
+    const { client } = await startWithClient();
+
+    expect(await callTool(client, 'list_reviews', { folder: 'src' })).toEqual({
+      text: 'Give an absolute path, not "src".',
+      isError: true,
+    });
+  });
+});
+
+describe('read_round', () => {
+  it('reads the comments of the last sent round as Markdown', async () => {
+    const { app, client } = await startWithClient();
+    const reviewId = await sendFirstRound(app);
+
+    const { text, isError } = await callTool(client, 'read_round', { reviewId });
+
+    expect(isError).toBe(false);
+    expect(text).toContain('# Review round 1');
+    expect(text).toContain('Rename 2 to two');
+    expect(text).not.toContain('Still being written');
+  });
+
+  it('reads the round it is asked for', async () => {
+    const { app, client } = await startWithClient();
+    const reviewId = await sendFirstRound(app);
+    await app.send(await app.openReview());
+    const [review] = await listReviews(client, app.project.path);
+    const roundId = review?.sentRounds[0]?.id;
+
+    const { text } = await callTool(client, 'read_round', { reviewId, roundId });
+
+    expect(text).toContain('# Review round 1');
+    expect(text).not.toContain('Still being written');
+  });
+
+  it('cannot read the round still being written', async () => {
+    const { app, client } = await startWithClient();
+    const loaded = await app.openReview();
+
+    const answer = await callTool(client, 'read_round', {
+      reviewId: loaded.review.id,
+      roundId: loaded.review.openRound.id,
+    });
+
+    expect(answer).toEqual({
+      text: 'This round is still being written in Pairview, so it cannot be read yet.',
+      isError: true,
+    });
+  });
+
+  it('says when no round was sent yet', async () => {
+    const { app, client } = await startWithClient();
+    const loaded = await app.openReview();
+
+    const answer = await callTool(client, 'read_round', { reviewId: loaded.review.id });
+
+    expect(answer).toEqual({
+      text: 'No round of this review was sent yet. The user sends it from Pairview.',
+      isError: true,
+    });
+  });
+
+  it('says when the review or the round does not exist', async () => {
+    const { app, client } = await startWithClient();
+    const reviewId = await sendFirstRound(app);
+
+    expect(await callTool(client, 'read_round', { reviewId: 'unknown' })).toEqual({
+      text: 'There is no review with this id. Call list_reviews to find it.',
+      isError: true,
+    });
+    expect(await callTool(client, 'read_round', { reviewId, roundId: 'unknown' })).toEqual({
+      text: 'This review has no round with this id. Call list_reviews to find it.',
+      isError: true,
+    });
+  });
+});

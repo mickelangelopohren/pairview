@@ -24,15 +24,17 @@ export class TestApp {
     readonly origin: string,
     readonly token: string,
     readonly project: TestProject,
+    readonly databasePath: string,
   ) {}
 
   static async start(webFolder = NO_WEB_FOLDER): Promise<TestApp> {
     const rootDir = createTempFolder();
     const configFolder = createTempFolder();
     const project = new TestProject(rootDir, 'shop');
+    const databasePath = `${configFolder}/pairview.db`;
     const app = await startApp({
       rootFolder: RootFolder.open(rootDir, `${configFolder}/settings.json`),
-      databasePath: `${configFolder}/pairview.db`,
+      databasePath,
       port: ANY_FREE_PORT,
       webFolder,
     });
@@ -42,7 +44,7 @@ export class TestApp {
     const { origin, hash } = new URL(app.url);
     const token = hash.replace('#token=', '');
 
-    return new TestApp(origin, token, project);
+    return new TestApp(origin, token, project, databasePath);
   }
 
   async call(method: Method, path: string, body?: unknown): Promise<ApiResponse> {
