@@ -8,6 +8,7 @@ import {
   createGetFileDiff,
   createListProjects,
   createListRefs,
+  createListReviews,
   createOpenReview,
   createRefreshReview,
   createSendReview,
@@ -21,6 +22,7 @@ import {
   type GetFileDiff,
   type ListProjects,
   type ListRefs,
+  type ListReviews,
   type OpenReview,
   type RefreshReview,
   type SendReview,
@@ -51,6 +53,7 @@ export class TestApp {
   readonly sendReview: SendReview = createSendReview(this);
   readonly listProjects: ListProjects = createListProjects(this);
   readonly listRefs: ListRefs = createListRefs(this);
+  readonly listReviews: ListReviews = createListReviews(this);
   readonly getChangedFiles: GetChangedFiles = createGetChangedFiles(this);
   readonly getFileDiff: GetFileDiff = createGetFileDiff(this);
   readonly getFileContent: GetFileContent = createGetFileContent(this);

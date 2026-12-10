@@ -12,6 +12,7 @@ import { runAsync } from './run-async.js';
 import { runInTransaction } from './transaction.js';
 
 const FIND_BY_ID = 'SELECT data FROM reviews WHERE id = ?';
+const FIND_BY_REPO = 'SELECT data FROM reviews WHERE repo_path = ?';
 const FIND_BY_TARGET =
   'SELECT data FROM reviews WHERE repo_path = ? AND base_ref = ? AND head_ref = ?';
 const INSERT =
@@ -23,6 +24,14 @@ export class SqliteReviews implements ReviewRepository {
 
   findById(reviewId: string): Promise<Review | null> {
     return runAsync(() => this.findOne(FIND_BY_ID, reviewId));
+  }
+
+  findByRepo(repoPath: string): Promise<readonly Review[]> {
+    return runAsync(() => {
+      const rows = this.database.prepare(FIND_BY_REPO).all(repoPath);
+
+      return rows.map((row) => parseReview(String(row.data)));
+    });
   }
 
   findOrCreate(target: ReviewTarget, create: () => Review): Promise<Review> {
