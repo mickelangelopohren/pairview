@@ -37,22 +37,81 @@ const CREATE_REVIEWS_AND_SNAPSHOTS = `
   CREATE INDEX snapshot_files_by_content ON snapshot_files (content_hash);
 `;
 
-const MIGRATIONS = Object.freeze([CREATE_REVIEWS_AND_SNAPSHOTS]);
+// Reviews can end (ADR-004), and only one active review may exist per target. SQLite cannot drop
+// the table's UNIQUE constraint, so the table is rebuilt. Existing reviews become active.
+const ADD_REVIEW_STATUS = `
+  CREATE TABLE new_reviews (
+    id TEXT PRIMARY KEY,
+    repo_path TEXT NOT NULL,
+    base_ref TEXT NOT NULL,
+    head_ref TEXT NOT NULL,
+    data TEXT NOT NULL CHECK (json_valid(data)),
+    status TEXT NOT NULL GENERATED ALWAYS AS (data ->> '$.status') VIRTUAL
+      CHECK (status IN ('active', 'ended'))
+  ) STRICT;
 
+  INSERT INTO new_reviews (id, repo_path, base_ref, head_ref, data)
+    SELECT id, repo_path, base_ref, head_ref, json_set(data, '$.status', 'active', '$.endedAt', NULL)
+    FROM reviews;
+
+  DROP TABLE reviews;
+  ALTER TABLE new_reviews RENAME TO reviews;
+
+  CREATE UNIQUE INDEX one_active_review_per_target
+    ON reviews (repo_path, base_ref, head_ref) WHERE status = 'active';
+`;
+
+const MIGRATIONS = Object.freeze([CREATE_REVIEWS_AND_SNAPSHOTS, ADD_REVIEW_STATUS]);
+const PRAGMA_ON = 1;
+
+// Dropping a table would delete the rows that reference it, through ON DELETE CASCADE, so foreign
+// keys are off while a table is rebuilt. SQLite switches them only outside a transaction.
 export function migrate(database: DatabaseSync): void {
-  runInTransaction(database, () => {
-    const currentVersion = readVersion(database);
+  const foreignKeysWereOn = readForeignKeys(database);
+  database.exec('PRAGMA foreign_keys = OFF');
 
-    if (currentVersion > MIGRATIONS.length) {
-      throw new Error('The Pairview database was created by a newer version of Pairview');
-    }
+  try {
+    runInTransaction(database, () => {
+      runPendingMigrations(database);
+    });
+  } finally {
+    setForeignKeys(database, foreignKeysWereOn);
+  }
+}
 
-    const pendingMigrations = MIGRATIONS.slice(currentVersion);
+function runPendingMigrations(database: DatabaseSync): void {
+  const currentVersion = readVersion(database);
 
-    for (const migration of pendingMigrations) database.exec(migration);
+  if (currentVersion > MIGRATIONS.length) {
+    throw new Error('The Pairview database was created by a newer version of Pairview');
+  }
 
-    database.exec(`PRAGMA user_version = ${String(MIGRATIONS.length)}`);
-  });
+  const pendingMigrations = MIGRATIONS.slice(currentVersion);
+
+  for (const migration of pendingMigrations) database.exec(migration);
+
+  checkForeignKeys(database);
+  database.exec(`PRAGMA user_version = ${String(MIGRATIONS.length)}`);
+}
+
+function checkForeignKeys(database: DatabaseSync): void {
+  const brokenReferences = database.prepare('PRAGMA foreign_key_check').all();
+
+  if (brokenReferences.length > 0) {
+    throw new Error('A database migration left rows that reference missing rows');
+  }
+}
+
+function readForeignKeys(database: DatabaseSync): boolean {
+  const row = database.prepare('PRAGMA foreign_keys').get();
+
+  return Number(row?.foreign_keys) === PRAGMA_ON;
+}
+
+function setForeignKeys(database: DatabaseSync, on: boolean): void {
+  const value = on ? 'ON' : 'OFF';
+
+  database.exec(`PRAGMA foreign_keys = ${value}`);
 }
 
 function readVersion(database: DatabaseSync): number {
