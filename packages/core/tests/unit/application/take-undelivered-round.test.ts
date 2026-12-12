@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { succeed } from '../../../src/index.js';
-import { CLAUDE_PID, OTHER_SESSION, SESSION } from '../../support/fixtures/listening-fixtures.js';
+import { AGENT_PID, OTHER_SESSION, SESSION } from '../../support/fixtures/listening-fixtures.js';
 import { ended, expectSuccess } from '../../support/fixtures/review-fixtures.js';
 import { appWithSentReview, sendNextRound } from '../../support/helpers/listening-app.js';
 
@@ -40,13 +40,13 @@ describe('takeUndeliveredRound', () => {
     expect(taken?.round.id).toBe('round-2');
   });
 
-  it('finds the session by its Claude pid after /clear changed its id', async () => {
+  it('finds the session by the pid of its agent after its id changed', async () => {
     const { app, review } = await appListening();
-    await app.recordClaudePid({ ...SESSION, claudePid: CLAUDE_PID });
+    await app.recordAgentPid({ ...SESSION, agentPid: AGENT_PID });
     await sendNextRound(app, review.id);
 
     const taken = expectSuccess(
-      await app.takeUndeliveredRound({ sessionId: 'session-after-clear', claudePid: CLAUDE_PID }),
+      await app.takeUndeliveredRound({ sessionId: 'session-after-clear', agentPid: AGENT_PID }),
     );
 
     expect(taken?.round.id).toBe('round-2');

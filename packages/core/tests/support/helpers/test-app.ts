@@ -11,7 +11,7 @@ import {
   createListRefs,
   createListReviews,
   createOpenReview,
-  createRecordClaudePid,
+  createRecordAgentPid,
   createRefreshReview,
   createSendReview,
   createSetViewed,
@@ -30,7 +30,7 @@ import {
   type ListRefs,
   type ListReviews,
   type OpenReview,
-  type RecordClaudePid,
+  type RecordAgentPid,
   type RefreshReview,
   type SendReview,
   type SetViewed,
@@ -73,6 +73,6 @@ export class TestApp {
   readonly exportForAgent: ExportForAgent = createExportForAgent(this);
   readonly startListening: StartListening = createStartListening(this);
   readonly stopListening: StopListening = createStopListening(this);
-  readonly recordClaudePid: RecordClaudePid = createRecordClaudePid(this);
+  readonly recordAgentPid: RecordAgentPid = createRecordAgentPid(this);
   readonly takeUndeliveredRound: TakeUndeliveredRound = createTakeUndeliveredRound(this);
 }

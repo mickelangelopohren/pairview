@@ -33,6 +33,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     git: new GitCli(),
     reviews: storage.reviews,
     snapshots: storage.snapshots,
+    listenings: storage.listenings,
     lineDiff: new JsLineDiff(),
     clock: { now: () => new Date() },
     ids: { generate: () => randomUUID() },

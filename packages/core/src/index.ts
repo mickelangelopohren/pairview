@@ -12,7 +12,7 @@ export * from './application/list-projects.js';
 export * from './application/list-reviews.js';
 export * from './application/list-refs.js';
 export * from './application/open-review.js';
-export * from './application/record-claude-pid.js';
+export * from './application/record-agent-pid.js';
 export * from './application/refresh-review.js';
 export * from './application/send-review.js';
 export * from './application/set-viewed.js';

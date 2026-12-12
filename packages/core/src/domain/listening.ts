@@ -2,11 +2,11 @@ import { fail, succeed, type Result } from './result.js';
 import type { Review } from './review.js';
 import type { SentRound } from './round.js';
 
-// A Claude Code session, as the start tool and the Stop hook know it. `/clear` gives the session
-// a new id but keeps the Claude process, so either one identifies the listener.
+// An agent session. Some agents give a session a new id while the same agent process goes on, so
+// either the id or the agent's pid identifies the listener.
 export interface Listener {
   readonly sessionId: string;
-  readonly claudePid: number | null;
+  readonly agentPid: number | null;
 }
 
 // One session waits for the rounds sent in one review. A review keeps its listening after it
@@ -30,7 +30,7 @@ export function startListening(
   return {
     reviewId: review.id,
     sessionId: listener.sessionId,
-    claudePid: listener.claudePid,
+    agentPid: listener.agentPid,
     startedAt,
     stoppedAt: null,
     deliveredRoundIds: previous?.deliveredRoundIds ?? listAlreadySent(review),
@@ -43,14 +43,14 @@ export function stopListening(listening: Listening, stoppedAt: Date): Listening 
   return { ...listening, stoppedAt };
 }
 
-// The start tool cannot always know Claude's pid, but the Stop hook can, while the session id
-// still matches.
-export function recordClaudePid(listening: Listening, listener: Listener): Listening {
+// What starts the listening may not know the agent's pid; something the agent runs later can
+// record it, while the session id still matches.
+export function recordAgentPid(listening: Listening, listener: Listener): Listening {
   const isSameSession = listening.sessionId === listener.sessionId;
 
-  if (!isSameSession || listener.claudePid === null) return listening;
+  if (!isSameSession || listener.agentPid === null) return listening;
 
-  return { ...listening, claudePid: listener.claudePid };
+  return { ...listening, agentPid: listener.agentPid };
 }
 
 export function findUndeliveredRound(listening: Listening, review: Review): SentRound | null {
@@ -79,7 +79,7 @@ export function isListenedBy(listening: Listening, listener: Listener): boolean 
 
   if (listening.sessionId === listener.sessionId) return true;
 
-  return listener.claudePid !== null && listening.claudePid === listener.claudePid;
+  return listener.agentPid !== null && listening.agentPid === listener.agentPid;
 }
 
 // Rounds sent before a review was first listened to were already handled without Pairview's help.
