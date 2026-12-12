@@ -3,6 +3,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { migrate } from '../../src/migrations.js';
 import { VERSION_1_SCHEMA } from '../support/fixtures/version-1-schema.js';
 
+const LATEST_VERSION = 3;
 const VERSION_1_REVIEW = JSON.stringify({ id: 'review-1', createdAt: '2026-01-01T10:00:00.000Z' });
 
 function openInMemory(): DatabaseSync {
@@ -40,7 +41,7 @@ describe('migrate', () => {
 
     migrate(database);
 
-    expect(readValue(database, 'PRAGMA user_version')).toBe(2);
+    expect(readValue(database, 'PRAGMA user_version')).toBe(LATEST_VERSION);
   });
 
   it('makes the reviews of a version 1 database active', () => {
@@ -50,7 +51,7 @@ describe('migrate', () => {
 
     const data = JSON.parse(String(readValue(database, 'SELECT data FROM reviews'))) as unknown;
     expect(data).toEqual({ ...JSON.parse(VERSION_1_REVIEW), status: 'active', endedAt: null });
-    expect(readValue(database, 'PRAGMA user_version')).toBe(2);
+    expect(readValue(database, 'PRAGMA user_version')).toBe(LATEST_VERSION);
   });
 
   it('keeps the snapshots of a version 1 database', () => {
@@ -91,5 +92,17 @@ describe('migrate', () => {
 
     expect(() => insert.run('review-2', ...target, '{}')).toThrow('NOT NULL');
     expect(() => insert.run('review-3', ...target, '{"status":"paused"}')).toThrow('CHECK');
+  });
+
+  it('adds the listenings, which go when their review is deleted', () => {
+    const database = aVersion1Database();
+    migrate(database);
+    database
+      .prepare('INSERT INTO listenings VALUES (?, ?, ?, ?, ?, ?)')
+      .run('review-1', 'session-1', null, '2026-01-01T10:30:00.000Z', null, '[]');
+
+    database.exec("DELETE FROM reviews WHERE id = 'review-1'");
+
+    expect(readValue(database, 'SELECT count(*) FROM listenings')).toBe(0);
   });
 });

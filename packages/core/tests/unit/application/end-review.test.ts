@@ -6,6 +6,7 @@ import {
   expectSuccess,
   TARGET,
 } from '../../support/fixtures/review-fixtures.js';
+import { SESSION } from '../../support/fixtures/listening-fixtures.js';
 import { TestApp } from '../../support/helpers/test-app.js';
 
 async function appWithOpenReview(): Promise<{ app: TestApp; review: Review }> {
@@ -52,6 +53,26 @@ describe('endReview', () => {
 
     expect(endedReview.status).toBe('ended');
     expect(endedReview.openRound.comments).toHaveLength(1);
+  });
+
+  it('stops whoever listens to the review', async () => {
+    const { app, review } = await appWithOpenReview();
+    await app.startListening({ reviewId: review.id, listener: SESSION });
+    app.clock.setTime(ENDED_AT);
+
+    await app.endReview({ reviewId: review.id, allowUnsentComments: false });
+
+    expect(app.listenings.all).toMatchObject([{ stoppedAt: ENDED_AT }]);
+  });
+
+  it('keeps listening when the review did not end', async () => {
+    const { app, review } = await appWithOpenReview();
+    await app.startListening({ reviewId: review.id, listener: SESSION });
+    await addUnsentComment(app, review);
+
+    await app.endReview({ reviewId: review.id, allowUnsentComments: false });
+
+    expect(app.listenings.all).toMatchObject([{ stoppedAt: null }]);
   });
 
   it('rejects an unknown review', async () => {

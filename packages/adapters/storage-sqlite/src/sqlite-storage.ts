@@ -1,6 +1,7 @@
-import type { ReviewRepository, SnapshotStore } from '@pairview/core';
+import type { ListeningRepository, ReviewRepository, SnapshotStore } from '@pairview/core';
 import type { DatabaseSync } from 'node:sqlite';
 import { openDatabase } from './open-database.js';
+import { SqliteListenings } from './sqlite-listenings.js';
 import { SqliteReviews } from './sqlite-reviews.js';
 import { SqliteSnapshots } from './sqlite-snapshots.js';
 
@@ -13,6 +14,7 @@ export interface SqliteStorageOptions {
 export class SqliteStorage {
   readonly reviews: ReviewRepository;
   readonly snapshots: SnapshotStore;
+  readonly listenings: ListeningRepository;
   private readonly database: DatabaseSync;
 
   constructor(filePath: string, options: SqliteStorageOptions = {}) {
@@ -21,6 +23,7 @@ export class SqliteStorage {
     this.database = openDatabase(filePath, lockTimeoutMs);
     this.reviews = new SqliteReviews(this.database);
     this.snapshots = new SqliteSnapshots(this.database);
+    this.listenings = new SqliteListenings(this.database);
   }
 
   close(): void {

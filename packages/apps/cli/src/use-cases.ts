@@ -22,6 +22,7 @@ import {
   type GetFileContent,
   type GetFileDiff,
   type LineDiff,
+  type ListeningRepository,
   type ListProjects,
   type ListRefs,
   type LoadReviewDependencies,
@@ -33,6 +34,7 @@ import {
 
 export interface UseCaseDependencies extends LoadReviewDependencies {
   readonly lineDiff: LineDiff;
+  readonly listenings: ListeningRepository;
 }
 
 export interface UseCases {

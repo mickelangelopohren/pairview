@@ -61,7 +61,25 @@ const ADD_REVIEW_STATUS = `
     ON reviews (repo_path, base_ref, head_ref) WHERE status = 'active';
 `;
 
-const MIGRATIONS = Object.freeze([CREATE_REVIEWS_AND_SNAPSHOTS, ADD_REVIEW_STATUS]);
+// A session listens to one review at a time; a review keeps its row after the listening stops.
+const ADD_LISTENINGS = `
+  CREATE TABLE listenings (
+    review_id TEXT PRIMARY KEY REFERENCES reviews (id) ON DELETE CASCADE,
+    session_id TEXT NOT NULL,
+    claude_pid INTEGER,
+    started_at TEXT NOT NULL,
+    stopped_at TEXT,
+    delivered_round_ids TEXT NOT NULL CHECK (json_valid(delivered_round_ids))
+  ) STRICT;
+
+  CREATE UNIQUE INDEX one_active_listening_per_session
+    ON listenings (session_id) WHERE stopped_at IS NULL;
+
+  CREATE INDEX active_listenings_by_claude_pid
+    ON listenings (claude_pid) WHERE stopped_at IS NULL;
+`;
+
+const MIGRATIONS = Object.freeze([CREATE_REVIEWS_AND_SNAPSHOTS, ADD_REVIEW_STATUS, ADD_LISTENINGS]);
 const PRAGMA_ON = 1;
 
 // Dropping a table would delete the rows that reference it, through ON DELETE CASCADE, so foreign

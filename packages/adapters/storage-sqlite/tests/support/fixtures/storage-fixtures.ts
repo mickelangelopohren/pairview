@@ -1,4 +1,4 @@
-import type { Comment, Review, ReviewTarget, Snapshot } from '@pairview/core';
+import type { Comment, Listening, Review, ReviewTarget, Snapshot } from '@pairview/core';
 
 const STARTED_AT = new Date('2026-01-01T10:00:00.123Z');
 const SENT_AT = new Date('2026-01-01T10:15:00Z');
@@ -76,6 +76,18 @@ export function aSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
     baseCommit: 'base-commit',
     takenAt: STARTED_AT,
     files: [{ path: 'a.ts', version: { contentHash: 'hash-1', text: 'one' } }],
+    ...overrides,
+  };
+}
+
+export function aListening(overrides: Partial<Listening> = {}): Listening {
+  return {
+    reviewId: 'review-1',
+    sessionId: 'session-1',
+    claudePid: null,
+    startedAt: new Date('2026-01-01T10:30:00.000Z'),
+    stoppedAt: null,
+    deliveredRoundIds: [],
     ...overrides,
   };
 }
