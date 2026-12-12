@@ -17,9 +17,11 @@ One entry per work session, newest first. Each entry says what was done, what is
 - So the Claude Code plugin chosen in Session 1 can hold the whole review session: the Stop hook, `pairview mcp` and the start and end commands.
 - Found for the build: `start_review` must open the browser; Claude's reply should restate the comments it fixed, since the panel hides them; texts must name the plugin's real commands; the start text must say plainly what ends a review. In Auto mode Claude may edit through Bash without a prompt.
 
+- Wrote ADR-004, "An ended review is over", and updated the spec. A review is active or ended; ended reviews are read-only and never reopened, and the pair's next review is a new one. Both the agent and the web app can end a review. Ending with unsent comments asks once, unless the setting "Ask before ending a review with unsent comments" is off; the comments stay in the ended review, read-only.
+
 **Next**
 
-1. Build the review session in small PRs: the ADR for "an ended review is over", listening state in core and storage, `pairview wait` for the Stop hook, the `start_review` and `end_review` MCP tools, then the plugin.
+1. Build the review session in small PRs: ended reviews in core and storage, listening state in core and storage, `pairview wait` for the Stop hook, the `start_review` and `end_review` MCP tools, then the plugin.
 2. A link that opens a given review in the web app, so `start_review` can open the review itself, not the start page.
 3. Prepare v0.1 for npm.
 
