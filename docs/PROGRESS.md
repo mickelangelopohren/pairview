@@ -2,6 +2,38 @@
 
 One entry per work session, newest first. Each entry says what was done, what is next, and which decisions are open, so any session (human or agent) can resume from here.
 
+## 2026-12-12 — Session 8: review session build
+
+**Done**
+
+- Ended reviews: core (#31), storage with one active review per target (#32), the end route and user settings (#33), and "End review" in the web app with the ended review shown read-only (#34). Two settings, "Ask before ending a review" and "Ask before ending a review with unsent comments", both on by default; "Don't ask again" turns off the one for its case.
+- Listening per review: core (#35) and storage (#36). Ending a review stops whoever listens to it.
+- Wrote ADR-005, "Agent-neutral review sessions": core and storage name only agent sessions (`sessionId`, `agentPid`); what is specific to Claude Code (`CLAUDE_PID`, `CLAUDE_CODE_SESSION_ID`, the hook's stdin, exit codes, texts) lives in the CLI and the plugin.
+- `pairview wait` for the Stop hook (#37): records the agent pid, polls for a sent round, wakes Claude with it (exit 2), stops listening after the idle limit (default 60 minutes), and ends quietly otherwise. One waiter per agent session, through a claim file in the config folder; no waiter signals another.
+- `start_review` and `end_review` tools of `pairview mcp` (#38), with core `startReviewSession` and `endListenedReview`. Without branches, start compares the current branch with the default base. End asks the agent to check with the user first when there are unsent comments, unless that setting is off.
+- A link that opens a given review, `#token=…&review=<id>` (#39), also for a project outside the projects folder.
+
+**Decided**
+
+- The review belongs to the project, not to an agent session: the agent is a means to a goal. A review started with Claude could go on with another agent.
+- Pairview runs while there is a review to do. `start_review` starts the web page when it is not running and opens the review; the page stops when the user ends the review (in the page or by asking an agent), once no active review is left. An agent session closing does not stop it.
+- So that any agent session can find the running page, the page writes its address, with the token, to a file in the config folder that only the user can read, and removes it when it stops.
+- Not now: a note in the page that no agent is listening when a review is sent. Rounds sent while nobody listens are delivered when a session starts the review again. Add the note only if the need shows.
+
+**Next**
+
+1. PR 7b-2: the page writes its address file; `start_review` opens the review in the browser (`$BROWSER`, `wslview`, `xdg-open`), starting the page first when it is not running.
+2. PR 7b-3: the page stops when the user ends the last active review.
+3. PR 8: the Claude Code plugin (Stop hook, `pairview mcp`, start and end commands) and install docs. Check there whether `/clear` restarts MCP servers: if not, a `start_review` after `/clear` stores the old session id.
+4. Prepare v0.1 for npm.
+
+**Open decisions**
+
+- How the user chooses end phrases.
+- macOS: the hook way of finding Claude's pid is not tested there.
+- Install docs: approve `end_review` once per project, or add the allow rule during setup.
+- Revise library choices (such as an ORM) at some point, not now.
+
 ## 2026-12-12 — Session 7: review session spikes finished
 
 **Done**
