@@ -2,6 +2,31 @@
 
 One entry per work session, newest first. Each entry says what was done, what is next, and which decisions are open, so any session (human or agent) can resume from here.
 
+## 2026-12-10 — Session 6: review loop spikes
+
+**Done**
+
+- Added `pairview mcp`, so agents can read sent reviews.
+- Spike review-loop: a Stop hook with `asyncRewake` wakes Claude when a review is sent, 2–11 s from Send review to fix.
+- Spike review-session: a review is started in one Claude session with `/start-review` and ended with `/end-review` or an end phrase. Only that session wakes, reconnect hands the review to a new session, and the waiter never stays running. All passed four times in VS Code mode, and every step once by hand in the Windows desktop app, whose Code tab runs Claude Code inside WSL.
+- Found: a Bash command with a variable is refused; end phrases need the end command allowed, in a trusted folder; the waiter must watch `CLAUDE_PID`, not a process name.
+- Decided: a review is started explicitly in one session. The waiter stops when the session closes, when the review ends, or after an idle limit. The review itself does not expire. End phrases are stored in Pairview.
+- Decided: an ended review is over. Starting again creates a new review in Pairview, unless the user asks for an old one. This changes the spec (reopening the same pair resumes it) and needs an ADR.
+- Found: `/clear` changes the session id, so the review is tied to the Claude process too.
+- Spikes are kept outside this repo: their scripts, logs and results are prototypes and evidence, not product code.
+
+**Next**
+
+1. Run the spike tests still to do. Claude alone: MCP start and end tools (decides MCP or CLI), idle limits of hours, two projects at once, the main tests with Opus. With the user: "ask before edits" mode, the real VS Code panel, closing a desktop session while its waiter waits. Then: the hook installed through a plugin.
+2. Build the review session for real, in small PRs: listening state in core and storage, `pairview wait` for the Stop hook, start and end as MCP tools or commands, and the plugin's install settings (hook, permission for the end command).
+3. A link that opens a given review in the web app, so `/start-review` can open the review itself, not the start page.
+4. Prepare v0.1 for npm.
+
+**Open decisions**
+
+- Start and end as MCP tools (recommended) or CLI commands; an MCP start tool is not tested yet.
+- How the user chooses end phrases: typing the suggested phrase as the answer to "use this phrase?" is read either way.
+
 ## 2026-12-09 — Session 5: web app tests
 
 **Done**
