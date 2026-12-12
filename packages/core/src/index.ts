@@ -1,6 +1,7 @@
 export * from './application/add-comment.js';
 export * from './application/delete-comment.js';
 export * from './application/edit-comment.js';
+export * from './application/end-listened-review.js';
 export * from './application/end-review.js';
 export type { ComparisonMode } from './application/compare-files.js';
 export type { FindLoadedReviewError, LoadedReviewIds } from './application/find-loaded-review.js';
@@ -17,6 +18,7 @@ export * from './application/refresh-review.js';
 export * from './application/send-review.js';
 export * from './application/set-viewed.js';
 export * from './application/start-listening.js';
+export * from './application/start-review-session.js';
 export * from './application/stop-listening.js';
 export * from './application/take-undelivered-round.js';
 export type { LoadedReview, LoadReviewDependencies } from './application/take-snapshot.js';

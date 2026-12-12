@@ -10,6 +10,7 @@ import type {
 } from '@pairview/core';
 import { isAbsolute } from 'node:path';
 import { z } from 'zod';
+import { answer, answerError } from './tool-answers.js';
 
 export interface ReviewToolDependencies {
   readonly findRepoRoot: (folder: string) => Promise<Result<string, RepoNotFound>>;
@@ -22,7 +23,7 @@ interface ReadRoundInput {
   readonly roundId?: string | undefined;
 }
 
-// The tools only read: an agent cannot change a review.
+// Reading a review never changes it.
 const READ_ONLY = Object.freeze({ readOnlyHint: true, openWorldHint: false });
 
 const READ_ROUND_ERRORS: Readonly<Record<ReviewNotFound | FindSentRoundError, string>> =
@@ -99,12 +100,4 @@ async function readRound(
   if (!exported.ok) return answerError(READ_ROUND_ERRORS[exported.error]);
 
   return answer(exported.value);
-}
-
-function answer(text: string): CallToolResult {
-  return { content: [{ type: 'text', text }] };
-}
-
-function answerError(text: string): CallToolResult {
-  return { content: [{ type: 'text', text }], isError: true };
 }

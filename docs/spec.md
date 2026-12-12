@@ -86,26 +86,28 @@ The core exposes use cases to the shells and depends only on driven ports; every
 
 ### Use cases (`core/application`)
 
-| Use case                    | Input                                     | Output                                                                                                     |
-| --------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| listProjects                | rootDir                                   | repos found under rootDir                                                                                  |
-| listRefs                    | repoPath                                  | local and remote branches, current branch, default base                                                    |
-| openReview                  | repoPath, baseRef, headRef                | the active Review (resumed, or created if there is none) + Snapshot of the files on screen                 |
-| refreshReview               | reviewId                                  | Review + new Snapshot of the files on screen                                                               |
-| getChangedFiles             | reviewId, snapshotId, mode (round / full) | file summaries: status, viewed state, comment count, added and removed lines                               |
-| getFileDiff                 | reviewId, snapshotId, path, mode          | FileDiff with hunks + comments of every round on it                                                        |
-| getFileContent              | reviewId, snapshotId, path                | full file as loaded + comments of every round on it                                                        |
-| setViewed                   | reviewId, path, viewed, contentHash       | updated Review                                                                                             |
-| addComment                  | reviewId, roundId, LineRange, body        | updated Review                                                                                             |
-| editComment / deleteComment | reviewId, commentId, body (edit only)     | updated Review                                                                                             |
-| sendReview                  | reviewId, roundId, snapshotId             | Review with the sent Round + new open Round                                                                |
-| exportForAgent              | reviewId, roundId? (default: last sent)   | Markdown text of the round's comments                                                                      |
-| listReviews                 | repoPath                                  | the project's reviews, active and ended, last sent first, with their sent rounds                           |
-| endReview                   | reviewId, allowUnsentComments             | the ended Review, or `unsent-comments` when its open Round has comments and `allowUnsentComments` is false |
-| startListening              | reviewId, sessionId, agentPid?            | the Listening; the session takes over the Review and stops listening to any other                          |
-| stopListening               | sessionId, agentPid?                      | the stopped Listening, or `not-listening` when the session no longer listens                               |
-| recordAgentPid              | sessionId, agentPid                       | the Listening with the agent pid of its session                                                            |
-| takeUndeliveredRound        | sessionId, agentPid?                      | the next sent Round the session has not had, marked delivered, or none                                     |
+| Use case                    | Input                                     | Output                                                                                                                        |
+| --------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| listProjects                | rootDir                                   | repos found under rootDir                                                                                                     |
+| listRefs                    | repoPath                                  | local and remote branches, current branch, default base                                                                       |
+| openReview                  | repoPath, baseRef, headRef                | the active Review (resumed, or created if there is none) + Snapshot of the files on screen                                    |
+| refreshReview               | reviewId                                  | Review + new Snapshot of the files on screen                                                                                  |
+| getChangedFiles             | reviewId, snapshotId, mode (round / full) | file summaries: status, viewed state, comment count, added and removed lines                                                  |
+| getFileDiff                 | reviewId, snapshotId, path, mode          | FileDiff with hunks + comments of every round on it                                                                           |
+| getFileContent              | reviewId, snapshotId, path                | full file as loaded + comments of every round on it                                                                           |
+| setViewed                   | reviewId, path, viewed, contentHash       | updated Review                                                                                                                |
+| addComment                  | reviewId, roundId, LineRange, body        | updated Review                                                                                                                |
+| editComment / deleteComment | reviewId, commentId, body (edit only)     | updated Review                                                                                                                |
+| sendReview                  | reviewId, roundId, snapshotId             | Review with the sent Round + new open Round                                                                                   |
+| exportForAgent              | reviewId, roundId? (default: last sent)   | Markdown text of the round's comments                                                                                         |
+| listReviews                 | repoPath                                  | the project's reviews, active and ended, last sent first, with their sent rounds                                              |
+| endReview                   | reviewId, allowUnsentComments             | the ended Review, or `unsent-comments` when its open Round has comments and `allowUnsentComments` is false                    |
+| startListening              | reviewId, sessionId, agentPid?            | the Listening; the session takes over the Review and stops listening to any other                                             |
+| stopListening               | sessionId, agentPid?                      | the stopped Listening, or `not-listening` when the session no longer listens                                                  |
+| recordAgentPid              | sessionId, agentPid                       | the Listening with the agent pid of its session                                                                               |
+| startReviewSession          | repoPath, baseRef?, headRef?, sessionId   | the active Review of the branches (or a new one) and its Listening; refs left out are the current branch and the default base |
+| endListenedReview           | sessionId, agentPid?, allowUnsentComments | endReview on the Review the session listens to, or `not-listening`                                                            |
+| takeUndeliveredRound        | sessionId, agentPid?                      | the next sent Round the session has not had, marked delivered, or none                                                        |
 
 ### Driven ports (`core/ports`)
 
@@ -204,12 +206,16 @@ Errors use one shape, `{ code, message, details? }`, with 400 for validation, 40
 
 ## MCP server (`pairview mcp`)
 
-Claude Code starts `pairview mcp`, which speaks MCP over stdio and uses the same database as the web app. It lives in the CLI package, so both always run the same version (ADR-003). Its tools only read:
+Claude Code starts `pairview mcp`, which speaks MCP over stdio and uses the same database as the web app. It lives in the CLI package, so both always run the same version (ADR-003). Two tools read reviews; two start and end a review session in the agent session that started the server, which the server learns from `CLAUDE_CODE_SESSION_ID`:
 
-| Tool           | Input                          | Use case                             | Answer                                                 |
-| -------------- | ------------------------------ | ------------------------------------ | ------------------------------------------------------ |
-| `list_reviews` | folder (absolute path)         | git `findRepoRoot`, then listReviews | the project's reviews as JSON, the one sent last first |
-| `read_round`   | reviewId, roundId? (last sent) | exportForAgent                       | the round's comments as Markdown, grouped by file      |
+| Tool           | Input                          | Use case                                    | Answer                                                                    |
+| -------------- | ------------------------------ | ------------------------------------------- | ------------------------------------------------------------------------- |
+| `list_reviews` | folder (absolute path)         | git `findRepoRoot`, then listReviews        | the project's reviews as JSON, the one sent last first                    |
+| `read_round`   | reviewId, roundId? (last sent) | exportForAgent                              | the round's comments as Markdown, grouped by file                         |
+| `start_review` | folder, baseRef?, headRef?     | git `findRepoRoot`, then startReviewSession | the review being listened to, and what ends it                            |
+| `end_review`   | endAnyway?                     | endListenedReview                           | that the review ended, or to ask the user first if it has unsent comments |
+
+`end_review` asks only when the setting "Ask before ending a review with unsent comments" is on. The server is not told its agent's pid, so `start_review` stores none; `pairview wait` records it.
 
 Expected failures, such as a folder outside any project or a round not sent yet, come back as tool errors that tell the agent what to do next.
 
