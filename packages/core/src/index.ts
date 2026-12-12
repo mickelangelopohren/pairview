@@ -34,6 +34,7 @@ export type {
   ReviewEnded,
   ReviewStatus,
   ReviewTarget,
+  UnsentComments,
 } from './domain/review.js';
 export type { OpenRound, Round, SentRound } from './domain/round.js';
 export type { ChangedFiles, Snapshot, SnapshotFile } from './domain/snapshot.js';
@@ -48,5 +49,9 @@ export type {
 } from './ports/git-port.js';
 export type { IdGenerator } from './ports/id-generator.js';
 export type { LineDiff } from './ports/line-diff.js';
-export type { ReviewNotFound, ReviewRepository } from './ports/review-repository.js';
+export type {
+  ReviewChangeError,
+  ReviewNotFound,
+  ReviewRepository,
+} from './ports/review-repository.js';
 export type { SnapshotStore } from './ports/snapshot-store.js';

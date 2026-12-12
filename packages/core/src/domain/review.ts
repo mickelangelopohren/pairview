@@ -45,7 +45,8 @@ export interface EndReviewInput {
 
 export type FindRoundError = 'round-already-sent' | 'round-not-found';
 export type ReviewEnded = 'review-ended';
-export type EndReviewError = ReviewEnded | 'unsent-comments';
+export type UnsentComments = 'unsent-comments';
+export type EndReviewError = ReviewEnded | UnsentComments;
 
 export function startReview(input: StartReviewInput): Review {
   return {
@@ -69,12 +70,24 @@ export function startReview(input: StartReviewInput): Review {
   };
 }
 
+// Ended reviews are read-only (ADR-004): every change to a review goes through here.
+export function changeActiveReview<Failure>(
+  review: Review,
+  change: (activeReview: Review) => Result<Review, Failure>,
+): Result<Review, ReviewEnded | Failure> {
+  if (isEnded(review)) return fail('review-ended');
+
+  return change(review);
+}
+
 export function sendReview(
   review: Review,
   input: SendReviewInput,
 ): Result<Review, ReviewEnded | FindRoundError> {
-  if (isEnded(review)) return fail('review-ended');
+  return changeActiveReview(review, (activeReview) => sendOpenRound(activeReview, input));
+}
 
+function sendOpenRound(review: Review, input: SendReviewInput): Result<Review, FindRoundError> {
   const roundError = findRoundError(review, input.roundId);
   if (roundError !== null) return fail(roundError);
 
@@ -102,8 +115,10 @@ export function sendReview(
 }
 
 export function endReview(review: Review, input: EndReviewInput): Result<Review, EndReviewError> {
-  if (isEnded(review)) return fail('review-ended');
+  return changeActiveReview(review, (activeReview) => markEnded(activeReview, input));
+}
 
+function markEnded(review: Review, input: EndReviewInput): Result<Review, UnsentComments> {
   const needsConfirmation = hasUnsentComments(review) && !input.confirmed;
   if (needsConfirmation) return fail('unsent-comments');
 

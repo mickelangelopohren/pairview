@@ -1,8 +1,8 @@
 import type { ContentHash } from '../domain/file-state.js';
-import { fail, succeed, type Result } from '../domain/result.js';
-import { isEnded, type Review, type ReviewEnded } from '../domain/review.js';
+import { succeed, type Result } from '../domain/result.js';
+import { changeActiveReview, type Review, type ReviewEnded } from '../domain/review.js';
 import { markViewed, unmarkViewed } from '../domain/viewed-files.js';
-import type { ReviewNotFound, ReviewRepository } from '../ports/review-repository.js';
+import type { ReviewChangeError, ReviewRepository } from '../ports/review-repository.js';
 
 export interface SetViewedDependencies {
   readonly reviews: ReviewRepository;
@@ -17,9 +17,7 @@ export type SetViewedRequest =
   | (FileToUpdate & { readonly viewed: true; readonly contentHash: ContentHash })
   | (FileToUpdate & { readonly viewed: false });
 
-export type SetViewed = (
-  request: SetViewedRequest,
-) => Promise<Result<Review, ReviewNotFound | ReviewEnded>>;
+export type SetViewed = (request: SetViewedRequest) => Promise<Result<Review, ReviewChangeError>>;
 
 export function createSetViewed({ reviews }: SetViewedDependencies): SetViewed {
   return (request) => {
@@ -30,8 +28,10 @@ export function createSetViewed({ reviews }: SetViewedDependencies): SetViewed {
 }
 
 function applyViewed(review: Review, request: SetViewedRequest): Result<Review, ReviewEnded> {
-  if (isEnded(review)) return fail('review-ended');
+  return changeActiveReview(review, (activeReview) => changeViewedMark(activeReview, request));
+}
 
+function changeViewedMark(review: Review, request: SetViewedRequest): Result<Review, never> {
   if (!request.viewed) {
     const unmarkedReview = unmarkViewed(review, request.path);
     return succeed(unmarkedReview);

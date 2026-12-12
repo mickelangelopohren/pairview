@@ -1,10 +1,10 @@
 import type { LineRange } from '../domain/comment.js';
 import type { Result } from '../domain/result.js';
 import { addComment, type CommentBodyError } from '../domain/review-comments.js';
-import type { FindRoundError, Review, ReviewEnded } from '../domain/review.js';
+import type { FindRoundError, Review } from '../domain/review.js';
 import type { Clock } from '../ports/clock.js';
 import type { IdGenerator } from '../ports/id-generator.js';
-import type { ReviewNotFound, ReviewRepository } from '../ports/review-repository.js';
+import type { ReviewChangeError, ReviewRepository } from '../ports/review-repository.js';
 
 export interface AddCommentDependencies {
   readonly reviews: ReviewRepository;
@@ -20,7 +20,7 @@ export interface AddCommentRequest extends LineRange {
 
 export type AddComment = (
   request: AddCommentRequest,
-) => Promise<Result<Review, ReviewNotFound | ReviewEnded | FindRoundError | CommentBodyError>>;
+) => Promise<Result<Review, ReviewChangeError | FindRoundError | CommentBodyError>>;
 
 export function createAddComment({ reviews, clock, ids }: AddCommentDependencies): AddComment {
   return ({ reviewId, ...comment }) => {

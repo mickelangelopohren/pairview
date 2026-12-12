@@ -1,8 +1,8 @@
 import { isBlank, type Comment, type LineRange } from './comment.js';
 import { fail, succeed, type Result } from './result.js';
 import {
+  changeActiveReview,
   findRoundError,
-  isEnded,
   type FindRoundError,
   type Review,
   type ReviewEnded,
@@ -28,8 +28,27 @@ export function addComment(
   review: Review,
   input: AddCommentInput,
 ): Result<Review, ReviewEnded | FindRoundError | CommentBodyError> {
-  if (isEnded(review)) return fail('review-ended');
+  return changeActiveReview(review, (activeReview) => addToOpenRound(activeReview, input));
+}
 
+export function editComment(
+  review: Review,
+  input: EditCommentInput,
+): Result<Review, ReviewEnded | FindCommentError | CommentBodyError> {
+  return changeActiveReview(review, (activeReview) => editInOpenRound(activeReview, input));
+}
+
+export function deleteComment(
+  review: Review,
+  commentId: string,
+): Result<Review, ReviewEnded | FindCommentError> {
+  return changeActiveReview(review, (activeReview) => deleteFromOpenRound(activeReview, commentId));
+}
+
+function addToOpenRound(
+  review: Review,
+  input: AddCommentInput,
+): Result<Review, FindRoundError | CommentBodyError> {
   const roundError = findRoundError(review, input.roundId);
   if (roundError !== null) return fail(roundError);
   if (isBlank(input.body)) return fail('blank-comment');
@@ -50,12 +69,10 @@ export function addComment(
   return replaceOpenComments(review, comments);
 }
 
-export function editComment(
+function editInOpenRound(
   review: Review,
   input: EditCommentInput,
-): Result<Review, ReviewEnded | FindCommentError | CommentBodyError> {
-  if (isEnded(review)) return fail('review-ended');
-
+): Result<Review, FindCommentError | CommentBodyError> {
   const commentError = findCommentError(review, input.commentId);
   if (commentError !== null) return fail(commentError);
   if (isBlank(input.body)) return fail('blank-comment');
@@ -65,12 +82,7 @@ export function editComment(
   return replaceOpenComments(review, comments);
 }
 
-export function deleteComment(
-  review: Review,
-  commentId: string,
-): Result<Review, ReviewEnded | FindCommentError> {
-  if (isEnded(review)) return fail('review-ended');
-
+function deleteFromOpenRound(review: Review, commentId: string): Result<Review, FindCommentError> {
   const commentError = findCommentError(review, commentId);
   if (commentError !== null) return fail(commentError);
 

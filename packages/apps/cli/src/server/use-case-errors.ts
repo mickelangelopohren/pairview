@@ -6,7 +6,7 @@ import type {
   FindRoundError,
   FindSentRoundError,
   Result,
-  ReviewEnded,
+  ReviewChangeError,
   RootNotFound,
 } from '@pairview/core';
 import { ApiError } from './api-error.js';
@@ -19,7 +19,7 @@ export type UseCaseError =
   | FindLoadedReviewError
   | FindRoundError
   | FindSentRoundError
-  | ReviewEnded
+  | ReviewChangeError
   | RootNotFound
   | 'file-not-found';
 
