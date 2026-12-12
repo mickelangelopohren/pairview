@@ -8,6 +8,7 @@ import type {
   Result,
   ReadOnlyReview,
   RootNotFound,
+  UnsentComments,
 } from '@pairview/core';
 import { ApiError } from './api-error.js';
 import { HTTP_STATUS } from './http-status.js';
@@ -21,6 +22,7 @@ export type UseCaseError =
   | FindSentRoundError
   | ReadOnlyReview
   | RootNotFound
+  | UnsentComments
   | 'file-not-found';
 
 interface ErrorDescription {
@@ -51,6 +53,10 @@ const DESCRIPTIONS: Readonly<Record<UseCaseError, ErrorDescription>> = Object.fr
   'snapshot-not-found': {
     status: NOT_FOUND,
     message: 'The loaded files are no longer available. Refresh the review.',
+  },
+  'unsent-comments': {
+    status: CONFLICT,
+    message: 'The review has comments that were never sent. Confirm to end it anyway.',
   },
 });
 

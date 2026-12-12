@@ -2,6 +2,7 @@ import {
   createAddComment,
   createDeleteComment,
   createEditComment,
+  createEndReview,
   createExportForAgent,
   createGetChangedFiles,
   createGetFileContent,
@@ -15,6 +16,7 @@ import {
   type AddComment,
   type DeleteComment,
   type EditComment,
+  type EndReview,
   type ExportForAgent,
   type GetChangedFiles,
   type GetFileContent,
@@ -46,6 +48,7 @@ export interface UseCases {
   readonly editComment: EditComment;
   readonly deleteComment: DeleteComment;
   readonly sendReview: SendReview;
+  readonly endReview: EndReview;
   readonly exportForAgent: ExportForAgent;
 }
 
@@ -63,6 +66,7 @@ export function createUseCases(dependencies: UseCaseDependencies): UseCases {
     editComment: createEditComment(dependencies),
     deleteComment: createDeleteComment(dependencies),
     sendReview: createSendReview(dependencies),
+    endReview: createEndReview(dependencies),
     exportForAgent: createExportForAgent(dependencies),
   };
 }

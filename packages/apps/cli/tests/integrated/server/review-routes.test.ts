@@ -70,6 +70,70 @@ describe('review routes', () => {
     expect(response).toMatchObject({ status: 409, body: { code: 'round-already-sent' } });
   });
 
+  it('ends a review', async () => {
+    const app = await TestApp.start();
+    const { review } = await app.openReview();
+
+    const ended = await app.callOk('POST', `/reviews/${review.id}/end`, {
+      allowUnsentComments: false,
+    });
+
+    expect(ended).toMatchObject({ id: review.id, status: 'ended' });
+  });
+
+  it('asks to confirm before ending a review with unsent comments', async () => {
+    const app = await TestApp.start();
+    const opened = await app.openReview();
+    await app.comment(opened, 'Rename this');
+
+    const response = await app.call('POST', `/reviews/${opened.review.id}/end`, {
+      allowUnsentComments: false,
+    });
+
+    expect(response).toMatchObject({ status: 409, body: { code: 'unsent-comments' } });
+  });
+
+  it('ends a review with unsent comments once confirmed', async () => {
+    const app = await TestApp.start();
+    const opened = await app.openReview();
+    await app.comment(opened, 'Rename this');
+
+    const ended = await app.callOk('POST', `/reviews/${opened.review.id}/end`, {
+      allowUnsentComments: true,
+    });
+
+    expect(ended).toMatchObject({ status: 'ended' });
+  });
+
+  it('refuses to change an ended review', async () => {
+    const app = await TestApp.start();
+    const opened = await app.openReview();
+    await app.callOk('POST', `/reviews/${opened.review.id}/end`, { allowUnsentComments: false });
+
+    const response = await app.call('POST', `/reviews/${opened.review.id}/end`, {
+      allowUnsentComments: false,
+    });
+
+    expect(response).toMatchObject({ status: 409, body: { code: 'review-ended' } });
+  });
+
+  it('refuses to end a review that does not exist', async () => {
+    const app = await TestApp.start();
+
+    const response = await app.call('POST', '/reviews/missing/end', { allowUnsentComments: true });
+
+    expect(response).toMatchObject({ status: 404, body: { code: 'review-not-found' } });
+  });
+
+  it('refuses to end a review without saying whether unsent comments are allowed', async () => {
+    const app = await TestApp.start();
+    const { review } = await app.openReview();
+
+    const response = await app.call('POST', `/reviews/${review.id}/end`, {});
+
+    expect(response).toMatchObject({ status: 400 });
+  });
+
   it('refuses a branch that does not exist', async () => {
     const app = await TestApp.start();
     const repoId = await app.findRepoId();

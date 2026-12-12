@@ -6,7 +6,9 @@ import type {
 } from '@pairview/shared';
 import { expect, onTestFinished } from 'vitest';
 import { RootFolder } from '../../../src/root-folder.js';
+import { SettingsFile } from '../../../src/settings-file.js';
 import { startApp } from '../../../src/start-app.js';
+import { UserSettings } from '../../../src/user-settings.js';
 import { createTempFolder, TestProject } from './test-project.js';
 
 const ANY_FREE_PORT = 0;
@@ -32,8 +34,10 @@ export class TestApp {
     const configFolder = createTempFolder();
     const project = new TestProject(rootDir, 'shop');
     const databasePath = `${configFolder}/pairview.db`;
+    const settingsFile = new SettingsFile(`${configFolder}/settings.json`);
     const app = await startApp({
-      rootFolder: RootFolder.open(rootDir, `${configFolder}/settings.json`),
+      rootFolder: RootFolder.open(rootDir, settingsFile),
+      userSettings: new UserSettings(settingsFile),
       databasePath,
       port: ANY_FREE_PORT,
       webFolder,

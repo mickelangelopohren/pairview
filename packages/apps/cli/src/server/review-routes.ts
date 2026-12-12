@@ -1,5 +1,6 @@
 import type { LoadedReview } from '@pairview/core';
 import {
+  endReviewBody,
   exportQuery,
   openReviewBody,
   reviewParams,
@@ -16,7 +17,7 @@ import { unwrap } from './use-case-errors.js';
 export function registerReviewRoutes(
   api: Api,
   projects: ProjectRegistry,
-  { openReview, refreshReview, sendReview, exportForAgent }: UseCases,
+  { openReview, refreshReview, sendReview, endReview, exportForAgent }: UseCases,
 ): void {
   api.post('/reviews', { schema: { body: openReviewBody } }, async (request) => {
     const { repoId, baseRef, headRef } = request.body;
@@ -41,6 +42,17 @@ export function registerReviewRoutes(
     async (request) => {
       const { reviewId } = request.params;
       const result = await sendReview({ ...request.body, reviewId });
+
+      return unwrap(result);
+    },
+  );
+
+  api.post(
+    '/reviews/:reviewId/end',
+    { schema: { params: reviewParams, body: endReviewBody } },
+    async (request) => {
+      const { reviewId } = request.params;
+      const result = await endReview({ ...request.body, reviewId });
 
       return unwrap(result);
     },

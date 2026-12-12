@@ -1,8 +1,9 @@
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RootFolder } from '../../src/root-folder.js';
+import { SettingsFile } from '../../src/settings-file.js';
 import { createTempFolder } from '../support/helpers/test-project.js';
 
 function createSettingsPath(): string {
@@ -10,7 +11,7 @@ function createSettingsPath(): string {
 }
 
 function openFolder(requestedFolder: string | null, settingsPath: string): string {
-  return RootFolder.open(requestedFolder, settingsPath).path;
+  return RootFolder.open(requestedFolder, new SettingsFile(settingsPath)).path;
 }
 
 describe('RootFolder', () => {
@@ -46,10 +47,22 @@ describe('RootFolder', () => {
     expect(openFolder(null, settingsPath)).toBe(process.cwd());
   });
 
+  it('keeps the other settings when it remembers a folder', () => {
+    const settingsPath = createSettingsPath();
+    const settingsFile = new SettingsFile(settingsPath);
+    const folder = createTempFolder();
+    settingsFile.save({ askBeforeEndingWithUnsentComments: false });
+
+    RootFolder.open(folder, settingsFile);
+
+    const saved: unknown = JSON.parse(readFileSync(settingsPath, 'utf8'));
+    expect(saved).toEqual({ askBeforeEndingWithUnsentComments: false, rootDir: folder });
+  });
+
   it('changes to another folder and remembers it', () => {
     const settingsPath = createSettingsPath();
     const folder = createTempFolder();
-    const rootFolder = RootFolder.open(null, settingsPath);
+    const rootFolder = RootFolder.open(null, new SettingsFile(settingsPath));
 
     expect(rootFolder.change(folder)).toEqual({ ok: true, value: folder });
     expect(rootFolder.path).toBe(folder);
@@ -57,7 +70,7 @@ describe('RootFolder', () => {
   });
 
   it('understands ~ as the home folder', () => {
-    const rootFolder = RootFolder.open(null, createSettingsPath());
+    const rootFolder = RootFolder.open(null, new SettingsFile(createSettingsPath()));
 
     rootFolder.change('~');
 
@@ -66,7 +79,7 @@ describe('RootFolder', () => {
 
   it('stays in the same folder when the new one does not exist', () => {
     const folder = createTempFolder();
-    const rootFolder = RootFolder.open(folder, createSettingsPath());
+    const rootFolder = RootFolder.open(folder, new SettingsFile(createSettingsPath()));
 
     expect(rootFolder.change(join(folder, 'missing')).ok).toBe(false);
     expect(rootFolder.path).toBe(folder);
