@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-react';
 import { SettingsMenu } from '../../../src/settings/settings-menu.js';
 import type { Settings } from '../../../src/settings/settings.js';
+import '../../../src/styles/review.css';
 
 const SETTINGS: Settings = Object.freeze({
   theme: 'dark',
@@ -68,6 +69,14 @@ describe('SettingsMenu', () => {
     await userEvent.keyboard('{Escape}');
 
     await expect.element(getMenu(screen)).not.toBeVisible();
+  });
+
+  it('keeps every checkbox the same size, even beside a long label', async () => {
+    const screen = await openMenu();
+    const checkboxes = [...getMenu(screen).querySelectorAll('input[type="checkbox"]')];
+    const widths = checkboxes.map((checkbox) => checkbox.getBoundingClientRect().width);
+
+    expect(new Set(widths)).toEqual(new Set([16]));
   });
 
   it('opens under its button, inside the window', async () => {
