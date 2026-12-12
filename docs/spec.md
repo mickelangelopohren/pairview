@@ -84,22 +84,22 @@ The core exposes use cases to the shells and depends only on driven ports; every
 
 ### Use cases (`core/application`)
 
-| Use case                    | Input                                     | Output                                                                                           |
-| --------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| listProjects                | rootDir                                   | repos found under rootDir                                                                        |
-| listRefs                    | repoPath                                  | local and remote branches, current branch, default base                                          |
-| openReview                  | repoPath, baseRef, headRef                | the active Review (resumed, or created if there is none) + Snapshot of the files on screen       |
-| refreshReview               | reviewId                                  | Review + new Snapshot of the files on screen                                                     |
-| getChangedFiles             | reviewId, snapshotId, mode (round / full) | file summaries: status, viewed state, comment count, added and removed lines                     |
-| getFileDiff                 | reviewId, snapshotId, path, mode          | FileDiff with hunks + comments of every round on it                                              |
-| getFileContent              | reviewId, snapshotId, path                | full file as loaded + comments of every round on it                                              |
-| setViewed                   | reviewId, path, viewed, contentHash       | updated Review                                                                                   |
-| addComment                  | reviewId, roundId, LineRange, body        | updated Review                                                                                   |
-| editComment / deleteComment | reviewId, commentId, body (edit only)     | updated Review                                                                                   |
-| sendReview                  | reviewId, roundId, snapshotId             | Review with the sent Round + new open Round                                                      |
-| exportForAgent              | reviewId, roundId? (default: last sent)   | Markdown text of the round's comments                                                            |
-| listReviews                 | repoPath                                  | the project's reviews, active and ended, last sent first, with their sent rounds                 |
-| endReview                   | reviewId, confirmed                       | the ended Review, or `unsent-comments` when its open Round has comments and `confirmed` is false |
+| Use case                    | Input                                     | Output                                                                                                     |
+| --------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| listProjects                | rootDir                                   | repos found under rootDir                                                                                  |
+| listRefs                    | repoPath                                  | local and remote branches, current branch, default base                                                    |
+| openReview                  | repoPath, baseRef, headRef                | the active Review (resumed, or created if there is none) + Snapshot of the files on screen                 |
+| refreshReview               | reviewId                                  | Review + new Snapshot of the files on screen                                                               |
+| getChangedFiles             | reviewId, snapshotId, mode (round / full) | file summaries: status, viewed state, comment count, added and removed lines                               |
+| getFileDiff                 | reviewId, snapshotId, path, mode          | FileDiff with hunks + comments of every round on it                                                        |
+| getFileContent              | reviewId, snapshotId, path                | full file as loaded + comments of every round on it                                                        |
+| setViewed                   | reviewId, path, viewed, contentHash       | updated Review                                                                                             |
+| addComment                  | reviewId, roundId, LineRange, body        | updated Review                                                                                             |
+| editComment / deleteComment | reviewId, commentId, body (edit only)     | updated Review                                                                                             |
+| sendReview                  | reviewId, roundId, snapshotId             | Review with the sent Round + new open Round                                                                |
+| exportForAgent              | reviewId, roundId? (default: last sent)   | Markdown text of the round's comments                                                                      |
+| listReviews                 | repoPath                                  | the project's reviews, active and ended, last sent first, with their sent rounds                           |
+| endReview                   | reviewId, allowUnsentComments             | the ended Review, or `unsent-comments` when its open Round has comments and `allowUnsentComments` is false |
 
 ### Driven ports (`core/ports`)
 
@@ -188,7 +188,7 @@ The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Ea
 | PATCH  | `/api/reviews/:id/comments/:commentId`                | editComment                                 |
 | DELETE | `/api/reviews/:id/comments/:commentId`                | deleteComment                               |
 | POST   | `/api/reviews/:id/send`                               | sendReview (body: roundId, snapshotId)      |
-| POST   | `/api/reviews/:id/end`                                | endReview (body: confirmed)                 |
+| POST   | `/api/reviews/:id/end`                                | endReview (body: allowUnsentComments)       |
 | GET    | `/api/reviews/:id/export?roundId=`                    | exportForAgent                              |
 
 Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round or an ended review, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, so clients never choose a project by its path.

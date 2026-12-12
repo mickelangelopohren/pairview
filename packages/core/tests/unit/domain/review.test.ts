@@ -97,13 +97,18 @@ describe('sendReview', () => {
 
 describe('endReview', () => {
   it('ends the review and records when', () => {
-    const review = expectSuccess(endReview(aReview(), { endedAt: ENDED_AT, confirmed: false }));
+    const review = expectSuccess(
+      endReview(aReview(), { endedAt: ENDED_AT, allowUnsentComments: false }),
+    );
 
     expect(review).toMatchObject({ status: 'ended', endedAt: ENDED_AT });
   });
 
   it('asks for confirmation when the open round has unsent comments', () => {
-    const result = endReview(aReviewWithComment(), { endedAt: ENDED_AT, confirmed: false });
+    const result = endReview(aReviewWithComment(), {
+      endedAt: ENDED_AT,
+      allowUnsentComments: false,
+    });
 
     expect(result).toEqual({ ok: false, error: 'unsent-comments' });
   });
@@ -111,20 +116,25 @@ describe('endReview', () => {
   it('keeps the unsent comments once the user confirms', () => {
     const review = aReviewWithComment();
 
-    const endedReview = expectSuccess(endReview(review, { endedAt: ENDED_AT, confirmed: true }));
+    const endedReview = expectSuccess(
+      endReview(review, { endedAt: ENDED_AT, allowUnsentComments: true }),
+    );
 
     expect(endedReview.status).toBe('ended');
     expect(endedReview.openRound).toEqual(review.openRound);
   });
 
   it('needs no confirmation when only sent rounds have comments', () => {
-    const result = endReview(sent(aReviewWithComment()), { endedAt: ENDED_AT, confirmed: false });
+    const result = endReview(sent(aReviewWithComment()), {
+      endedAt: ENDED_AT,
+      allowUnsentComments: false,
+    });
 
     expect(result.ok).toBe(true);
   });
 
   it('rejects a review that has already ended', () => {
-    const result = endReview(ended(aReview()), { endedAt: ENDED_AT, confirmed: true });
+    const result = endReview(ended(aReview()), { endedAt: ENDED_AT, allowUnsentComments: true });
 
     expect(result).toEqual({ ok: false, error: 'review-ended' });
   });

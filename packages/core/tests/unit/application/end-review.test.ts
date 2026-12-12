@@ -25,7 +25,7 @@ describe('endReview', () => {
     app.clock.setTime(ENDED_AT);
 
     const endedReview = expectSuccess(
-      await app.endReview({ reviewId: review.id, confirmed: false }),
+      await app.endReview({ reviewId: review.id, allowUnsentComments: false }),
     );
 
     expect(endedReview).toMatchObject({ status: 'ended', endedAt: ENDED_AT });
@@ -36,7 +36,7 @@ describe('endReview', () => {
     const { app, review } = await appWithOpenReview();
     await addUnsentComment(app, review);
 
-    const result = await app.endReview({ reviewId: review.id, confirmed: false });
+    const result = await app.endReview({ reviewId: review.id, allowUnsentComments: false });
 
     expect(result).toEqual({ ok: false, error: 'unsent-comments' });
     expect(app.reviews.all[0]?.status).toBe('active');
@@ -47,7 +47,7 @@ describe('endReview', () => {
     await addUnsentComment(app, review);
 
     const endedReview = expectSuccess(
-      await app.endReview({ reviewId: review.id, confirmed: true }),
+      await app.endReview({ reviewId: review.id, allowUnsentComments: true }),
     );
 
     expect(endedReview.status).toBe('ended');
@@ -55,7 +55,10 @@ describe('endReview', () => {
   });
 
   it('rejects an unknown review', async () => {
-    const result = await new TestApp().endReview({ reviewId: 'unknown', confirmed: true });
+    const result = await new TestApp().endReview({
+      reviewId: 'unknown',
+      allowUnsentComments: true,
+    });
 
     expect(result).toEqual({ ok: false, error: 'review-not-found' });
   });

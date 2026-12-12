@@ -10,8 +10,7 @@ export interface EndReviewDependencies {
 
 export interface EndReviewRequest {
   readonly reviewId: string;
-  // True once the user agreed to end a review with unsent comments, or turned the question off.
-  readonly confirmed: boolean;
+  readonly allowUnsentComments: boolean;
 }
 
 export type EndReview = (
@@ -19,9 +18,10 @@ export type EndReview = (
 ) => Promise<Result<Review, ReviewNotFound | EndReviewError>>;
 
 export function createEndReview({ reviews, clock }: EndReviewDependencies): EndReview {
-  return ({ reviewId, confirmed }) => {
-    const ending = { endedAt: clock.now(), confirmed };
+  return ({ reviewId, allowUnsentComments }) => {
+    const ending = { endedAt: clock.now(), allowUnsentComments };
+    const markEnded = (review: Review) => endReview(review, ending);
 
-    return reviews.update(reviewId, (review) => endReview(review, ending));
+    return reviews.update(reviewId, markEnded);
   };
 }

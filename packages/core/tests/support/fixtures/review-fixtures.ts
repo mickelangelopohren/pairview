@@ -61,7 +61,7 @@ export function sent(review: Review, overrides: Partial<SendReviewInput> = {}): 
 }
 
 export function ended(review: Review): Review {
-  return expectSuccess(endReview(review, { endedAt: ENDED_AT, confirmed: true }));
+  return expectSuccess(endReview(review, { endedAt: ENDED_AT, allowUnsentComments: true }));
 }
 
 export function expectSuccess<Value>(result: Result<Value, string>): Value {

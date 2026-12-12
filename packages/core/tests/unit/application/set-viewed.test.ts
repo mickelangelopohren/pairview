@@ -36,7 +36,7 @@ describe('setViewed', () => {
   it('rejects a review that has ended', async () => {
     const app = new TestApp();
     const { review } = expectSuccess(await app.openReview(TARGET));
-    await app.endReview({ reviewId: review.id, confirmed: true });
+    await app.endReview({ reviewId: review.id, allowUnsentComments: true });
 
     const result = await app.setViewed({ reviewId: review.id, path: PATH, viewed: false });
 

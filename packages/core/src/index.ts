@@ -35,8 +35,8 @@ export type {
 export { REVIEW_STATUS } from './domain/review.js';
 export type {
   EndReviewError,
-  ReadOnlyReview,
   FindRoundError,
+  ReadOnlyReview,
   Review,
   ReviewEnded,
   ReviewStatus,

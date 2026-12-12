@@ -39,13 +39,11 @@ export interface SendReviewInput {
 
 export interface EndReviewInput {
   readonly endedAt: Date;
-  // The user agreed to end it although its open round has comments that were never sent.
-  readonly confirmed: boolean;
+  readonly allowUnsentComments: boolean;
 }
 
 export type FindRoundError = 'round-already-sent' | 'round-not-found';
 export type ReviewEnded = 'review-ended';
-// Every reason a review cannot change. A new reason goes here, and nowhere else in core.
 export type ReadOnlyReview = ReviewEnded;
 export type UnsentComments = 'unsent-comments';
 export type SendRoundError = ReadOnlyReview | FindRoundError;
@@ -119,7 +117,7 @@ export function endReview(review: Review, input: EndReviewInput): Result<Review,
 }
 
 function markEnded(review: Review, input: EndReviewInput): Result<Review, UnsentComments> {
-  const needsConfirmation = hasUnsentComments(review) && !input.confirmed;
+  const needsConfirmation = hasUnsentComments(review) && !input.allowUnsentComments;
   if (needsConfirmation) return fail('unsent-comments');
 
   return succeed({ ...review, status: REVIEW_STATUS.ended, endedAt: input.endedAt });

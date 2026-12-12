@@ -32,7 +32,7 @@ describe('refreshReview', () => {
   it('takes no snapshot of a review that has ended', async () => {
     const app = new TestApp();
     const { review, snapshot } = expectSuccess(await app.openReview(TARGET));
-    await app.endReview({ reviewId: review.id, confirmed: true });
+    await app.endReview({ reviewId: review.id, allowUnsentComments: true });
 
     expect(await app.refreshReview(review.id)).toEqual({ ok: false, error: 'review-ended' });
     expect(app.snapshots.all).toEqual([snapshot]);

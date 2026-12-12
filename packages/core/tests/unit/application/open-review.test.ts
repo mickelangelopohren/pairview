@@ -47,7 +47,7 @@ describe('openReview', () => {
   it('starts a new review when the review of the same target has ended', async () => {
     const app = new TestApp();
     const first = expectSuccess(await app.openReview(TARGET));
-    await app.endReview({ reviewId: first.review.id, confirmed: true });
+    await app.endReview({ reviewId: first.review.id, allowUnsentComments: true });
 
     const second = expectSuccess(await app.openReview(TARGET));
 
