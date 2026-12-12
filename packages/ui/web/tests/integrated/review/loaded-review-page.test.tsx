@@ -4,7 +4,7 @@ import type { RenderResult } from 'vitest-browser-react';
 import type { ReviewClient } from '../../../src/client/review-client.js';
 import { createFakeBackend, type FakeFile } from '../../support/fakes/fake-review-backend.js';
 import { createFakeClient, loadReview } from '../../support/fakes/fake-review-client.js';
-import { createSentReview } from '../../support/fixtures/review-fixtures.js';
+import { createEndedReview, createSentReview } from '../../support/fixtures/review-fixtures.js';
 import {
   getFileCard,
   measureFromTop,
@@ -70,6 +70,17 @@ describe('LoadedReviewPage', () => {
         ),
       )
       .toBeVisible();
+  });
+
+  it('does not offer to refresh an ended review with nothing changed', async () => {
+    const ended = createEndedReview({ sentRounds: createSentReview().sentRounds });
+    const client = createFakeClient({
+      openReview: () => Promise.resolve(loadReview(ended)),
+      getChangedFiles: () => Promise.resolve([]),
+    });
+    const screen = await renderReviewPage(client);
+
+    await expect.element(screen.getByText('Nothing changed since the last round.')).toBeVisible();
   });
 
   it('shows every file as a diff at first', async () => {

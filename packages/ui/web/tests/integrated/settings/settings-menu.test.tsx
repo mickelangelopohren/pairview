@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-react';
@@ -11,10 +12,33 @@ const SETTINGS: Settings = Object.freeze({
   compactFile: true,
 });
 
-async function openMenu(onChange = vi.fn()): Promise<RenderResult> {
+const ENDING_SETTINGS = Object.freeze({
+  askBeforeEnding: true,
+  askBeforeEndingWithUnsentComments: false,
+});
+
+interface MenuCallbacks {
+  readonly onChange?: () => void;
+  readonly onChangeEndingSettings?: () => void;
+}
+
+function Menu(callbacks: MenuCallbacks): ReactElement {
+  const { onChange = vi.fn(), onChangeEndingSettings = vi.fn() } = callbacks;
+
+  return (
+    <SettingsMenu
+      settings={SETTINGS}
+      endingSettings={ENDING_SETTINGS}
+      onChange={onChange}
+      onChangeEndingSettings={onChangeEndingSettings}
+    />
+  );
+}
+
+async function openMenu(callbacks: MenuCallbacks = {}): Promise<RenderResult> {
   const screen = await render(
     <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-      <SettingsMenu settings={SETTINGS} onChange={onChange} />
+      <Menu {...callbacks} />
     </div>,
   );
   await screen.getByRole('button', { name: 'Settings' }).click();
@@ -32,7 +56,7 @@ function getMenu({ container }: RenderResult): HTMLElement {
 
 describe('SettingsMenu', () => {
   it('is closed until its button is clicked', async () => {
-    const screen = await render(<SettingsMenu settings={SETTINGS} onChange={vi.fn()} />);
+    const screen = await render(<Menu />);
 
     await expect.element(getMenu(screen)).not.toBeVisible();
   });
@@ -66,11 +90,17 @@ describe('SettingsMenu', () => {
       .toHaveValue('match');
     await expect.element(screen.getByLabelText('Compact lines in Diff')).not.toBeChecked();
     await expect.element(screen.getByLabelText('Compact lines in File')).toBeChecked();
+    await expect
+      .element(screen.getByLabelText('Ask before ending a review', { exact: true }))
+      .toBeChecked();
+    await expect
+      .element(screen.getByLabelText('Ask before ending a review with unsent comments'))
+      .not.toBeChecked();
   });
 
   it('changes the theme', async () => {
     const onChange = vi.fn();
-    const screen = await openMenu(onChange);
+    const screen = await openMenu({ onChange });
 
     await screen.getByRole('combobox', { name: 'Theme', exact: true }).selectOptions('Light');
 
@@ -79,7 +109,7 @@ describe('SettingsMenu', () => {
 
   it('changes the code theme', async () => {
     const onChange = vi.fn();
-    const screen = await openMenu(onChange);
+    const screen = await openMenu({ onChange });
 
     await screen
       .getByRole('combobox', { name: 'Code theme', exact: true })
@@ -93,10 +123,25 @@ describe('SettingsMenu', () => {
     ['Compact lines in File', { compactFile: false }],
   ])('changes "%s"', async (label, change) => {
     const onChange = vi.fn();
-    const screen = await openMenu(onChange);
+    const screen = await openMenu({ onChange });
 
     await screen.getByLabelText(label).click();
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith(change);
+  });
+
+  it.each([
+    ['Ask before ending a review', { askBeforeEnding: false }],
+    [
+      'Ask before ending a review with unsent comments',
+      { askBeforeEndingWithUnsentComments: true },
+    ],
+  ])('changes "%s"', async (label, change) => {
+    const onChangeEndingSettings = vi.fn();
+    const screen = await openMenu({ onChangeEndingSettings });
+
+    await screen.getByLabelText(label, { exact: true }).click();
+
+    expect(onChangeEndingSettings).toHaveBeenCalledExactlyOnceWith(change);
   });
 });

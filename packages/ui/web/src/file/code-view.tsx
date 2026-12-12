@@ -15,6 +15,7 @@ import { markChangedLines } from '../code/mark-changed-lines.js';
 import { markRangeEnds } from '../code/mark-range-ends.js';
 import { startSelecting } from '../code/select-lines.js';
 import { findLanguage } from '../highlight/languages.js';
+import { useReviewEnded } from '../review/review-ended-context.js';
 import { useSession } from '../review/session-context.js';
 import { CommentForm } from './comment-form.js';
 import { CommentNote } from './comment-note.js';
@@ -41,6 +42,7 @@ type ViewData = NonNullable<ViewProps['data']>;
 export function CodeView(props: CodeViewProps): ReactElement {
   const { diff, mode, theme, comments, highlighter } = props;
   const session = useSession();
+  const canComment = !useReviewEnded();
   const box = useRef<HTMLDivElement>(null);
   const view = useRef<DiffViewWithMultiSelectRef>(null);
   const widget = useRef<Widget>(null);
@@ -124,7 +126,7 @@ export function CodeView(props: CodeViewProps): ReactElement {
     <div
       ref={box}
       onMouseDownCapture={(event) => {
-        startSelecting(event.nativeEvent, event.currentTarget);
+        if (canComment) startSelecting(event.nativeEvent, event.currentTarget);
       }}
     >
       <DiffViewWithMultiSelect<readonly FileComment[]>
@@ -136,8 +138,8 @@ export function CodeView(props: CodeViewProps): ReactElement {
         diffViewFontSize={FONT_SIZE}
         diffViewHighlight={highlighter !== null}
         {...(highlighter !== null && { registerHighlighter: highlighter })}
-        diffViewAddWidget
-        enableMultiSelect
+        diffViewAddWidget={canComment}
+        enableMultiSelect={canComment}
         onCreateUseWidgetHook={saveWidget}
         onMultiSelectComplete={openForm}
         renderWidgetLine={renderForm}

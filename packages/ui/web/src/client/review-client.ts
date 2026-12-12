@@ -1,7 +1,9 @@
 import type {
   AddCommentBody,
   ChangedFilesQuery,
+  ChangeSettingsBody,
   ChangedFilesResponse,
+  EndReviewBody,
   FileDiffQuery,
   FileDiffResponse,
   LoadedReviewResponse,
@@ -12,12 +14,15 @@ import type {
   ReviewResponse,
   SendReviewBody,
   SetViewedBody,
+  SettingsResponse,
 } from '@pairview/shared';
 
 // Every method rejects with a ClientError when the backend refuses the request.
 export interface ReviewClient {
   getProjectsFolder(): Promise<ProjectsFolderResponse>;
   changeProjectsFolder(path: string): Promise<ProjectsFolderResponse>;
+  getSettings(): Promise<SettingsResponse>;
+  changeSettings(changes: ChangeSettingsBody): Promise<SettingsResponse>;
   listProjects(): Promise<ProjectsResponse>;
   listRefs(repoId: string): Promise<RefsResponse>;
   openReview(target: OpenReviewBody): Promise<LoadedReviewResponse>;
@@ -29,5 +34,6 @@ export interface ReviewClient {
   editComment(reviewId: string, commentId: string, body: string): Promise<ReviewResponse>;
   deleteComment(reviewId: string, commentId: string): Promise<ReviewResponse>;
   sendReview(reviewId: string, round: SendReviewBody): Promise<ReviewResponse>;
+  endReview(reviewId: string, ending: EndReviewBody): Promise<ReviewResponse>;
   exportForAgent(reviewId: string): Promise<string>;
 }

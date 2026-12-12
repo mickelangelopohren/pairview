@@ -5,6 +5,7 @@ import type { ReviewClient } from '../../../src/client/review-client.js';
 import { FileCard } from '../../../src/file/file-card.js';
 import type { FileMode } from '../../../src/file/file-source.js';
 import { measureDistance } from '../../../src/review/files-pane.js';
+import { ReviewEndedContext } from '../../../src/review/review-ended-context.js';
 import { createFakeClient } from '../../support/fakes/fake-review-client.js';
 import {
   createComment,
@@ -21,6 +22,7 @@ import { waitForFrames } from '../../support/helpers/wait-for-frames.js';
 interface CardOptions {
   readonly commentsKey?: string;
   readonly onChangeMode?: (path: string, mode: FileMode) => void;
+  readonly ended?: boolean;
 }
 
 const SOURCE = Object.freeze({
@@ -44,24 +46,26 @@ function createClient(
 }
 
 function renderCard(client: ReviewClient, options: CardOptions = {}): Promise<SessionScreen> {
-  const { commentsKey = '', onChangeMode = vi.fn() } = options;
+  const { commentsKey = '', onChangeMode = vi.fn(), ended = false } = options;
 
   return renderWithSession(client, ({ loaded }) => (
     <ClientContext value={client}>
-      <main style={{ height: PANE_HEIGHT, overflow: 'auto', overflowAnchor: 'none' }}>
-        {loaded.files.map((file) => (
-          <FileCard
-            key={file.path}
-            file={file}
-            source={SOURCE}
-            mode="diff"
-            theme="dark"
-            commentsKey={commentsKey}
-            onChangeMode={onChangeMode}
-          />
-        ))}
-        <div style={{ height: SPACE_BELOW }} />
-      </main>
+      <ReviewEndedContext value={ended}>
+        <main style={{ height: PANE_HEIGHT, overflow: 'auto', overflowAnchor: 'none' }}>
+          {loaded.files.map((file) => (
+            <FileCard
+              key={file.path}
+              file={file}
+              source={SOURCE}
+              mode="diff"
+              theme="dark"
+              commentsKey={commentsKey}
+              onChangeMode={onChangeMode}
+            />
+          ))}
+          <div style={{ height: SPACE_BELOW }} />
+        </main>
+      </ReviewEndedContext>
     </ClientContext>
   ));
 }
@@ -125,6 +129,12 @@ describe('FileCard', () => {
       path: 'a.ts',
       mode: 'full',
     });
+  });
+
+  it('cannot mark a file of an ended review as viewed', async () => {
+    const { screen } = await renderCard(createClient(), { ended: true });
+
+    await expect.element(screen.getByLabelText('Viewed')).toBeDisabled();
   });
 
   it('does not load a file that was viewed', async () => {

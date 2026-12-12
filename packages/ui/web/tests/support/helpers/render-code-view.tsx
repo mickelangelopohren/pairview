@@ -4,6 +4,7 @@ import type { ReviewClient } from '../../../src/client/review-client.js';
 import { CodeView } from '../../../src/file/code-view.js';
 import type { FileMode } from '../../../src/file/file-source.js';
 import type { PlacedComments } from '../../../src/file/place-comments.js';
+import { ReviewEndedContext } from '../../../src/review/review-ended-context.js';
 import { createFakeClient } from '../fakes/fake-review-client.js';
 import { createDiff } from '../fixtures/review-fixtures.js';
 import { renderWithSession, type SessionScreen } from './render-with-session.js';
@@ -16,6 +17,7 @@ export interface CodeViewOptions {
   readonly mode?: FileMode;
   readonly comments?: PlacedComments['inline'];
   readonly highlighter?: DiffFileHighlighter | null;
+  readonly ended?: boolean;
 }
 
 const NO_COMMENTS: PlacedComments['inline'] = Object.freeze({ oldFile: {}, newFile: {} });
@@ -23,18 +25,20 @@ const NO_COMMENTS: PlacedComments['inline'] = Object.freeze({ oldFile: {}, newFi
 // The code view inside a scrolling pane, with the styles that place its + buttons.
 export function renderCodeView(options: CodeViewOptions = {}): Promise<SessionScreen> {
   const { client = createFakeClient(), diff = createDiff(), mode = 'diff' } = options;
-  const { comments = NO_COMMENTS, highlighter = null } = options;
+  const { comments = NO_COMMENTS, highlighter = null, ended = false } = options;
 
   return renderWithSession(client, () => (
-    <main style={{ height: 400, overflow: 'auto' }}>
-      <CodeView
-        diff={diff}
-        mode={mode}
-        theme="dark"
-        comments={comments}
-        highlighter={highlighter}
-      />
-    </main>
+    <ReviewEndedContext value={ended}>
+      <main style={{ height: 400, overflow: 'auto' }}>
+        <CodeView
+          diff={diff}
+          mode={mode}
+          theme="dark"
+          comments={comments}
+          highlighter={highlighter}
+        />
+      </main>
+    </ReviewEndedContext>
   ));
 }
 

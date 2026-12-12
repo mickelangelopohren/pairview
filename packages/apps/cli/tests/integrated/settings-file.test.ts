@@ -29,11 +29,11 @@ describe('SettingsFile', () => {
     const settingsFile = new SettingsFile(createSettingsPath());
 
     settingsFile.save({ rootDir: '/projects' });
-    settingsFile.save({ askBeforeEndingWithUnsentComments: false });
+    settingsFile.save({ askBeforeEnding: false });
 
     expect(settingsFile.read()).toEqual({
       rootDir: '/projects',
-      askBeforeEndingWithUnsentComments: false,
+      askBeforeEnding: false,
     });
   });
 

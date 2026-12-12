@@ -27,6 +27,10 @@ export function createReview(changes: Partial<ReviewResponse> = {}): ReviewRespo
   };
 }
 
+export function createEndedReview(changes: Partial<ReviewResponse> = {}): ReviewResponse {
+  return createReview({ status: 'ended', endedAt: DATE, ...changes });
+}
+
 export function createSentReview(): ReviewResponse {
   const { openRound } = createReview();
   const sentRound = {

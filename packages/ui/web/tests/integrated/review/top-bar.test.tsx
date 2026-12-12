@@ -6,6 +6,7 @@ import type { Settings } from '../../../src/settings/settings.js';
 import { TopBar } from '../../../src/review/top-bar.js';
 import { createFakeClient, loadReview } from '../../support/fakes/fake-review-client.js';
 import {
+  createEndedReview,
   createFile,
   createReview,
   createSentReview,
@@ -58,12 +59,13 @@ function renderTopBar(
   client: ReviewClient,
   { onChangeAllModes = vi.fn(), onLeave = vi.fn() }: TopBarCallbacks = {},
 ): Promise<SessionScreen> {
-  return renderWithSession(client, ({ loaded, busy }) => (
+  return renderWithSession(client, ({ loaded, busy, endingSettings }) => (
     <>
       <TopBar
         target={TARGET}
         loaded={loaded}
         busy={busy}
+        endingSettings={endingSettings}
         allMode="diff"
         settings={SETTINGS}
         onChangeSettings={vi.fn()}
@@ -85,6 +87,34 @@ describe('TopBar', () => {
     await expect.element(screen.getByTitle('Compare to: origin/main')).toBeVisible();
     await expect.element(screen.getByTitle('Compare with: feature/cart')).toBeVisible();
     await expect.element(screen.getByText('Round 1')).toBeVisible();
+  });
+
+  it('ends the review', async () => {
+    const { screen } = await renderTopBar(createClient());
+
+    await screen.getByRole('button', { name: 'End review' }).click();
+    await screen.getByRole('dialog').getByRole('button', { name: 'End review' }).click();
+
+    await expect.element(screen.getByText('Ended · read-only')).toBeVisible();
+  });
+
+  it('shows an ended review without the tools that would change it', async () => {
+    const loaded = loadReview(createEndedReview());
+    const { screen } = await renderTopBar(
+      createClient({ openReview: () => Promise.resolve(loaded) }),
+    );
+
+    await expect.element(screen.getByText('Ended · read-only')).toBeVisible();
+    await expect.element(screen.getByText('Round 1')).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole('button', { name: 'Refresh diff' }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole('button', { name: 'End review' }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole('button', { name: /^Send review/ }))
+      .not.toBeInTheDocument();
   });
 
   it('adds up the changed lines of every file', async () => {

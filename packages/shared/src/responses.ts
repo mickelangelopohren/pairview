@@ -19,6 +19,7 @@ export interface ProjectsFolderResponse {
 }
 
 export interface SettingsResponse {
+  readonly askBeforeEnding: boolean;
   readonly askBeforeEndingWithUnsentComments: boolean;
 }
 

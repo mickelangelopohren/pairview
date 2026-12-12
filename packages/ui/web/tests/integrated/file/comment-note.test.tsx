@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ClientError } from '../../../src/client/client-error.js';
 import type { ReviewClient } from '../../../src/client/review-client.js';
 import { CommentNote } from '../../../src/file/comment-note.js';
+import { ReviewEndedContext } from '../../../src/review/review-ended-context.js';
 import type { FileComment } from '../../../src/file/file-source.js';
 import { createFakeClient } from '../../support/fakes/fake-review-client.js';
 import { createComment, createReview } from '../../support/fixtures/review-fixtures.js';
@@ -80,6 +81,18 @@ describe('CommentNote', () => {
   it('cannot change a sent comment', async () => {
     const { screen } = await renderNote(createComment(SENT));
 
+    await expect.element(screen.getByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    await expect.element(screen.getByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+  });
+
+  it('cannot change a comment of an ended review', async () => {
+    const { screen } = await renderWithSession(createFakeClient(), () => (
+      <ReviewEndedContext value>
+        <CommentNote comment={createComment()} />
+      </ReviewEndedContext>
+    ));
+
+    await expect.element(screen.getByText('Why?')).toBeVisible();
     await expect.element(screen.getByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
     await expect.element(screen.getByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
   });

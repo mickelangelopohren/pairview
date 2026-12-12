@@ -17,7 +17,10 @@ export function ReviewPage(props: ReviewPageProps): ReactElement {
   const { target, onLeave } = props;
   const client = useClient();
   const [session] = useState(() => new ReviewSession(client, localStorage));
-  const { loaded, error, busy } = useSyncExternalStore(session.subscribe, session.getState);
+  const { loaded, error, busy, endingSettings } = useSyncExternalStore(
+    session.subscribe,
+    session.getState,
+  );
 
   useEffect(() => {
     void session.open(target);
@@ -38,7 +41,7 @@ export function ReviewPage(props: ReviewPageProps): ReactElement {
 
   return (
     <SessionContext value={session}>
-      <LoadedReviewPage {...props} loaded={loaded} busy={busy} />
+      <LoadedReviewPage {...props} loaded={loaded} busy={busy} endingSettings={endingSettings} />
       {error !== null && (
         <div className="toast" role="alert">
           {error}

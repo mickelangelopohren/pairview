@@ -7,7 +7,13 @@ import { FileTree } from '../tree/file-tree.js';
 import { TreeResizer } from '../tree/tree-resizer.js';
 import { useTreeWidth } from '../tree/tree-width.js';
 import { jumpToFile } from './files-pane.js';
-import type { LoadedReview } from './review-session.js';
+import { ReviewEndedContext } from './review-ended-context.js';
+import {
+  isEnded,
+  type Comparison,
+  type EndingSettings,
+  type LoadedReview,
+} from './review-session.js';
 import { TopBar } from './top-bar.js';
 import { useCurrentPath } from './use-current-path.js';
 
@@ -15,6 +21,7 @@ interface LoadedReviewPageProps {
   readonly target: Target;
   readonly loaded: LoadedReview;
   readonly busy: boolean;
+  readonly endingSettings: EndingSettings;
   readonly settings: Settings;
   readonly onChangeSettings: ChangeSettings;
   readonly onLeave: () => void;
@@ -23,13 +30,14 @@ interface LoadedReviewPageProps {
 type ModesByPath = Readonly<Record<string, FileMode>>;
 
 export function LoadedReviewPage(props: LoadedReviewPageProps): ReactElement {
-  const { target, loaded, busy, settings, onChangeSettings, onLeave } = props;
+  const { target, loaded, busy, endingSettings, settings, onChangeSettings, onLeave } = props;
   const { review, snapshotId, comparison, files } = loaded;
   const [treeWidth, resizeTree] = useTreeWidth();
   const [allMode, setAllMode] = useState<FileMode>('diff');
   const [modes, setModes] = useState<ModesByPath>({});
   const currentPath = useCurrentPath(files);
   const codeTheme = getCodeTheme(settings);
+  const ended = isEnded(review);
   const source = useMemo(
     () => ({ reviewId: review.id, snapshotId, comparison }),
     [review.id, snapshotId, comparison],
@@ -45,46 +53,56 @@ export function LoadedReviewPage(props: LoadedReviewPageProps): ReactElement {
   }
 
   return (
-    <div
-      className="review"
-      data-compact-diff={settings.compactDiff}
-      data-compact-file={settings.compactFile}
-      style={{ '--tree-width': `${String(treeWidth)}px` } as CSSProperties}
-    >
-      <TopBar
-        target={target}
-        loaded={loaded}
-        busy={busy}
-        allMode={allMode}
-        settings={settings}
-        onChangeAllModes={changeAllModes}
-        onChangeSettings={onChangeSettings}
-        onLeave={onLeave}
-      />
-      <nav aria-label="Changed files">
-        <FileTree files={files} activePath={currentPath} onOpen={jumpToFile} />
-      </nav>
-      <TreeResizer width={treeWidth} onResize={resizeTree} />
-      <main data-code={codeTheme}>
-        {files.length === 0 && <NoChanges comparison={comparison} />}
-        {files.map((file) => (
-          <FileCard
-            key={file.path}
-            file={file}
-            source={source}
-            mode={file.status === 'deleted' ? 'diff' : (modes[file.path] ?? allMode)}
-            theme={codeTheme === 'light' ? 'light' : 'dark'}
-            commentsKey={getCommentsKey(review, file.path)}
-            onChangeMode={changeMode}
-          />
-        ))}
-      </main>
-    </div>
+    <ReviewEndedContext value={ended}>
+      <div
+        className="review"
+        data-compact-diff={settings.compactDiff}
+        data-compact-file={settings.compactFile}
+        style={{ '--tree-width': `${String(treeWidth)}px` } as CSSProperties}
+      >
+        <TopBar
+          target={target}
+          loaded={loaded}
+          busy={busy}
+          endingSettings={endingSettings}
+          allMode={allMode}
+          settings={settings}
+          onChangeAllModes={changeAllModes}
+          onChangeSettings={onChangeSettings}
+          onLeave={onLeave}
+        />
+        <nav aria-label="Changed files">
+          <FileTree files={files} activePath={currentPath} onOpen={jumpToFile} />
+        </nav>
+        <TreeResizer width={treeWidth} onResize={resizeTree} />
+        <main data-code={codeTheme}>
+          {files.length === 0 && <NoChanges comparison={comparison} ended={ended} />}
+          {files.map((file) => (
+            <FileCard
+              key={file.path}
+              file={file}
+              source={source}
+              mode={file.status === 'deleted' ? 'diff' : (modes[file.path] ?? allMode)}
+              theme={codeTheme === 'light' ? 'light' : 'dark'}
+              commentsKey={getCommentsKey(review, file.path)}
+              onChangeMode={changeMode}
+            />
+          ))}
+        </main>
+      </div>
+    </ReviewEndedContext>
   );
 }
 
-function NoChanges({ comparison }: Pick<LoadedReview, 'comparison'>): ReactElement {
+interface NoChangesProps {
+  readonly comparison: Comparison;
+  readonly ended: boolean;
+}
+
+function NoChanges({ comparison, ended }: NoChangesProps): ReactElement {
   if (comparison === 'full') return <p className="no-changes">There are no changes to review.</p>;
+
+  if (ended) return <p className="no-changes">Nothing changed since the last round.</p>;
 
   return (
     <p className="no-changes">

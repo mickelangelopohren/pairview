@@ -165,3 +165,9 @@ button:disabled {
   display: flex;
   gap: 8px;
 }
+.danger,
+.danger:hover:not(:disabled) {
+  background: #da3633;
+  border-color: #da3633;
+  color: #fff;
+}

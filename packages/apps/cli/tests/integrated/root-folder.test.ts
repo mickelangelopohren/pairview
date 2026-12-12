@@ -51,12 +51,12 @@ describe('RootFolder', () => {
     const settingsPath = createSettingsPath();
     const settingsFile = new SettingsFile(settingsPath);
     const folder = createTempFolder();
-    settingsFile.save({ askBeforeEndingWithUnsentComments: false });
+    settingsFile.save({ askBeforeEnding: false });
 
     RootFolder.open(folder, settingsFile);
 
     const saved: unknown = JSON.parse(readFileSync(settingsPath, 'utf8'));
-    expect(saved).toEqual({ askBeforeEndingWithUnsentComments: false, rootDir: folder });
+    expect(saved).toEqual({ askBeforeEnding: false, rootDir: folder });
   });
 
   it('changes to another folder and remembers it', () => {

@@ -17,9 +17,9 @@ A review may end while its open round holds comments that were never sent. Those
 - An ended review is read-only: no new comments, edits, deletes, viewed changes, refreshes or sends. It is never reopened. It can still be opened in the web app and read by the agent.
 - Each project and branch pair has at most one active review. Opening the pair resumes the active one; if there is none, it creates a new one, even if ended reviews of that pair exist.
 - The open round of an ended review keeps its unsent comments, read-only. It is never sent.
-- Ending a review that has unsent comments asks the user first, once, unless they turned that off. A setting, "Ask before ending a review with unsent comments", is on by default.
-  - In the web app, a dialog asks to confirm and has a "Don't ask again" checkbox, which turns the setting off.
-  - Through the agent, the `end_review` tool first refuses and says how many comments are unsent. Claude asks the user in the chat and calls the tool again with the user's confirmation. With the setting off, it ends at once.
+- Ending a review asks the user first, unless they turned that off. Two settings, both on by default, cover the two cases: "Ask before ending a review" for a review without unsent comments, and "Ask before ending a review with unsent comments".
+  - In the web app, a dialog asks to confirm, and says how many comments are unsent, if any. Its "Don't ask again" checkbox turns off the setting of its case.
+  - Through the agent, the user already asked in the chat to end, so only unsent comments need a confirmation: the `end_review` tool first refuses and says how many comments are unsent. Claude asks the user in the chat and calls the tool again with the user's confirmation. With the setting off, it ends at once.
 - Both the agent (`end_review`) and the web app ("End review") can end a review.
 - The idle limit of a review session stops the listening only; it does not end the review.
 

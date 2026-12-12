@@ -4,6 +4,7 @@ import { Segmented } from '../common/segmented.js';
 import { confirmLosingDraft } from '../review/confirm-losing-draft.js';
 import { measureDistance } from '../review/files-pane.js';
 import type { ChangedFile } from '../review/review-session.js';
+import { useReviewEnded } from '../review/review-ended-context.js';
 import { useSession } from '../review/session-context.js';
 import { FileBody } from './file-body.js';
 import { countComments, type FileMode, type FileSource } from './file-source.js';
@@ -23,6 +24,7 @@ export const FileCard = memo(function FileCard(props: FileCardProps): ReactEleme
   const { file, source, mode, theme, commentsKey, onChangeMode } = props;
   const { path, status, viewed, addedLines, removedLines } = file;
   const session = useSession();
+  const ended = useReviewEnded();
   const card = useRef<HTMLElement>(null);
   const isNear = useNearScreen(card);
   const loading = useFileDiff({ path, source, commentsKey, enabled: isNear && !viewed });
@@ -71,7 +73,7 @@ export const FileCard = memo(function FileCard(props: FileCardProps): ReactEleme
           onChange={changeMode}
         />
         <label className="viewed">
-          <input type="checkbox" checked={viewed} onChange={toggleViewed} /> Viewed
+          <input type="checkbox" checked={viewed} disabled={ended} onChange={toggleViewed} /> Viewed
         </label>
       </div>
       {!viewed && (

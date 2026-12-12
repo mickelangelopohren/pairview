@@ -1,6 +1,11 @@
 import type { ChangedFilesResponse, LoadedReviewResponse, ReviewResponse } from '@pairview/shared';
 import type { ReviewClient } from '../../../src/client/review-client.js';
-import { createFile, createReview } from '../fixtures/review-fixtures.js';
+import { createEndedReview, createFile, createReview } from '../fixtures/review-fixtures.js';
+
+export const ASKS_ALWAYS = Object.freeze({
+  askBeforeEnding: true,
+  askBeforeEndingWithUnsentComments: true,
+});
 
 const unused = (): never => {
   throw new Error('Not expected in this test');
@@ -16,6 +21,8 @@ export function createFakeClient(changes: Partial<ReviewClient> = {}): ReviewCli
   return {
     getProjectsFolder: unused,
     changeProjectsFolder: unused,
+    getSettings: () => Promise.resolve(ASKS_ALWAYS),
+    changeSettings: (changes) => Promise.resolve({ ...ASKS_ALWAYS, ...changes }),
     listProjects: unused,
     listRefs: unused,
     openReview: () => Promise.resolve(loadReview(createReview())),
@@ -27,6 +34,7 @@ export function createFakeClient(changes: Partial<ReviewClient> = {}): ReviewCli
     editComment: unused,
     deleteComment: unused,
     sendReview: () => Promise.resolve(createReview()),
+    endReview: () => Promise.resolve(createEndedReview()),
     exportForAgent: () => Promise.resolve('# Review round 1'),
     ...changes,
   };

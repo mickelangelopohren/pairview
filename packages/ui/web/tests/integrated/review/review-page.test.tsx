@@ -124,4 +124,29 @@ describe('ReviewPage', () => {
     await expect.element(screen.getByText('Line 1 · Sent in round 1')).toBeVisible();
     await expect.element(screen.getByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   });
+
+  it('ends a review with an unsent comment, then shows it read-only', async () => {
+    const backend = createFakeBackend([CART_FILE]);
+    const screen = await renderReviewPage(backend.client);
+    await expect.element(screen.getByText('export const total = 0;')).toBeVisible();
+    await userEvent.hover(getRow(1));
+    await userEvent.click(getPlusButton(1));
+    await screen.getByLabelText('Comment').fill('Name it cartTotal');
+    await screen.getByRole('button', { name: 'Add comment' }).click();
+
+    await screen.getByRole('button', { name: 'End review' }).click();
+    await screen.getByLabelText("Don't ask again").click();
+    await screen.getByRole('dialog').getByRole('button', { name: 'End review' }).click();
+
+    await expect.element(screen.getByText('Ended · read-only')).toBeVisible();
+    await expect.element(screen.getByText('Name it cartTotal')).toBeVisible();
+    await expect.element(screen.getByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    await expect.element(screen.getByLabelText('Viewed')).toBeDisabled();
+    expect(document.querySelector('.diff-add-widget')).toBeNull();
+    expect(backend.getReview().status).toBe('ended');
+    expect(backend.getSettings()).toEqual({
+      askBeforeEnding: true,
+      askBeforeEndingWithUnsentComments: false,
+    });
+  });
 });
