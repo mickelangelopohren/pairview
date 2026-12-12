@@ -46,36 +46,37 @@ v0.1 is the local CLI shell, good enough for daily use. The other shells come af
 
 ### Later
 
-| Version | Adds                                                                                                             |
-| ------- | ---------------------------------------------------------------------------------------------------------------- |
-| v0.2    | MCP server + Claude Code plugin: read sent comments, reply, resolve. Comment status (open / replied / resolved). |
-| v0.3    | VS Code extension: webview with the same UI, jump-to-file, optional native Comments API.                         |
-| Backlog | Split diff view, keyboard shortcuts, search in diff, export to Markdown.                                         |
+| Version | Adds                                                                                                                                                       |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v0.2    | MCP server + Claude Code plugin: read sent comments, start and end a review session (ADR-004), reply, resolve. Comment status (open / replied / resolved). |
+| v0.3    | VS Code extension: webview with the same UI, jump-to-file, optional native Comments API.                                                                   |
+| Backlog | Split diff view, keyboard shortcuts, search in diff, export to Markdown.                                                                                   |
 
 ## Domain model
 
-A Review belongs to one repo and one base/head pair; it holds Rounds, and each Round holds the Comments made during it. File viewed state lives on the Review.
+A Review belongs to one repo and one base/head pair; it holds Rounds, and each Round holds the Comments made during it. File viewed state lives on the Review. A Review is active until it is ended; an ended Review is over and read-only (ADR-004).
 
-| Entity    | Key fields                                                                                           | Notes                                                                                                                                                                        |
-| --------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Review    | id, repoPath, baseRef, headRef, createdAt                                                            | One per (repoPath, baseRef, headRef). Reopening the same pair resumes it.                                                                                                    |
-| Round     | id, number, status (open / sent), baseSnapshotId, startedAt, comments; once sent: snapshotId, sentAt | `baseSnapshotId` is where the round starts; null in round 1, which starts at the base branch. `snapshotId` is saved by "Send review".                                        |
-| Comment   | id, path, side (old / new), line, codeLines, body, createdAt, updatedAt                              | Covers one or more lines, starting at `line`. `codeLines` = their text when commented, used to detect outdated comments. Status (open / replied / resolved) arrives in v0.2. |
-| FileState | path, viewedContentHash                                                                              | Exists only for files marked as viewed. A null hash means the file was viewed as deleted.                                                                                    |
-| Snapshot  | id, files that differ from the base branch, with their content                                       | The files as the developer saw them when sending the review. Kept by Pairview, never in git.                                                                                 |
+| Entity    | Key fields                                                                                           | Notes                                                                                                                                                                            |
+| --------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Review    | id, repoPath, baseRef, headRef, createdAt, status (active / ended), endedAt                          | At most one active Review per (repoPath, baseRef, headRef). Reopening the pair resumes the active one, or creates a new one if there is none. An ended Review is never reopened. |
+| Round     | id, number, status (open / sent), baseSnapshotId, startedAt, comments; once sent: snapshotId, sentAt | `baseSnapshotId` is where the round starts; null in round 1, which starts at the base branch. `snapshotId` is saved by "Send review".                                            |
+| Comment   | id, path, side (old / new), line, codeLines, body, createdAt, updatedAt                              | Covers one or more lines, starting at `line`. `codeLines` = their text when commented, used to detect outdated comments. Status (open / replied / resolved) arrives in v0.2.     |
+| FileState | path, viewedContentHash                                                                              | Exists only for files marked as viewed. A null hash means the file was viewed as deleted.                                                                                        |
+| Snapshot  | id, files that differ from the base branch, with their content                                       | The files as the developer saw them when sending the review. Kept by Pairview, never in git.                                                                                     |
 
 Value objects (no identity): `ReviewTarget` (repoPath, baseRef, headRef), `FileVersion` (contentHash, text), `FileDiff` (path, status, binary, hunks, oldLines, newLines, comments), `Hunk`, `DiffLine` (kind, oldLine, newLine, text), `LineRange` (path, side, line, codeLines).
 
 ### Invariants
 
-1. A Review always has exactly one open Round.
-2. Comments are added, edited or deleted only in the open Round; sent Rounds are read-only. A Comment cannot be blank.
+1. An active Review always has exactly one open Round. An ended Review keeps its last open Round, with any unsent comments, but it is never sent.
+2. Comments are added, edited or deleted only in the open Round of an active Review; sent Rounds and ended Reviews are read-only. A Comment cannot be blank.
 3. Round 1 compares `merge-base(base, head)` with the current files. Round N+1 compares Round N's snapshot with the current files. No commit is needed between rounds.
 4. Sending a review snapshots the files as last loaded on screen, so edits the developer has not seen appear in the next Round, which opens immediately.
 5. A Comment whose `codeLines` no longer match the current text of those lines is shown as outdated, never silently moved or dropped.
 6. A file shows as viewed only while its current content hash equals `viewedContentHash`.
 7. Pairview never changes git: no commits, branches, staging, stashes or fetches, and nothing written inside `.git`.
 8. Reviews, comments and snapshots are stored in the user config folder, never inside the reviewed project, so they cannot be committed.
+9. Ending a Review whose open Round has comments asks the user first, unless the setting "Ask before ending a review with unsent comments" is off (ADR-004).
 
 ## Use cases and ports
 
@@ -83,21 +84,22 @@ The core exposes use cases to the shells and depends only on driven ports; every
 
 ### Use cases (`core/application`)
 
-| Use case                    | Input                                     | Output                                                                       |
-| --------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------- |
-| listProjects                | rootDir                                   | repos found under rootDir                                                    |
-| listRefs                    | repoPath                                  | local and remote branches, current branch, default base                      |
-| openReview                  | repoPath, baseRef, headRef                | Review (created or resumed) + Snapshot of the files on screen                |
-| refreshReview               | reviewId                                  | Review + new Snapshot of the files on screen                                 |
-| getChangedFiles             | reviewId, snapshotId, mode (round / full) | file summaries: status, viewed state, comment count, added and removed lines |
-| getFileDiff                 | reviewId, snapshotId, path, mode          | FileDiff with hunks + comments of every round on it                          |
-| getFileContent              | reviewId, snapshotId, path                | full file as loaded + comments of every round on it                          |
-| setViewed                   | reviewId, path, viewed, contentHash       | updated Review                                                               |
-| addComment                  | reviewId, roundId, LineRange, body        | updated Review                                                               |
-| editComment / deleteComment | reviewId, commentId, body (edit only)     | updated Review                                                               |
-| sendReview                  | reviewId, roundId, snapshotId             | Review with the sent Round + new open Round                                  |
-| exportForAgent              | reviewId, roundId? (default: last sent)   | Markdown text of the round's comments                                        |
-| listReviews                 | repoPath                                  | the project's reviews, last sent first, with their sent rounds               |
+| Use case                    | Input                                     | Output                                                                                                       |
+| --------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| listProjects                | rootDir                                   | repos found under rootDir                                                                                    |
+| listRefs                    | repoPath                                  | local and remote branches, current branch, default base                                                      |
+| openReview                  | repoPath, baseRef, headRef                | the active Review (resumed, or created if there is none) + Snapshot of the files on screen                   |
+| refreshReview               | reviewId                                  | Review + new Snapshot of the files on screen                                                                 |
+| getChangedFiles             | reviewId, snapshotId, mode (round / full) | file summaries: status, viewed state, comment count, added and removed lines                                 |
+| getFileDiff                 | reviewId, snapshotId, path, mode          | FileDiff with hunks + comments of every round on it                                                          |
+| getFileContent              | reviewId, snapshotId, path                | full file as loaded + comments of every round on it                                                          |
+| setViewed                   | reviewId, path, viewed, contentHash       | updated Review                                                                                               |
+| addComment                  | reviewId, roundId, LineRange, body        | updated Review                                                                                               |
+| editComment / deleteComment | reviewId, commentId, body (edit only)     | updated Review                                                                                               |
+| sendReview                  | reviewId, roundId, snapshotId             | Review with the sent Round + new open Round                                                                  |
+| exportForAgent              | reviewId, roundId? (default: last sent)   | Markdown text of the round's comments                                                                        |
+| listReviews                 | repoPath                                  | the project's reviews, active and ended, last sent first, with their sent rounds                             |
+| endReview                   | reviewId, confirmed                       | the ended Review, or "unsent comments" with their count when confirmation is needed and `confirmed` is false |
 
 ### Driven ports (`core/ports`)
 
@@ -186,9 +188,10 @@ The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Ea
 | PATCH  | `/api/reviews/:id/comments/:commentId`                | editComment                                 |
 | DELETE | `/api/reviews/:id/comments/:commentId`                | deleteComment                               |
 | POST   | `/api/reviews/:id/send`                               | sendReview (body: roundId, snapshotId)      |
+| POST   | `/api/reviews/:id/end`                                | endReview (body: confirmed)                 |
 | GET    | `/api/reviews/:id/export?roundId=`                    | exportForAgent                              |
 
-Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, so clients never choose a project by its path.
+Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round or an ended review, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, so clients never choose a project by its path.
 
 ## MCP server (`pairview mcp`)
 
