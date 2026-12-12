@@ -3,8 +3,10 @@ import { UserError } from './user-error.js';
 
 const DEFAULT_PORT = 4870;
 const MAX_PORT = 65535;
+const DEFAULT_IDLE_MINUTES = 60;
 
 const MCP_COMMAND = 'mcp';
+const WAIT_COMMAND = 'wait';
 
 export interface WebArguments {
   readonly command: 'web';
@@ -16,39 +18,65 @@ export interface McpArguments {
   readonly command: 'mcp';
 }
 
-export type CliArguments = WebArguments | McpArguments;
+export interface WaitArguments {
+  readonly command: 'wait';
+  readonly idleMinutes: number;
+}
 
-// A folder named mcp can still be opened as ./mcp.
+export type CliArguments = WebArguments | McpArguments | WaitArguments;
+
+interface OptionValues {
+  readonly port?: string | undefined;
+  readonly 'idle-minutes'?: string | undefined;
+}
+
+// A folder named mcp or wait can still be opened as ./mcp or ./wait.
 export function parseArguments(args: readonly string[]): CliArguments {
   const { positionals, values } = readArguments(args);
   const [first = null, ...others] = positionals;
 
   if (first === MCP_COMMAND) return parseMcpArguments(others, values);
+
+  if (first === WAIT_COMMAND) return parseWaitArguments(others, values);
+
   if (others.length > 0) throw new UserError('Choose only one projects folder.');
+
+  if (values['idle-minutes'] !== undefined) {
+    throw new UserError('--idle-minutes is an option of pairview wait.');
+  }
 
   return { command: 'web', rootDir: first, port: parsePort(values.port) };
 }
 
-function parseMcpArguments(
-  others: readonly string[],
-  values: { readonly port?: string | undefined },
-): McpArguments {
-  const hasExtras = others.length > 0 || values.port !== undefined;
+function parseMcpArguments(others: readonly string[], values: OptionValues): McpArguments {
+  const hasExtras = others.length > 0 || Object.values(values).some(isGiven);
 
   if (hasExtras) throw new UserError('pairview mcp takes no folder or options.');
 
   return { command: 'mcp' };
 }
 
+function parseWaitArguments(others: readonly string[], values: OptionValues): WaitArguments {
+  const hasExtras = others.length > 0 || values.port !== undefined;
+
+  if (hasExtras) throw new UserError('pairview wait takes no folder, and only --idle-minutes.');
+
+  return { command: 'wait', idleMinutes: parseIdleMinutes(values['idle-minutes']) };
+}
+
+function isGiven(value: string | undefined): boolean {
+  return value !== undefined;
+}
+
 function readArguments(args: readonly string[]): {
   readonly positionals: readonly string[];
-  readonly values: { readonly port?: string | undefined };
+  readonly values: OptionValues;
 } {
   try {
     return parseArgs({
       args: [...args],
       allowPositionals: true,
-      options: { port: { type: 'string' } },
+      options: { port: { type: 'string' }, 'idle-minutes': { type: 'string' } },
     });
   } catch (error) {
     if (error instanceof TypeError) throw new UserError(error.message);
@@ -66,4 +94,15 @@ function parsePort(text: string | undefined): number {
   if (!isValid) throw new UserError(`The port must be a number from 1 to ${String(MAX_PORT)}.`);
 
   return port;
+}
+
+function parseIdleMinutes(text: string | undefined): number {
+  if (text === undefined) return DEFAULT_IDLE_MINUTES;
+
+  const minutes = Number(text);
+  const isValid = /^\d+$/.test(text) && minutes >= 1;
+
+  if (!isValid) throw new UserError('--idle-minutes must be a whole number of 1 or more.');
+
+  return minutes;
 }

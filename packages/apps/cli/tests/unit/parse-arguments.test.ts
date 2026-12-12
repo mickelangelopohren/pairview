@@ -33,4 +33,30 @@ describe('parseArguments', () => {
     expect(() => parseArguments(['--host'])).toThrow('--host');
     expect(() => parseArguments(['a', 'b'])).toThrow('only one');
   });
+
+  it('reads the wait command, with an idle limit of an hour by default', () => {
+    expect(parseArguments(['wait'])).toEqual({ command: 'wait', idleMinutes: 60 });
+    expect(parseArguments(['wait', '--idle-minutes', '90'])).toEqual({
+      command: 'wait',
+      idleMinutes: 90,
+    });
+  });
+
+  it.each(['0', '1.5', 'abc', ''])('refuses the idle limit "%s"', (minutes) => {
+    expect(() => parseArguments(['wait', `--idle-minutes=${minutes}`])).toThrow(
+      '--idle-minutes must be',
+    );
+  });
+
+  it('refuses a folder or the port after the wait command', () => {
+    expect(() => parseArguments(['wait', '~/projects'])).toThrow('pairview wait takes no folder');
+    expect(() => parseArguments(['wait', '--port', '5000'])).toThrow(
+      'pairview wait takes no folder',
+    );
+  });
+
+  it('keeps the idle limit for the wait command', () => {
+    expect(() => parseArguments(['--idle-minutes', '5'])).toThrow('option of pairview wait');
+    expect(() => parseArguments(['mcp', '--idle-minutes', '5'])).toThrow('takes no folder');
+  });
 });
