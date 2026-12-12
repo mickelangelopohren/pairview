@@ -67,6 +67,16 @@ describe('HttpReviewClient', () => {
     });
   });
 
+  it('finds the target of a linked review', async () => {
+    const target = { repoId: 'r', projectName: 'shop', baseRef: 'main', headRef: 'feature' };
+    answer(target);
+
+    await expect(client.findReviewTarget('review')).resolves.toEqual(target);
+
+    const headers = { authorization: 'Bearer secret' };
+    expect(fetchFromServer).toHaveBeenCalledWith('/api/reviews/review/target', { headers });
+  });
+
   it('reads the settings', async () => {
     const settings = { askBeforeEnding: false };
     answer(settings);

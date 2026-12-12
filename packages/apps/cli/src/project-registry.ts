@@ -7,11 +7,15 @@ import {
 } from '@pairview/core';
 import type { ProjectSummary } from '@pairview/shared';
 import { createHash } from 'node:crypto';
+import { basename } from 'node:path';
 import type { RootFolder } from './root-folder.js';
 
-// Issues the ids that clients use instead of paths, so only projects inside the root can be opened.
+// Issues the ids that clients use instead of paths, so only projects inside the root, or projects
+// that already have a review, can be opened.
 export class ProjectRegistry {
   private readonly pathsById = new Map<string, string>();
+  // Kept when the root changes: an agent may start a review of a project outside the root.
+  private readonly reviewedPathsById = new Map<string, string>();
 
   constructor(
     private readonly rootFolder: RootFolder,
@@ -33,8 +37,20 @@ export class ProjectRegistry {
     return succeed(summaries);
   }
 
+  rememberReviewed(path: string): ProjectSummary {
+    const summary = summarizeProject({ name: basename(path), path });
+
+    this.reviewedPathsById.set(summary.repoId, path);
+
+    return summary;
+  }
+
   // After a restart, a page that is still open sends ids from before anything was listed.
   async findPath(repoId: string): Promise<string | null> {
+    const reviewedPath = this.reviewedPathsById.get(repoId);
+
+    if (reviewedPath !== undefined) return reviewedPath;
+
     if (!this.pathsById.has(repoId)) await this.list();
 
     return this.pathsById.get(repoId) ?? null;

@@ -5,6 +5,7 @@ import {
   createEndListenedReview,
   createEndReview,
   createExportForAgent,
+  createFindReview,
   createGetChangedFiles,
   createGetFileContent,
   createGetFileDiff,
@@ -26,6 +27,7 @@ import {
   type EndListenedReview,
   type EndReview,
   type ExportForAgent,
+  type FindReview,
   type GetChangedFiles,
   type GetFileContent,
   type GetFileDiff,
@@ -75,6 +77,7 @@ export class TestApp {
   readonly getFileDiff: GetFileDiff = createGetFileDiff(this);
   readonly getFileContent: GetFileContent = createGetFileContent(this);
   readonly exportForAgent: ExportForAgent = createExportForAgent(this);
+  readonly findReview: FindReview = createFindReview(this);
   readonly startListening: StartListening = createStartListening(this);
   readonly stopListening: StopListening = createStopListening(this);
   readonly recordAgentPid: RecordAgentPid = createRecordAgentPid(this);

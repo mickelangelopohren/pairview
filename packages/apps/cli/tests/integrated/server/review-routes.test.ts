@@ -1,6 +1,31 @@
-import type { LoadedReviewResponse } from '@pairview/shared';
+import { createOpenReview } from '@pairview/core';
+import { GitCli } from '@pairview/git-cli';
+import type { LoadedReviewResponse, ReviewTargetResponse } from '@pairview/shared';
+import { SqliteStorage } from '@pairview/storage-sqlite';
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { TestApp } from '../../support/helpers/test-app.js';
+import { createTempFolder, TestProject } from '../../support/helpers/test-project.js';
+
+// What an agent's start_review does: the review is stored without the web app.
+async function storeReviewOfProjectOutsideRoot(app: TestApp): Promise<string> {
+  const project = new TestProject(createTempFolder(), 'blog');
+  const storage = new SqliteStorage(app.databasePath);
+  const openReview = createOpenReview({
+    git: new GitCli(),
+    reviews: storage.reviews,
+    snapshots: storage.snapshots,
+    clock: { now: () => new Date() },
+    ids: { generate: () => randomUUID() },
+  });
+  const target = { repoPath: project.path, baseRef: 'main', headRef: 'feature' };
+  const opened = await openReview(target);
+  storage.close();
+
+  if (!opened.ok) throw new Error(opened.error);
+
+  return opened.value.review.id;
+}
 
 describe('review routes', () => {
   it('opens a review without sending the file contents', async () => {
@@ -19,6 +44,40 @@ describe('review routes', () => {
     const second = await app.openReview();
 
     expect(second.review).toEqual(first.review);
+  });
+
+  it('gives what the web app needs to open a linked review', async () => {
+    const app = await TestApp.start();
+    const { review } = await app.openReview();
+
+    const target = await app.callOk('GET', `/reviews/${review.id}/target`);
+
+    const repoId = await app.findRepoId();
+    expect(target).toEqual({ repoId, projectName: 'shop', baseRef: 'main', headRef: 'feature' });
+  });
+
+  it('opens a linked review of a project outside the projects folder', async () => {
+    const app = await TestApp.start();
+    const reviewId = await storeReviewOfProjectOutsideRoot(app);
+
+    const target = await app.callOk<ReviewTargetResponse>('GET', `/reviews/${reviewId}/target`);
+    const { repoId, baseRef, headRef } = target;
+    const opened = await app.callOk<LoadedReviewResponse>('POST', '/reviews', {
+      repoId,
+      baseRef,
+      headRef,
+    });
+
+    expect(target.projectName).toBe('blog');
+    expect(opened.review.id).toBe(reviewId);
+  });
+
+  it('refuses to link a review that does not exist', async () => {
+    const app = await TestApp.start();
+
+    const response = await app.call('GET', '/reviews/missing/target');
+
+    expect(response).toMatchObject({ status: 404, body: { code: 'review-not-found' } });
   });
 
   it('shows only the changes made after the last round was sent', async () => {
