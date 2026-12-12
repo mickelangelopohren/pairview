@@ -1,5 +1,6 @@
 import { addComment, type AddCommentInput } from '../../../src/domain/review-comments.js';
 import {
+  endReview,
   sendReview,
   startReview,
   type Review,
@@ -12,6 +13,7 @@ export const STARTED_AT = new Date('2026-01-01T10:00:00Z');
 export const COMMENTED_AT = new Date('2026-01-01T10:05:00Z');
 export const EDITED_AT = new Date('2026-01-01T10:10:00Z');
 export const SENT_AT = new Date('2026-01-01T10:15:00Z');
+export const ENDED_AT = new Date('2026-01-01T10:20:00Z');
 
 export const TARGET: ReviewTarget = {
   repoPath: '/projects/shop',
@@ -56,6 +58,10 @@ export function sent(review: Review, overrides: Partial<SendReviewInput> = {}): 
       ...overrides,
     }),
   );
+}
+
+export function ended(review: Review): Review {
+  return expectSuccess(endReview(review, { endedAt: ENDED_AT, confirmed: true }));
 }
 
 export function expectSuccess<Value>(result: Result<Value, string>): Value {

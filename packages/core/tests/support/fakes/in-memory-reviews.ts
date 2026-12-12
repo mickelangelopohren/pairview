@@ -5,6 +5,7 @@ import {
   type ReviewNotFound,
   type ReviewRepository,
   type ReviewTarget,
+  REVIEW_STATUS,
 } from '../../../src/index.js';
 
 export class InMemoryReviews implements ReviewRepository {
@@ -23,7 +24,7 @@ export class InMemoryReviews implements ReviewRepository {
   }
 
   findOrCreate(target: ReviewTarget, create: () => Review): Promise<Review> {
-    const review = this.all.find((existing) => hasTarget(existing, target)) ?? create();
+    const review = this.all.find((existing) => isActiveFor(existing, target)) ?? create();
     this.reviews.set(review.id, review);
     return Promise.resolve(review);
   }
@@ -41,8 +42,9 @@ export class InMemoryReviews implements ReviewRepository {
   }
 }
 
-function hasTarget(review: Review, target: ReviewTarget): boolean {
+function isActiveFor(review: Review, target: ReviewTarget): boolean {
   return (
+    review.status === REVIEW_STATUS.active &&
     review.repoPath === target.repoPath &&
     review.baseRef === target.baseRef &&
     review.headRef === target.headRef

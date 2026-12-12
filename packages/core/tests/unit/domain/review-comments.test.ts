@@ -6,6 +6,7 @@ import {
   aReviewWithComment,
   COMMENTED_AT,
   EDITED_AT,
+  ended,
   expectSuccess,
   sent,
 } from '../../support/fixtures/review-fixtures.js';
@@ -127,5 +128,27 @@ describe('deleteComment', () => {
 
   it('rejects an unknown comment', () => {
     expect(deleteComment(aReview(), 'unknown')).toEqual({ ok: false, error: 'comment-not-found' });
+  });
+});
+
+describe('a review that has ended', () => {
+  it('rejects a new comment', () => {
+    const result = addComment(ended(aReview()), aCommentInput());
+
+    expect(result).toEqual({ ok: false, error: 'review-ended' });
+  });
+
+  it('rejects editing an unsent comment', () => {
+    const edit = { commentId: 'comment-1', body: 'Name it', editedAt: EDITED_AT };
+
+    const result = editComment(ended(aReviewWithComment()), edit);
+
+    expect(result).toEqual({ ok: false, error: 'review-ended' });
+  });
+
+  it('rejects deleting an unsent comment', () => {
+    const result = deleteComment(ended(aReviewWithComment()), 'comment-1');
+
+    expect(result).toEqual({ ok: false, error: 'review-ended' });
   });
 });

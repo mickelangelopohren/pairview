@@ -2,6 +2,7 @@ import {
   createAddComment,
   createDeleteComment,
   createEditComment,
+  createEndReview,
   createExportForAgent,
   createGetChangedFiles,
   createGetFileContent,
@@ -16,6 +17,7 @@ import {
   type AddComment,
   type DeleteComment,
   type EditComment,
+  type EndReview,
   type ExportForAgent,
   type GetChangedFiles,
   type GetFileContent,
@@ -51,6 +53,7 @@ export class TestApp {
   readonly deleteComment: DeleteComment = createDeleteComment(this);
   readonly setViewed: SetViewed = createSetViewed(this);
   readonly sendReview: SendReview = createSendReview(this);
+  readonly endReview: EndReview = createEndReview(this);
   readonly listProjects: ListProjects = createListProjects(this);
   readonly listRefs: ListRefs = createListRefs(this);
   readonly listReviews: ListReviews = createListReviews(this);

@@ -84,22 +84,22 @@ The core exposes use cases to the shells and depends only on driven ports; every
 
 ### Use cases (`core/application`)
 
-| Use case                    | Input                                     | Output                                                                                                       |
-| --------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| listProjects                | rootDir                                   | repos found under rootDir                                                                                    |
-| listRefs                    | repoPath                                  | local and remote branches, current branch, default base                                                      |
-| openReview                  | repoPath, baseRef, headRef                | the active Review (resumed, or created if there is none) + Snapshot of the files on screen                   |
-| refreshReview               | reviewId                                  | Review + new Snapshot of the files on screen                                                                 |
-| getChangedFiles             | reviewId, snapshotId, mode (round / full) | file summaries: status, viewed state, comment count, added and removed lines                                 |
-| getFileDiff                 | reviewId, snapshotId, path, mode          | FileDiff with hunks + comments of every round on it                                                          |
-| getFileContent              | reviewId, snapshotId, path                | full file as loaded + comments of every round on it                                                          |
-| setViewed                   | reviewId, path, viewed, contentHash       | updated Review                                                                                               |
-| addComment                  | reviewId, roundId, LineRange, body        | updated Review                                                                                               |
-| editComment / deleteComment | reviewId, commentId, body (edit only)     | updated Review                                                                                               |
-| sendReview                  | reviewId, roundId, snapshotId             | Review with the sent Round + new open Round                                                                  |
-| exportForAgent              | reviewId, roundId? (default: last sent)   | Markdown text of the round's comments                                                                        |
-| listReviews                 | repoPath                                  | the project's reviews, active and ended, last sent first, with their sent rounds                             |
-| endReview                   | reviewId, confirmed                       | the ended Review, or "unsent comments" with their count when confirmation is needed and `confirmed` is false |
+| Use case                    | Input                                     | Output                                                                                           |
+| --------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| listProjects                | rootDir                                   | repos found under rootDir                                                                        |
+| listRefs                    | repoPath                                  | local and remote branches, current branch, default base                                          |
+| openReview                  | repoPath, baseRef, headRef                | the active Review (resumed, or created if there is none) + Snapshot of the files on screen       |
+| refreshReview               | reviewId                                  | Review + new Snapshot of the files on screen                                                     |
+| getChangedFiles             | reviewId, snapshotId, mode (round / full) | file summaries: status, viewed state, comment count, added and removed lines                     |
+| getFileDiff                 | reviewId, snapshotId, path, mode          | FileDiff with hunks + comments of every round on it                                              |
+| getFileContent              | reviewId, snapshotId, path                | full file as loaded + comments of every round on it                                              |
+| setViewed                   | reviewId, path, viewed, contentHash       | updated Review                                                                                   |
+| addComment                  | reviewId, roundId, LineRange, body        | updated Review                                                                                   |
+| editComment / deleteComment | reviewId, commentId, body (edit only)     | updated Review                                                                                   |
+| sendReview                  | reviewId, roundId, snapshotId             | Review with the sent Round + new open Round                                                      |
+| exportForAgent              | reviewId, roundId? (default: last sent)   | Markdown text of the round's comments                                                            |
+| listReviews                 | repoPath                                  | the project's reviews, active and ended, last sent first, with their sent rounds                 |
+| endReview                   | reviewId, confirmed                       | the ended Review, or `unsent-comments` when its open Round has comments and `confirmed` is false |
 
 ### Driven ports (`core/ports`)
 

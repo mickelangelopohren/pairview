@@ -44,6 +44,18 @@ describe('openReview', () => {
     expect(app.reviews.all).toHaveLength(1);
   });
 
+  it('starts a new review when the review of the same target has ended', async () => {
+    const app = new TestApp();
+    const first = expectSuccess(await app.openReview(TARGET));
+    await app.endReview({ reviewId: first.review.id, confirmed: true });
+
+    const second = expectSuccess(await app.openReview(TARGET));
+
+    expect(second.review.id).not.toBe(first.review.id);
+    expect(second.review).toMatchObject({ status: 'active', openRound: { number: 1 } });
+    expect(app.reviews.all.map(({ status }) => status)).toEqual(['ended', 'active']);
+  });
+
   it.each([{ repoPath: '/projects/blog' }, { baseRef: 'origin/main' }, { headRef: 'fix/tax' }])(
     'starts another review when the target differs by %j',
     async (difference) => {

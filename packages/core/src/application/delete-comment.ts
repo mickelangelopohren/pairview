@@ -1,6 +1,6 @@
 import type { Result } from '../domain/result.js';
 import { deleteComment, type FindCommentError } from '../domain/review-comments.js';
-import type { Review } from '../domain/review.js';
+import type { Review, ReviewEnded } from '../domain/review.js';
 import type { ReviewNotFound, ReviewRepository } from '../ports/review-repository.js';
 
 export interface DeleteCommentDependencies {
@@ -14,7 +14,7 @@ export interface DeleteCommentRequest {
 
 export type DeleteComment = (
   request: DeleteCommentRequest,
-) => Promise<Result<Review, ReviewNotFound | FindCommentError>>;
+) => Promise<Result<Review, ReviewNotFound | ReviewEnded | FindCommentError>>;
 
 export function createDeleteComment({ reviews }: DeleteCommentDependencies): DeleteComment {
   return ({ reviewId, commentId }) => {

@@ -8,9 +8,17 @@ export interface ReviewTarget {
   readonly headRef: string;
 }
 
+export const REVIEW_STATUS = Object.freeze({ active: 'active', ended: 'ended' });
+
+export type ReviewStatus = (typeof REVIEW_STATUS)[keyof typeof REVIEW_STATUS];
+
+// An ended review is over: it is read-only and never reopened (ADR-004). Its open round keeps
+// any unsent comments, but it is never sent.
 export interface Review extends ReviewTarget {
   readonly id: string;
   readonly createdAt: Date;
+  readonly status: ReviewStatus;
+  readonly endedAt: Date | null;
   readonly openRound: OpenRound;
   readonly sentRounds: readonly SentRound[];
   readonly viewedFiles: readonly FileState[];
@@ -29,7 +37,15 @@ export interface SendReviewInput {
   readonly sentAt: Date;
 }
 
+export interface EndReviewInput {
+  readonly endedAt: Date;
+  // The user agreed to end it although its open round has comments that were never sent.
+  readonly confirmed: boolean;
+}
+
 export type FindRoundError = 'round-already-sent' | 'round-not-found';
+export type ReviewEnded = 'review-ended';
+export type EndReviewError = ReviewEnded | 'unsent-comments';
 
 export function startReview(input: StartReviewInput): Review {
   return {
@@ -38,6 +54,8 @@ export function startReview(input: StartReviewInput): Review {
     baseRef: input.baseRef,
     headRef: input.headRef,
     createdAt: input.startedAt,
+    status: REVIEW_STATUS.active,
+    endedAt: null,
     openRound: {
       status: 'open',
       id: input.firstRoundId,
@@ -51,7 +69,12 @@ export function startReview(input: StartReviewInput): Review {
   };
 }
 
-export function sendReview(review: Review, input: SendReviewInput): Result<Review, FindRoundError> {
+export function sendReview(
+  review: Review,
+  input: SendReviewInput,
+): Result<Review, ReviewEnded | FindRoundError> {
+  if (isEnded(review)) return fail('review-ended');
+
   const roundError = findRoundError(review, input.roundId);
   if (roundError !== null) return fail(roundError);
 
@@ -76,6 +99,23 @@ export function sendReview(review: Review, input: SendReviewInput): Result<Revie
     openRound: nextRound,
     sentRounds: [...review.sentRounds, sentRound],
   });
+}
+
+export function endReview(review: Review, input: EndReviewInput): Result<Review, EndReviewError> {
+  if (isEnded(review)) return fail('review-ended');
+
+  const needsConfirmation = hasUnsentComments(review) && !input.confirmed;
+  if (needsConfirmation) return fail('unsent-comments');
+
+  return succeed({ ...review, status: REVIEW_STATUS.ended, endedAt: input.endedAt });
+}
+
+export function isEnded(review: Review): boolean {
+  return review.status === REVIEW_STATUS.ended;
+}
+
+export function hasUnsentComments(review: Review): boolean {
+  return review.openRound.comments.length > 0;
 }
 
 export function findRoundError(review: Review, roundId: string): FindRoundError | null {

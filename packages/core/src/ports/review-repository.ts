@@ -3,6 +3,8 @@ import type { Review, ReviewTarget } from '../domain/review.js';
 
 export type ReviewNotFound = 'review-not-found';
 
+// findOrCreate finds the target's active review, or creates one if there is none: an ended review
+// is never resumed (ADR-004).
 // Implementations must make findOrCreate and update atomic. Otherwise two simultaneous actions,
 // such as marking two files as viewed, could overwrite each other.
 export interface ReviewRepository {
