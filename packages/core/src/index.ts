@@ -12,9 +12,13 @@ export * from './application/list-projects.js';
 export * from './application/list-reviews.js';
 export * from './application/list-refs.js';
 export * from './application/open-review.js';
+export * from './application/record-claude-pid.js';
 export * from './application/refresh-review.js';
 export * from './application/send-review.js';
 export * from './application/set-viewed.js';
+export * from './application/start-listening.js';
+export * from './application/stop-listening.js';
+export * from './application/take-undelivered-round.js';
 export type { LoadedReview, LoadReviewDependencies } from './application/take-snapshot.js';
 
 export type { Comment, DiffSide, LineRange } from './domain/comment.js';
@@ -22,6 +26,7 @@ export type { DiffLine, FileStatus, Hunk } from './domain/diff.js';
 export type { FileComment } from './domain/file-comments.js';
 export type { ContentHash, FileState } from './domain/file-state.js';
 export type { FileVersion } from './domain/file-version.js';
+export type { AlreadyDelivered, Listener, Listening, NotListening } from './domain/listening.js';
 export type { Project, ProjectRefs } from './domain/project.js';
 export { fail, succeed } from './domain/result.js';
 export type { Result } from './domain/result.js';
@@ -57,5 +62,6 @@ export type {
 } from './ports/git-port.js';
 export type { IdGenerator } from './ports/id-generator.js';
 export type { LineDiff } from './ports/line-diff.js';
+export type { ListeningRepository } from './ports/listening-repository.js';
 export type { ReviewNotFound, ReviewRepository } from './ports/review-repository.js';
 export type { SnapshotStore } from './ports/snapshot-store.js';

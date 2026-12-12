@@ -56,13 +56,14 @@ v0.1 is the local CLI shell, good enough for daily use. The other shells come af
 
 A Review belongs to one repo and one base/head pair; it holds Rounds, and each Round holds the Comments made during it. File viewed state lives on the Review. A Review is active until it is ended; an ended Review is over and read-only (ADR-004).
 
-| Entity    | Key fields                                                                                           | Notes                                                                                                                                                                            |
-| --------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Review    | id, repoPath, baseRef, headRef, createdAt, status (active / ended), endedAt                          | At most one active Review per (repoPath, baseRef, headRef). Reopening the pair resumes the active one, or creates a new one if there is none. An ended Review is never reopened. |
-| Round     | id, number, status (open / sent), baseSnapshotId, startedAt, comments; once sent: snapshotId, sentAt | `baseSnapshotId` is where the round starts; null in round 1, which starts at the base branch. `snapshotId` is saved by "Send review".                                            |
-| Comment   | id, path, side (old / new), line, codeLines, body, createdAt, updatedAt                              | Covers one or more lines, starting at `line`. `codeLines` = their text when commented, used to detect outdated comments. Status (open / replied / resolved) arrives in v0.2.     |
-| FileState | path, viewedContentHash                                                                              | Exists only for files marked as viewed. A null hash means the file was viewed as deleted.                                                                                        |
-| Snapshot  | id, files that differ from the base branch, with their content                                       | The files as the developer saw them when sending the review. Kept by Pairview, never in git.                                                                                     |
+| Entity    | Key fields                                                                                           | Notes                                                                                                                                                                                                                                                   |
+| --------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Review    | id, repoPath, baseRef, headRef, createdAt, status (active / ended), endedAt                          | At most one active Review per (repoPath, baseRef, headRef). Reopening the pair resumes the active one, or creates a new one if there is none. An ended Review is never reopened.                                                                        |
+| Round     | id, number, status (open / sent), baseSnapshotId, startedAt, comments; once sent: snapshotId, sentAt | `baseSnapshotId` is where the round starts; null in round 1, which starts at the base branch. `snapshotId` is saved by "Send review".                                                                                                                   |
+| Comment   | id, path, side (old / new), line, codeLines, body, createdAt, updatedAt                              | Covers one or more lines, starting at `line`. `codeLines` = their text when commented, used to detect outdated comments. Status (open / replied / resolved) arrives in v0.2.                                                                            |
+| FileState | path, viewedContentHash                                                                              | Exists only for files marked as viewed. A null hash means the file was viewed as deleted.                                                                                                                                                               |
+| Snapshot  | id, files that differ from the base branch, with their content                                       | The files as the developer saw them when sending the review. Kept by Pairview, never in git.                                                                                                                                                            |
+| Listening | reviewId, sessionId, claudePid, startedAt, stoppedAt, deliveredRoundIds                              | A Claude Code session waiting for the rounds sent in one Review. `claudePid` is recorded by the Stop hook, since `/clear` changes the session id but not the process. Kept after it stops, so a session that reconnects gets the rounds sent meanwhile. |
 
 Value objects (no identity): `ReviewTarget` (repoPath, baseRef, headRef), `FileVersion` (contentHash, text), `FileDiff` (path, status, binary, hunks, oldLines, newLines, comments), `Hunk`, `DiffLine` (kind, oldLine, newLine, text), `LineRange` (path, side, line, codeLines).
 
@@ -77,6 +78,7 @@ Value objects (no identity): `ReviewTarget` (repoPath, baseRef, headRef), `FileV
 7. Pairview never changes git: no commits, branches, staging, stashes or fetches, and nothing written inside `.git`.
 8. Reviews, comments and snapshots are stored in the user config folder, never inside the reviewed project, so they cannot be committed.
 9. Ending a Review whose open Round has comments needs the user's confirmation. The web app asks before ending, unless the setting for the case is off: "Ask before ending a review", or "Ask before ending a review with unsent comments" (ADR-004).
+10. A Review has at most one active Listening, and a session listens to at most one Review: starting takes over. Each sent Round reaches the listening session at most once; Rounds sent before a Review was first listened to are never delivered.
 
 ## Use cases and ports
 
@@ -100,17 +102,22 @@ The core exposes use cases to the shells and depends only on driven ports; every
 | exportForAgent              | reviewId, roundId? (default: last sent)   | Markdown text of the round's comments                                                                      |
 | listReviews                 | repoPath                                  | the project's reviews, active and ended, last sent first, with their sent rounds                           |
 | endReview                   | reviewId, allowUnsentComments             | the ended Review, or `unsent-comments` when its open Round has comments and `allowUnsentComments` is false |
+| startListening              | reviewId, sessionId, claudePid?           | the Listening; the session takes over the Review and stops listening to any other                          |
+| stopListening               | sessionId, claudePid?                     | the stopped Listening, or `not-listening` when the session no longer listens                               |
+| recordClaudePid             | sessionId, claudePid                      | the Listening with the Claude pid of its session                                                           |
+| takeUndeliveredRound        | sessionId, claudePid?                     | the next sent Round the session has not had, marked delivered, or none                                     |
 
 ### Driven ports (`core/ports`)
 
-| Port               | Responsibility                                                                                                 | v0.1 adapter                                 |
-| ------------------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `GitPort`          | read only: find repos, list refs, merge-base, diff, read files and their hashes, including uncommitted changes | `adapters/git-cli` (`execFile('git', args)`) |
-| `ReviewRepository` | persist Reviews, Rounds, Comments, FileStates                                                                  | `adapters/storage-sqlite`                    |
-| `SnapshotStore`    | save, read and clean up Snapshots                                                                              | `adapters/storage-sqlite`                    |
-| `Clock`            | current time                                                                                                   | system clock (fake in tests)                 |
-| `LineDiff`         | compare two versions of a file line by line                                                                    | `adapters/line-diff` (`diff` library)        |
-| `IdGenerator`      | new ids                                                                                                        | `crypto.randomUUID`                          |
+| Port                  | Responsibility                                                                                                 | v0.1 adapter                                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `GitPort`             | read only: find repos, list refs, merge-base, diff, read files and their hashes, including uncommitted changes | `adapters/git-cli` (`execFile('git', args)`) |
+| `ReviewRepository`    | persist Reviews, Rounds, Comments, FileStates                                                                  | `adapters/storage-sqlite`                    |
+| `ListeningRepository` | persist Listenings, one per Review; update atomically so a Round is delivered once                             | `adapters/storage-sqlite`                    |
+| `SnapshotStore`       | save, read and clean up Snapshots                                                                              | `adapters/storage-sqlite`                    |
+| `Clock`               | current time                                                                                                   | system clock (fake in tests)                 |
+| `LineDiff`            | compare two versions of a file line by line                                                                    | `adapters/line-diff` (`diff` library)        |
+| `IdGenerator`         | new ids                                                                                                        | `crypto.randomUUID`                          |
 
 ### Frontend port (`ui/web`)
 
