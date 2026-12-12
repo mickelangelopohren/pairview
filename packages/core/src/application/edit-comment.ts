@@ -1,12 +1,8 @@
 import type { Result } from '../domain/result.js';
-import {
-  editComment,
-  type CommentBodyError,
-  type FindCommentError,
-} from '../domain/review-comments.js';
+import { editComment, type EditCommentError } from '../domain/review-comments.js';
 import type { Review } from '../domain/review.js';
 import type { Clock } from '../ports/clock.js';
-import type { ReviewChangeError, ReviewRepository } from '../ports/review-repository.js';
+import type { ReviewNotFound, ReviewRepository } from '../ports/review-repository.js';
 
 export interface EditCommentDependencies {
   readonly reviews: ReviewRepository;
@@ -21,7 +17,7 @@ export interface EditCommentRequest {
 
 export type EditComment = (
   request: EditCommentRequest,
-) => Promise<Result<Review, ReviewChangeError | FindCommentError | CommentBodyError>>;
+) => Promise<Result<Review, ReviewNotFound | EditCommentError>>;
 
 export function createEditComment({ reviews, clock }: EditCommentDependencies): EditComment {
   return ({ reviewId, commentId, body }) => {

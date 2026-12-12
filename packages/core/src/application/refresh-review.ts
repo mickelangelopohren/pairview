@@ -1,12 +1,12 @@
 import { fail, succeed, type Result } from '../domain/result.js';
-import { isEnded } from '../domain/review.js';
+import { isEnded, type ReadOnlyReview } from '../domain/review.js';
 import type { CompareError } from '../ports/git-port.js';
-import type { ReviewChangeError } from '../ports/review-repository.js';
+import type { ReviewNotFound } from '../ports/review-repository.js';
 import { takeSnapshot, type LoadedReview, type LoadReviewDependencies } from './take-snapshot.js';
 
 export type RefreshReview = (
   reviewId: string,
-) => Promise<Result<LoadedReview, CompareError | ReviewChangeError>>;
+) => Promise<Result<LoadedReview, CompareError | ReviewNotFound | ReadOnlyReview>>;
 
 export function createRefreshReview(dependencies: LoadReviewDependencies): RefreshReview {
   const { git, reviews } = dependencies;

@@ -1,10 +1,7 @@
 import type { Result } from '../domain/result.js';
-import type { Review, ReviewEnded, ReviewTarget } from '../domain/review.js';
+import type { Review, ReviewTarget } from '../domain/review.js';
 
 export type ReviewNotFound = 'review-not-found';
-
-// Any change to a stored review fails if it is missing or has ended.
-export type ReviewChangeError = ReviewNotFound | ReviewEnded;
 
 // findOrCreate finds the target's active review, or creates one if there is none: an ended review
 // is never resumed (ADR-004).

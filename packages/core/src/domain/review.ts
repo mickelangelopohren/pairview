@@ -45,8 +45,11 @@ export interface EndReviewInput {
 
 export type FindRoundError = 'round-already-sent' | 'round-not-found';
 export type ReviewEnded = 'review-ended';
+// Every reason a review cannot change. A new reason goes here, and nowhere else in core.
+export type ReadOnlyReview = ReviewEnded;
 export type UnsentComments = 'unsent-comments';
-export type EndReviewError = ReviewEnded | UnsentComments;
+export type SendRoundError = ReadOnlyReview | FindRoundError;
+export type EndReviewError = ReadOnlyReview | UnsentComments;
 
 export function startReview(input: StartReviewInput): Review {
   return {
@@ -74,16 +77,13 @@ export function startReview(input: StartReviewInput): Review {
 export function changeActiveReview<Failure>(
   review: Review,
   change: (activeReview: Review) => Result<Review, Failure>,
-): Result<Review, ReviewEnded | Failure> {
+): Result<Review, ReadOnlyReview | Failure> {
   if (isEnded(review)) return fail('review-ended');
 
   return change(review);
 }
 
-export function sendReview(
-  review: Review,
-  input: SendReviewInput,
-): Result<Review, ReviewEnded | FindRoundError> {
+export function sendReview(review: Review, input: SendReviewInput): Result<Review, SendRoundError> {
   return changeActiveReview(review, (activeReview) => sendOpenRound(activeReview, input));
 }
 

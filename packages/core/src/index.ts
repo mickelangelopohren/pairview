@@ -25,15 +25,23 @@ export type { FileVersion } from './domain/file-version.js';
 export type { Project, ProjectRefs } from './domain/project.js';
 export { fail, succeed } from './domain/result.js';
 export type { Result } from './domain/result.js';
-export type { CommentBodyError, FindCommentError } from './domain/review-comments.js';
+export type {
+  AddCommentError,
+  CommentBodyError,
+  DeleteCommentError,
+  EditCommentError,
+  FindCommentError,
+} from './domain/review-comments.js';
 export { REVIEW_STATUS } from './domain/review.js';
 export type {
   EndReviewError,
+  ReadOnlyReview,
   FindRoundError,
   Review,
   ReviewEnded,
   ReviewStatus,
   ReviewTarget,
+  SendRoundError,
   UnsentComments,
 } from './domain/review.js';
 export type { OpenRound, Round, SentRound } from './domain/round.js';
@@ -49,9 +57,5 @@ export type {
 } from './ports/git-port.js';
 export type { IdGenerator } from './ports/id-generator.js';
 export type { LineDiff } from './ports/line-diff.js';
-export type {
-  ReviewChangeError,
-  ReviewNotFound,
-  ReviewRepository,
-} from './ports/review-repository.js';
+export type { ReviewNotFound, ReviewRepository } from './ports/review-repository.js';
 export type { SnapshotStore } from './ports/snapshot-store.js';

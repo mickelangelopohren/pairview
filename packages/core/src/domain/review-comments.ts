@@ -5,7 +5,7 @@ import {
   findRoundError,
   type FindRoundError,
   type Review,
-  type ReviewEnded,
+  type ReadOnlyReview,
 } from './review.js';
 
 export interface AddCommentInput extends LineRange {
@@ -23,25 +23,28 @@ export interface EditCommentInput {
 
 export type FindCommentError = 'round-already-sent' | 'comment-not-found';
 export type CommentBodyError = 'blank-comment';
+export type AddCommentError = ReadOnlyReview | FindRoundError | CommentBodyError;
+export type EditCommentError = ReadOnlyReview | FindCommentError | CommentBodyError;
+export type DeleteCommentError = ReadOnlyReview | FindCommentError;
 
 export function addComment(
   review: Review,
   input: AddCommentInput,
-): Result<Review, ReviewEnded | FindRoundError | CommentBodyError> {
+): Result<Review, AddCommentError> {
   return changeActiveReview(review, (activeReview) => addToOpenRound(activeReview, input));
 }
 
 export function editComment(
   review: Review,
   input: EditCommentInput,
-): Result<Review, ReviewEnded | FindCommentError | CommentBodyError> {
+): Result<Review, EditCommentError> {
   return changeActiveReview(review, (activeReview) => editInOpenRound(activeReview, input));
 }
 
 export function deleteComment(
   review: Review,
   commentId: string,
-): Result<Review, ReviewEnded | FindCommentError> {
+): Result<Review, DeleteCommentError> {
   return changeActiveReview(review, (activeReview) => deleteFromOpenRound(activeReview, commentId));
 }
 

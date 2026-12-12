@@ -1,7 +1,7 @@
 import type { Result } from '../domain/result.js';
-import { endReview, type Review, type UnsentComments } from '../domain/review.js';
+import { endReview, type EndReviewError, type Review } from '../domain/review.js';
 import type { Clock } from '../ports/clock.js';
-import type { ReviewChangeError, ReviewRepository } from '../ports/review-repository.js';
+import type { ReviewNotFound, ReviewRepository } from '../ports/review-repository.js';
 
 export interface EndReviewDependencies {
   readonly reviews: ReviewRepository;
@@ -16,7 +16,7 @@ export interface EndReviewRequest {
 
 export type EndReview = (
   request: EndReviewRequest,
-) => Promise<Result<Review, ReviewChangeError | UnsentComments>>;
+) => Promise<Result<Review, ReviewNotFound | EndReviewError>>;
 
 export function createEndReview({ reviews, clock }: EndReviewDependencies): EndReview {
   return ({ reviewId, confirmed }) => {
