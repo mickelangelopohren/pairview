@@ -4,19 +4,40 @@ import { UserError } from './user-error.js';
 const DEFAULT_PORT = 4870;
 const MAX_PORT = 65535;
 
-export interface CliArguments {
+const MCP_COMMAND = 'mcp';
+
+export interface WebArguments {
+  readonly command: 'web';
   readonly rootDir: string | null;
   readonly port: number;
 }
 
+export interface McpArguments {
+  readonly command: 'mcp';
+}
+
+export type CliArguments = WebArguments | McpArguments;
+
+// A folder named mcp can still be opened as ./mcp.
 export function parseArguments(args: readonly string[]): CliArguments {
   const { positionals, values } = readArguments(args);
+  const [first = null, ...others] = positionals;
 
-  if (positionals.length > 1) throw new UserError('Choose only one projects folder.');
+  if (first === MCP_COMMAND) return parseMcpArguments(others, values);
+  if (others.length > 0) throw new UserError('Choose only one projects folder.');
 
-  const [rootDir = null] = positionals;
+  return { command: 'web', rootDir: first, port: parsePort(values.port) };
+}
 
-  return { rootDir, port: parsePort(values.port) };
+function parseMcpArguments(
+  others: readonly string[],
+  values: { readonly port?: string | undefined },
+): McpArguments {
+  const hasExtras = others.length > 0 || values.port !== undefined;
+
+  if (hasExtras) throw new UserError('pairview mcp takes no folder or options.');
+
+  return { command: 'mcp' };
 }
 
 function readArguments(args: readonly string[]): {

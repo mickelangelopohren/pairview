@@ -122,7 +122,7 @@ Pairview uses ports and adapters: all review logic lives in `core`, and each she
 flowchart TB
   subgraph shells[Shells]
     cli[Local CLI<br/>Fastify + React web]
-    plugin[Claude Code plugin<br/>MCP server + commands]
+    plugin[Claude Code plugin<br/>pairview mcp + commands]
     vscode[VS Code extension<br/>webview + extension host]
   end
   subgraph core[core: pure TypeScript, no I/O]
@@ -159,8 +159,8 @@ packages/
     client-http/         # ReviewClient over HTTP
     client-vscode/       # ReviewClient over postMessage (v0.3)
   apps/
-    cli/                 # Fastify server + npx launcher, and the page that starts the web app (v0.1)
-    mcp/                 # MCP server for the Claude Code plugin (v0.2)
+    cli/                 # Fastify server + npx launcher, and the page that starts the web app (v0.1);
+                         # `pairview mcp`, the MCP server for the Claude Code plugin (v0.2, ADR-003)
     vscode/              # extension host + webview (v0.3)
 ```
 
@@ -189,6 +189,17 @@ The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Ea
 | GET    | `/api/reviews/:id/export?roundId=`                    | exportForAgent                              |
 
 Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, so clients never choose a project by its path.
+
+## MCP server (`pairview mcp`)
+
+Claude Code starts `pairview mcp`, which speaks MCP over stdio and uses the same database as the web app. It lives in the CLI package, so both always run the same version (ADR-003). Its tools only read:
+
+| Tool           | Input                          | Use case                             | Answer                                                 |
+| -------------- | ------------------------------ | ------------------------------------ | ------------------------------------------------------ |
+| `list_reviews` | folder (absolute path)         | git `findRepoRoot`, then listReviews | the project's reviews as JSON, the one sent last first |
+| `read_round`   | reviewId, roundId? (last sent) | exportForAgent                       | the round's comments as Markdown, grouped by file      |
+
+Expected failures, such as a folder outside any project or a round not sent yet, come back as tool errors that tell the agent what to do next.
 
 ## Tech stack and requirements
 
