@@ -33,6 +33,16 @@ describe('setViewed', () => {
     expect(updated.viewedFiles).toEqual([]);
   });
 
+  it('rejects a review that has ended', async () => {
+    const app = new TestApp();
+    const { review } = expectSuccess(await app.openReview(TARGET));
+    await app.endReview({ reviewId: review.id, allowUnsentComments: true });
+
+    const result = await app.setViewed({ reviewId: review.id, path: PATH, viewed: false });
+
+    expect(result).toEqual({ ok: false, error: 'review-ended' });
+  });
+
   it('rejects an unknown review', async () => {
     expect(
       await new TestApp().setViewed({ reviewId: 'unknown', path: PATH, viewed: false }),

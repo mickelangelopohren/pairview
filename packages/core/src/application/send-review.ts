@@ -1,5 +1,5 @@
 import { fail, type Result } from '../domain/result.js';
-import { sendReview, type FindRoundError, type Review } from '../domain/review.js';
+import { sendReview, type Review, type SendRoundError } from '../domain/review.js';
 import type { Clock } from '../ports/clock.js';
 import type { IdGenerator } from '../ports/id-generator.js';
 import type { ReviewNotFound, ReviewRepository } from '../ports/review-repository.js';
@@ -18,7 +18,7 @@ export interface SendReviewRequest {
   readonly snapshotId: string;
 }
 
-export type SendReviewError = ReviewNotFound | FindRoundError | 'snapshot-not-found';
+export type SendReviewError = ReviewNotFound | SendRoundError | 'snapshot-not-found';
 
 export type SendReview = (request: SendReviewRequest) => Promise<Result<Review, SendReviewError>>;
 

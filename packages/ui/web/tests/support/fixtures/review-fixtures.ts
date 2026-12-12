@@ -11,6 +11,8 @@ export function createReview(changes: Partial<ReviewResponse> = {}): ReviewRespo
     baseRef: 'main',
     headRef: 'feature',
     createdAt: DATE,
+    status: 'active',
+    endedAt: null,
     openRound: {
       status: 'open',
       id: 'round-1',

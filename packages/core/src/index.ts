@@ -1,6 +1,7 @@
 export * from './application/add-comment.js';
 export * from './application/delete-comment.js';
 export * from './application/edit-comment.js';
+export * from './application/end-review.js';
 export type { ComparisonMode } from './application/compare-files.js';
 export type { FindLoadedReviewError, LoadedReviewIds } from './application/find-loaded-review.js';
 export * from './application/export-for-agent.js';
@@ -24,8 +25,25 @@ export type { FileVersion } from './domain/file-version.js';
 export type { Project, ProjectRefs } from './domain/project.js';
 export { fail, succeed } from './domain/result.js';
 export type { Result } from './domain/result.js';
-export type { CommentBodyError, FindCommentError } from './domain/review-comments.js';
-export type { FindRoundError, Review, ReviewTarget } from './domain/review.js';
+export type {
+  AddCommentError,
+  CommentBodyError,
+  DeleteCommentError,
+  EditCommentError,
+  FindCommentError,
+} from './domain/review-comments.js';
+export { REVIEW_STATUS } from './domain/review.js';
+export type {
+  EndReviewError,
+  FindRoundError,
+  ReadOnlyReview,
+  Review,
+  ReviewEnded,
+  ReviewStatus,
+  ReviewTarget,
+  SendRoundError,
+  UnsentComments,
+} from './domain/review.js';
 export type { OpenRound, Round, SentRound } from './domain/round.js';
 export type { ChangedFiles, Snapshot, SnapshotFile } from './domain/snapshot.js';
 

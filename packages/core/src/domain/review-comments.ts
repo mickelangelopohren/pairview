@@ -1,6 +1,12 @@
 import { isBlank, type Comment, type LineRange } from './comment.js';
 import { fail, succeed, type Result } from './result.js';
-import { findRoundError, type FindRoundError, type Review } from './review.js';
+import {
+  changeActiveReview,
+  findRoundError,
+  type FindRoundError,
+  type Review,
+  type ReadOnlyReview,
+} from './review.js';
 
 export interface AddCommentInput extends LineRange {
   readonly id: string;
@@ -17,8 +23,32 @@ export interface EditCommentInput {
 
 export type FindCommentError = 'round-already-sent' | 'comment-not-found';
 export type CommentBodyError = 'blank-comment';
+export type AddCommentError = ReadOnlyReview | FindRoundError | CommentBodyError;
+export type EditCommentError = ReadOnlyReview | FindCommentError | CommentBodyError;
+export type DeleteCommentError = ReadOnlyReview | FindCommentError;
 
 export function addComment(
+  review: Review,
+  input: AddCommentInput,
+): Result<Review, AddCommentError> {
+  return changeActiveReview(review, (activeReview) => addToOpenRound(activeReview, input));
+}
+
+export function editComment(
+  review: Review,
+  input: EditCommentInput,
+): Result<Review, EditCommentError> {
+  return changeActiveReview(review, (activeReview) => editInOpenRound(activeReview, input));
+}
+
+export function deleteComment(
+  review: Review,
+  commentId: string,
+): Result<Review, DeleteCommentError> {
+  return changeActiveReview(review, (activeReview) => deleteFromOpenRound(activeReview, commentId));
+}
+
+function addToOpenRound(
   review: Review,
   input: AddCommentInput,
 ): Result<Review, FindRoundError | CommentBodyError> {
@@ -42,7 +72,7 @@ export function addComment(
   return replaceOpenComments(review, comments);
 }
 
-export function editComment(
+function editInOpenRound(
   review: Review,
   input: EditCommentInput,
 ): Result<Review, FindCommentError | CommentBodyError> {
@@ -55,7 +85,7 @@ export function editComment(
   return replaceOpenComments(review, comments);
 }
 
-export function deleteComment(review: Review, commentId: string): Result<Review, FindCommentError> {
+function deleteFromOpenRound(review: Review, commentId: string): Result<Review, FindCommentError> {
   const commentError = findCommentError(review, commentId);
   if (commentError !== null) return fail(commentError);
 

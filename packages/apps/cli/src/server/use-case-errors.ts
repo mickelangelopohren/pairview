@@ -6,6 +6,7 @@ import type {
   FindRoundError,
   FindSentRoundError,
   Result,
+  ReadOnlyReview,
   RootNotFound,
 } from '@pairview/core';
 import { ApiError } from './api-error.js';
@@ -18,6 +19,7 @@ export type UseCaseError =
   | FindLoadedReviewError
   | FindRoundError
   | FindSentRoundError
+  | ReadOnlyReview
   | RootNotFound
   | 'file-not-found';
 
@@ -37,6 +39,10 @@ const DESCRIPTIONS: Readonly<Record<UseCaseError, ErrorDescription>> = Object.fr
   'no-common-ancestor': { status: BAD_REQUEST, message: 'The branches have no commit in common.' },
   'no-sent-round': { status: NOT_FOUND, message: 'No round was sent yet.' },
   'repo-not-found': { status: NOT_FOUND, message: 'The project is not a git repository.' },
+  'review-ended': {
+    status: CONFLICT,
+    message: 'The review has ended, so it can no longer change.',
+  },
   'review-not-found': { status: NOT_FOUND, message: 'The review does not exist.' },
   'root-not-found': { status: NOT_FOUND, message: 'The projects folder cannot be read.' },
   'round-already-sent': { status: CONFLICT, message: 'The round was already sent.' },
