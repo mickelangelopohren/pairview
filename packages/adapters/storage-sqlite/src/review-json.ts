@@ -1,6 +1,6 @@
 import type { Review } from '@pairview/core';
 
-const DATE_FIELDS = new Set(['createdAt', 'updatedAt', 'startedAt', 'sentAt']);
+const DATE_FIELDS = new Set(['createdAt', 'updatedAt', 'startedAt', 'sentAt', 'endedAt']);
 
 export function serializeReview(review: Review): string {
   return JSON.stringify(review);

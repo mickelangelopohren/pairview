@@ -1,5 +1,6 @@
 import {
   fail,
+  REVIEW_STATUS,
   type Result,
   type Review,
   type ReviewNotFound,
@@ -13,8 +14,8 @@ import { runInTransaction } from './transaction.js';
 
 const FIND_BY_ID = 'SELECT data FROM reviews WHERE id = ?';
 const FIND_BY_REPO = 'SELECT data FROM reviews WHERE repo_path = ?';
-const FIND_BY_TARGET =
-  'SELECT data FROM reviews WHERE repo_path = ? AND base_ref = ? AND head_ref = ?';
+const FIND_ACTIVE_BY_TARGET =
+  'SELECT data FROM reviews WHERE repo_path = ? AND base_ref = ? AND head_ref = ? AND status = ?';
 const INSERT =
   'INSERT INTO reviews (id, repo_path, base_ref, head_ref, data) VALUES (?, ?, ?, ?, ?)';
 const UPDATE = 'UPDATE reviews SET data = ? WHERE id = ?';
@@ -37,9 +38,16 @@ export class SqliteReviews implements ReviewRepository {
   findOrCreate(target: ReviewTarget, create: () => Review): Promise<Review> {
     return this.runAtomically(() => {
       const { repoPath, baseRef, headRef } = target;
-      const existingReview = this.findOne(FIND_BY_TARGET, repoPath, baseRef, headRef);
+      const activeStatus = REVIEW_STATUS.active;
+      const activeReview = this.findOne(
+        FIND_ACTIVE_BY_TARGET,
+        repoPath,
+        baseRef,
+        headRef,
+        activeStatus,
+      );
 
-      return existingReview ?? this.insert(create());
+      return activeReview ?? this.insert(create());
     });
   }
 

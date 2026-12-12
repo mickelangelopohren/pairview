@@ -2,6 +2,7 @@ import type { Comment, Review, ReviewTarget, Snapshot } from '@pairview/core';
 
 const STARTED_AT = new Date('2026-01-01T10:00:00.123Z');
 const SENT_AT = new Date('2026-01-01T10:15:00Z');
+const ENDED_AT = new Date('2026-01-01T10:20:00Z');
 
 export const TARGET: ReviewTarget = {
   repoPath: '/projects/shop',
@@ -62,6 +63,10 @@ export function aSentReview(): Review {
       { path: 'deleted.ts', viewedContentHash: null },
     ],
   });
+}
+
+export function anEndedReview(overrides: Partial<Review> = {}): Review {
+  return aReview({ status: 'ended', endedAt: ENDED_AT, ...overrides });
 }
 
 export function aSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {

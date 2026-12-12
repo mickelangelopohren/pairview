@@ -1,7 +1,13 @@
 import { fail, succeed, type Review } from '@pairview/core';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { aComment, aReview, aSentReview, TARGET } from '../support/fixtures/storage-fixtures.js';
+import {
+  aComment,
+  anEndedReview,
+  aReview,
+  aSentReview,
+  TARGET,
+} from '../support/fixtures/storage-fixtures.js';
 import { createDatabasePath, openStorage } from '../support/helpers/temp-database.js';
 
 function addComment(review: Review, id: string): Review {
@@ -100,6 +106,16 @@ describe('findOrCreate', () => {
     },
   );
 
+  it('creates a new review when the review of the same target has ended', async () => {
+    const { reviews } = openStorage();
+    await reviews.findOrCreate(TARGET, anEndedReview);
+
+    const review = await reviews.findOrCreate(TARGET, () => aReview({ id: 'review-2' }));
+
+    expect(review.id).toBe('review-2');
+    expect(await reviews.findByRepo(TARGET.repoPath)).toHaveLength(2);
+  });
+
   it('creates one review when two connections open the same target', async () => {
     const path = createDatabasePath();
     const first = openStorage(path);
@@ -150,6 +166,25 @@ describe('update', () => {
 
     const result = await reviews.update('review-1', (review) => succeed(review));
     expect(result.ok).toBe(true);
+  });
+
+  it('returns an ended review exactly as it was saved', async () => {
+    const { reviews } = openStorage();
+    await reviews.findOrCreate(TARGET, aReview);
+
+    await reviews.update('review-1', () => succeed(anEndedReview()));
+
+    expect(await reviews.findById('review-1')).toStrictEqual(anEndedReview());
+  });
+
+  it('refuses a second active review of the same target', async () => {
+    const { reviews } = openStorage();
+    await reviews.findOrCreate(TARGET, anEndedReview);
+    await reviews.findOrCreate(TARGET, () => aReview({ id: 'review-2' }));
+
+    const reactivate = reviews.update('review-1', () => succeed(aReview()));
+
+    await expect(reactivate).rejects.toThrow('UNIQUE');
   });
 
   it('rejects an unknown review', async () => {
