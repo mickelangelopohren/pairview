@@ -6,6 +6,7 @@ export * from './application/end-review.js';
 export type { ComparisonMode } from './application/compare-files.js';
 export type { FindLoadedReviewError, LoadedReviewIds } from './application/find-loaded-review.js';
 export * from './application/export-for-agent.js';
+export * from './application/find-review.js';
 export * from './application/get-changed-files.js';
 export * from './application/get-file-content.js';
 export * from './application/get-file-diff.js';

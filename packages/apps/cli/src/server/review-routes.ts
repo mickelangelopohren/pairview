@@ -7,6 +7,7 @@ import {
   sendReviewBody,
   type ExportResponse,
   type LoadedReviewSummary,
+  type ReviewTargetResponse,
 } from '@pairview/shared';
 import type { ProjectRegistry } from '../project-registry.js';
 import type { UseCases } from '../use-cases.js';
@@ -17,7 +18,7 @@ import { unwrap } from './use-case-errors.js';
 export function registerReviewRoutes(
   api: Api,
   projects: ProjectRegistry,
-  { openReview, refreshReview, sendReview, endReview, exportForAgent }: UseCases,
+  { openReview, refreshReview, sendReview, endReview, exportForAgent, findReview }: UseCases,
 ): void {
   api.post('/reviews', { schema: { body: openReviewBody } }, async (request) => {
     const { repoId, baseRef, headRef } = request.body;
@@ -27,6 +28,20 @@ export function registerReviewRoutes(
 
     return summarize(loadedReview);
   });
+
+  // A link to a review (from an agent's start_review) opens it by id, also outside the root.
+  api.get(
+    '/reviews/:reviewId/target',
+    { schema: { params: reviewParams } },
+    async (request): Promise<ReviewTargetResponse> => {
+      const { reviewId } = request.params;
+      const result = await findReview(reviewId);
+      const { repoPath, baseRef, headRef } = unwrap(result);
+      const { repoId, name } = projects.rememberReviewed(repoPath);
+
+      return { repoId, projectName: name, baseRef, headRef };
+    },
+  );
 
   api.post('/reviews/:reviewId/refresh', { schema: { params: reviewParams } }, async (request) => {
     const { reviewId } = request.params;

@@ -14,6 +14,7 @@ import type {
   ProjectsResponse,
   RefsResponse,
   ReviewResponse,
+  ReviewTargetResponse,
   SendReviewBody,
   SetViewedBody,
   SettingsResponse,
@@ -50,6 +51,10 @@ export class HttpReviewClient implements ReviewClient {
 
   listRefs(repoId: string): Promise<RefsResponse> {
     return this.read(`/projects/${encodeURIComponent(repoId)}/refs`);
+  }
+
+  findReviewTarget(reviewId: string): Promise<ReviewTargetResponse> {
+    return this.read(createAddress(reviewId, 'target'));
   }
 
   openReview(target: OpenReviewBody): Promise<LoadedReviewResponse> {

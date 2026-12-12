@@ -25,6 +25,7 @@ export function createFakeClient(changes: Partial<ReviewClient> = {}): ReviewCli
     changeSettings: (changes) => Promise.resolve({ ...ASKS_ALWAYS, ...changes }),
     listProjects: unused,
     listRefs: unused,
+    findReviewTarget: unused,
     openReview: () => Promise.resolve(loadReview(createReview())),
     refreshReview: () => Promise.resolve(loadReview(createReview())),
     getChangedFiles: () => Promise.resolve(files),

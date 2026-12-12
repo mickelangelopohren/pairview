@@ -35,6 +35,14 @@ export interface LoadedReviewSummary {
   readonly snapshot: Pick<Snapshot, 'id' | 'takenAt'>;
 }
 
+// What the web app needs to open a review it was linked to.
+export interface ReviewTargetResponse {
+  readonly repoId: string;
+  readonly projectName: string;
+  readonly baseRef: string;
+  readonly headRef: string;
+}
+
 export interface ExportResponse {
   readonly markdown: string;
 }

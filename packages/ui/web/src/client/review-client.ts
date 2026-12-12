@@ -11,6 +11,7 @@ import type {
   ProjectsFolderResponse,
   ProjectsResponse,
   RefsResponse,
+  ReviewTargetResponse,
   ReviewResponse,
   SendReviewBody,
   SetViewedBody,
@@ -25,6 +26,7 @@ export interface ReviewClient {
   changeSettings(changes: ChangeSettingsBody): Promise<SettingsResponse>;
   listProjects(): Promise<ProjectsResponse>;
   listRefs(repoId: string): Promise<RefsResponse>;
+  findReviewTarget(reviewId: string): Promise<ReviewTargetResponse>;
   openReview(target: OpenReviewBody): Promise<LoadedReviewResponse>;
   refreshReview(reviewId: string): Promise<LoadedReviewResponse>;
   getChangedFiles(reviewId: string, query: ChangedFilesQuery): Promise<ChangedFilesResponse>;

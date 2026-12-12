@@ -100,6 +100,7 @@ The core exposes use cases to the shells and depends only on driven ports; every
 | editComment / deleteComment | reviewId, commentId, body (edit only)     | updated Review                                                                                                                |
 | sendReview                  | reviewId, roundId, snapshotId             | Review with the sent Round + new open Round                                                                                   |
 | exportForAgent              | reviewId, roundId? (default: last sent)   | Markdown text of the round's comments                                                                                         |
+| findReview                  | reviewId                                  | the Review, or `review-not-found`                                                                                             |
 | listReviews                 | repoPath                                  | the project's reviews, active and ended, last sent first, with their sent rounds                                              |
 | endReview                   | reviewId, allowUnsentComments             | the ended Review, or `unsent-comments` when its open Round has comments and `allowUnsentComments` is false                    |
 | startListening              | reviewId, sessionId, agentPid?            | the Listening; the session takes over the Review and stops listening to any other                                             |
@@ -181,28 +182,29 @@ v0.1 builds only `core`, `shared`, the adapters, `web`, `client-http` and `apps/
 
 The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Each route maps to one use case; request and response types live in `packages/shared` and are validated at the boundary by Fastify, with TypeBox schemas.
 
-| Method | Route                                                 | Use case                                    |
-| ------ | ----------------------------------------------------- | ------------------------------------------- |
-| GET    | `/api/projects-folder`                                | none: the folder searched for projects      |
-| PUT    | `/api/projects-folder`                                | none: changes that folder (body: path)      |
-| GET    | `/api/settings`                                       | none: the user's settings                   |
-| PUT    | `/api/settings`                                       | none: changes them (body: the settings)     |
-| GET    | `/api/projects`                                       | listProjects                                |
-| GET    | `/api/projects/:repoId/refs`                          | listRefs                                    |
-| POST   | `/api/reviews`                                        | openReview (body: repoId, baseRef, headRef) |
-| POST   | `/api/reviews/:id/refresh`                            | refreshReview                               |
-| GET    | `/api/reviews/:id/files?snapshotId=&mode=round\|full` | getChangedFiles                             |
-| GET    | `/api/reviews/:id/files/diff?snapshotId=&path=&mode=` | getFileDiff                                 |
-| GET    | `/api/reviews/:id/files/content?snapshotId=&path=`    | getFileContent                              |
-| PUT    | `/api/reviews/:id/files/viewed`                       | setViewed (body: path, viewed, contentHash) |
-| POST   | `/api/reviews/:id/comments`                           | addComment                                  |
-| PATCH  | `/api/reviews/:id/comments/:commentId`                | editComment                                 |
-| DELETE | `/api/reviews/:id/comments/:commentId`                | deleteComment                               |
-| POST   | `/api/reviews/:id/send`                               | sendReview (body: roundId, snapshotId)      |
-| POST   | `/api/reviews/:id/end`                                | endReview (body: allowUnsentComments)       |
-| GET    | `/api/reviews/:id/export?roundId=`                    | exportForAgent                              |
+| Method | Route                                                 | Use case                                                                                     |
+| ------ | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| GET    | `/api/projects-folder`                                | none: the folder searched for projects                                                       |
+| PUT    | `/api/projects-folder`                                | none: changes that folder (body: path)                                                       |
+| GET    | `/api/settings`                                       | none: the user's settings                                                                    |
+| PUT    | `/api/settings`                                       | none: changes them (body: the settings)                                                      |
+| GET    | `/api/projects`                                       | listProjects                                                                                 |
+| GET    | `/api/projects/:repoId/refs`                          | listRefs                                                                                     |
+| POST   | `/api/reviews`                                        | openReview (body: repoId, baseRef, headRef)                                                  |
+| GET    | `/api/reviews/:id/target`                             | findReview; what a link needs to open the review, also for a project outside the root folder |
+| POST   | `/api/reviews/:id/refresh`                            | refreshReview                                                                                |
+| GET    | `/api/reviews/:id/files?snapshotId=&mode=round\|full` | getChangedFiles                                                                              |
+| GET    | `/api/reviews/:id/files/diff?snapshotId=&path=&mode=` | getFileDiff                                                                                  |
+| GET    | `/api/reviews/:id/files/content?snapshotId=&path=`    | getFileContent                                                                               |
+| PUT    | `/api/reviews/:id/files/viewed`                       | setViewed (body: path, viewed, contentHash)                                                  |
+| POST   | `/api/reviews/:id/comments`                           | addComment                                                                                   |
+| PATCH  | `/api/reviews/:id/comments/:commentId`                | editComment                                                                                  |
+| DELETE | `/api/reviews/:id/comments/:commentId`                | deleteComment                                                                                |
+| POST   | `/api/reviews/:id/send`                               | sendReview (body: roundId, snapshotId)                                                       |
+| POST   | `/api/reviews/:id/end`                                | endReview (body: allowUnsentComments)                                                        |
+| GET    | `/api/reviews/:id/export?roundId=`                    | exportForAgent                                                                               |
 
-Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round or an ended review, or for ending a review with unsent comments before the user confirmed, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, so clients never choose a project by its path.
+Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round or an ended review, or for ending a review with unsent comments before the user confirmed, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, or for the project of a linked review, so clients never choose a project by its path.
 
 ## MCP server (`pairview mcp`)
 

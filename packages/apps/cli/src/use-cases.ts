@@ -4,6 +4,7 @@ import {
   createEditComment,
   createEndReview,
   createExportForAgent,
+  createFindReview,
   createGetChangedFiles,
   createGetFileContent,
   createGetFileDiff,
@@ -18,6 +19,7 @@ import {
   type EditComment,
   type EndReview,
   type ExportForAgent,
+  type FindReview,
   type GetChangedFiles,
   type GetFileContent,
   type GetFileDiff,
@@ -52,6 +54,7 @@ export interface UseCases {
   readonly sendReview: SendReview;
   readonly endReview: EndReview;
   readonly exportForAgent: ExportForAgent;
+  readonly findReview: FindReview;
 }
 
 export function createUseCases(dependencies: UseCaseDependencies): UseCases {
@@ -70,5 +73,6 @@ export function createUseCases(dependencies: UseCaseDependencies): UseCases {
     sendReview: createSendReview(dependencies),
     endReview: createEndReview(dependencies),
     exportForAgent: createExportForAgent(dependencies),
+    findReview: createFindReview(dependencies),
   };
 }
