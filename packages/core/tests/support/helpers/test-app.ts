@@ -2,6 +2,7 @@ import {
   createAddComment,
   createDeleteComment,
   createEditComment,
+  createEndListenedReview,
   createEndReview,
   createExportForAgent,
   createGetChangedFiles,
@@ -16,11 +17,13 @@ import {
   createSendReview,
   createSetViewed,
   createStartListening,
+  createStartReviewSession,
   createStopListening,
   createTakeUndeliveredRound,
   type AddComment,
   type DeleteComment,
   type EditComment,
+  type EndListenedReview,
   type EndReview,
   type ExportForAgent,
   type GetChangedFiles,
@@ -35,6 +38,7 @@ import {
   type SendReview,
   type SetViewed,
   type StartListening,
+  type StartReviewSession,
   type StopListening,
   type TakeUndeliveredRound,
 } from '../../../src/index.js';
@@ -75,4 +79,6 @@ export class TestApp {
   readonly stopListening: StopListening = createStopListening(this);
   readonly recordAgentPid: RecordAgentPid = createRecordAgentPid(this);
   readonly takeUndeliveredRound: TakeUndeliveredRound = createTakeUndeliveredRound(this);
+  readonly startReviewSession: StartReviewSession = createStartReviewSession(this);
+  readonly endListenedReview: EndListenedReview = createEndListenedReview(this);
 }

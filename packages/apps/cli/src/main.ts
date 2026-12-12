@@ -33,7 +33,7 @@ async function run(): Promise<void> {
   const databasePath = join(configFolder, 'pairview.db');
 
   if (args.command === 'mcp') {
-    await runMcpServer(databasePath);
+    await runMcpServer(configFolder, databasePath);
 
     return;
   }
@@ -48,11 +48,19 @@ async function run(): Promise<void> {
 }
 
 // stdout carries the MCP messages, so nothing else may be printed to it.
-async function runMcpServer(databasePath: string): Promise<void> {
+async function runMcpServer(configFolder: string, databasePath: string): Promise<void> {
   const version = readVersion();
   const transport = new StdioServerTransport();
+  const settingsFile = new SettingsFile(join(configFolder, 'settings.json'));
+  const userSettings = new UserSettings(settingsFile);
+  const sessionId = readSessionId(process.env.CLAUDE_CODE_SESSION_ID);
 
-  await startMcpServer({ databasePath, version, transport });
+  await startMcpServer({ databasePath, version, transport, sessionId, userSettings });
+}
+
+// Claude Code gives the servers it starts the id of their session.
+function readSessionId(value: string | undefined): string | null {
+  return value === undefined || value === '' ? null : value;
 }
 
 async function runWebApp(

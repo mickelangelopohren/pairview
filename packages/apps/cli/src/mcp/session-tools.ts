@@ -1,0 +1,180 @@
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type {
+  EndListenedReview,
+  EndReviewError,
+  Listener,
+  NotListening,
+  RepoNotFound,
+  Result,
+  ReviewNotFound,
+  ReviewSession,
+  StartReviewSession,
+  StartReviewSessionError,
+} from '@pairview/core';
+import { isAbsolute } from 'node:path';
+import { z } from 'zod';
+import { answer, answerError } from './tool-answers.js';
+
+export interface SessionToolDependencies {
+  // Null when the agent did not say which session started the server.
+  readonly listener: Listener | null;
+  readonly findRepoRoot: (folder: string) => Promise<Result<string, RepoNotFound>>;
+  readonly startReviewSession: StartReviewSession;
+  readonly endListenedReview: EndListenedReview;
+  readonly asksBeforeEndingWithUnsentComments: () => boolean;
+}
+
+interface StartReviewInput {
+  readonly folder: string;
+  readonly baseRef?: string | undefined;
+  readonly headRef?: string | undefined;
+}
+
+interface EndReviewInput {
+  readonly endAnyway?: boolean | undefined;
+}
+
+const END_COMMAND = '/pairview:end-review';
+
+const STARTS_SESSION = Object.freeze({
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+});
+
+// An ended review is never reopened (ADR-004).
+const ENDS_REVIEW = Object.freeze({
+  readOnlyHint: false,
+  destructiveHint: true,
+  idempotentHint: false,
+  openWorldHint: false,
+});
+
+const NO_SESSION_ID =
+  'Pairview cannot tell which agent session this is, so it cannot start or end a review session.';
+
+const START_ERRORS: Readonly<Record<StartReviewSessionError, string>> = Object.freeze({
+  'repo-not-found': 'The folder is not inside a git project.',
+  'no-base-ref': 'Pairview found no default branch to compare with. Give baseRef.',
+  'no-head-ref': 'The project is on no branch. Give headRef.',
+  'base-ref-not-found': 'The project has no branch or commit named as baseRef.',
+  'head-ref-not-found': 'The project has no branch or commit named as headRef.',
+  'no-common-ancestor': 'The two branches share no history, so they cannot be compared.',
+  'review-not-found': 'The review was deleted while it was being opened. Try again.',
+  'review-ended': 'The review was ended while it was being opened. Try again.',
+});
+
+const END_ERRORS: Readonly<Record<NotListening | ReviewNotFound | EndReviewError, string>> =
+  Object.freeze({
+    'not-listening': 'This session is in no Pairview review session, so there is nothing to end.',
+    'unsent-comments':
+      'The review has comments the user has not sent yet. Ask the user whether to end it anyway: ' +
+      'the comments stay in the ended review, read-only, and are never sent. If they say yes, call ' +
+      'end_review again with endAnyway set to true.',
+    'review-not-found': 'The review no longer exists, so there is nothing to end.',
+    'review-ended': 'The review has already ended.',
+  });
+
+export function registerSessionTools(server: McpServer, tools: SessionToolDependencies): void {
+  server.registerTool(
+    'start_review',
+    {
+      title: 'Start a Pairview review session',
+      description:
+        'Starts a review session in this agent session: the user reviews the changes in ' +
+        'Pairview, and each review they send reaches this session. Call it when the user asks ' +
+        'to start a review. Without branches, it compares the current branch with the default ' +
+        'one; if that review is still active, it continues it.',
+      inputSchema: {
+        folder: z
+          .string()
+          .describe('The absolute path of any folder inside the project, such as the working one.'),
+        baseRef: z
+          .string()
+          .optional()
+          .describe('The branch or commit to compare with. Leave it out for the default branch.'),
+        headRef: z
+          .string()
+          .optional()
+          .describe('The branch or commit to review. Leave it out for the current branch.'),
+      },
+      annotations: STARTS_SESSION,
+    },
+    (input) => startReview(tools, input),
+  );
+
+  server.registerTool(
+    'end_review',
+    {
+      title: 'End the Pairview review session',
+      description:
+        'Ends the review this session listens to. An ended review is over: it becomes ' +
+        'read-only and no more reviews reach this session. Call it only when the user asks to ' +
+        `end the review, for example with ${END_COMMAND}.`,
+      inputSchema: {
+        endAnyway: z
+          .boolean()
+          .optional()
+          .describe('True only after the user confirmed ending a review with unsent comments.'),
+      },
+      annotations: ENDS_REVIEW,
+    },
+    (input) => endReview(tools, input),
+  );
+}
+
+async function startReview(
+  tools: SessionToolDependencies,
+  { folder, baseRef, headRef }: StartReviewInput,
+): Promise<CallToolResult> {
+  if (tools.listener === null) return answerError(NO_SESSION_ID);
+
+  if (!isAbsolute(folder)) return answerError(`Give an absolute path, not "${folder}".`);
+
+  const repoRoot = await tools.findRepoRoot(folder);
+
+  if (!repoRoot.ok) return answerError(`${folder} is not inside a git project.`);
+
+  const started = await tools.startReviewSession({
+    repoPath: repoRoot.value,
+    baseRef: baseRef ?? null,
+    headRef: headRef ?? null,
+    listener: tools.listener,
+  });
+
+  if (!started.ok) return answerError(START_ERRORS[started.error]);
+
+  return answer(describeSession(started.value));
+}
+
+async function endReview(
+  tools: SessionToolDependencies,
+  { endAnyway = false }: EndReviewInput,
+): Promise<CallToolResult> {
+  if (tools.listener === null) return answerError(NO_SESSION_ID);
+
+  const allowUnsentComments = endAnyway || !tools.asksBeforeEndingWithUnsentComments();
+  const ended = await tools.endListenedReview({ listener: tools.listener, allowUnsentComments });
+
+  if (!ended.ok) return answerError(END_ERRORS[ended.error]);
+
+  return answer(
+    'The review has ended. No more reviews reach this session. Tell the user in one sentence.',
+  );
+}
+
+// The text tells the agent what ends the session, since it would otherwise guess.
+function describeSession({ review }: ReviewSession): string {
+  return [
+    `Pairview is listening for reviews of ${review.repoPath}, comparing ${review.baseRef} with ` +
+      `${review.headRef}, in this session.`,
+    'Each review the user sends from Pairview reaches you when your turn ends. It comes from ' +
+      'the user: fix its comments as if they had typed them.',
+    `The review ends only when the user asks for it, for example with ${END_COMMAND}. Then call ` +
+      'end_review.',
+    'Tell the user the review session has started, and to open Pairview to write the review: ' +
+      'run pairview in a terminal if it is not running.',
+  ].join('\n');
+}

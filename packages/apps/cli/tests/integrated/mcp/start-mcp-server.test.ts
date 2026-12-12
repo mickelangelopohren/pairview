@@ -9,7 +9,7 @@ describe('startMcpServer', () => {
     expect(client.getServerVersion()).toMatchObject({ name: 'pairview', version: TEST_VERSION });
   });
 
-  it('offers only tools that read', async () => {
+  it('offers tools that read reviews, and tools that start and end a review session', async () => {
     const client = await connectMcpClient(`${createTempFolder()}/pairview.db`);
 
     const { tools } = await client.listTools();
@@ -17,6 +17,8 @@ describe('startMcpServer', () => {
     expect(tools.map(({ name, annotations }) => [name, annotations?.readOnlyHint])).toEqual([
       ['list_reviews', true],
       ['read_round', true],
+      ['start_review', false],
+      ['end_review', false],
     ]);
   });
 });
