@@ -78,6 +78,13 @@ describe('CodeView', () => {
     await expect.element(screen.getByText('old two')).not.toBeInTheDocument();
   });
 
+  it('cannot comment on an ended review', async () => {
+    const { screen } = await renderCodeView({ ended: true });
+    await expect.element(screen.getByText('three')).toBeVisible();
+
+    expect(document.querySelector('.diff-add-widget')).toBeNull();
+  });
+
   it('opens a comment on the line whose + was clicked', async () => {
     const { screen } = await renderCodeView();
 

@@ -1,10 +1,12 @@
 import type {
   AddCommentBody,
   ChangedFilesQuery,
+  ChangeSettingsBody,
   ChangedFilesResponse,
   LoadedReviewResponse,
   OpenReviewBody,
   ReviewResponse,
+  SettingsResponse,
 } from '@pairview/shared';
 import type { ReviewClient } from '../client/review-client.js';
 import { describeError } from '../common/describe-error.js';
@@ -13,6 +15,7 @@ import { sortLikeTree } from '../tree/build-tree.js';
 export type Comparison = ChangedFilesQuery['mode'];
 export type ChangedFile = ChangedFilesResponse[number];
 export type NewComment = Omit<AddCommentBody, 'roundId'>;
+export type EndingSettings = SettingsResponse;
 
 export interface LoadedReview {
   readonly review: ReviewResponse;
@@ -25,6 +28,7 @@ export interface SessionState {
   readonly loaded: LoadedReview | null;
   readonly error: string | null;
   readonly busy: boolean;
+  readonly endingSettings: EndingSettings;
 }
 
 type SavedComparisons = Pick<Storage, 'getItem' | 'setItem'>;
@@ -33,7 +37,12 @@ const COMPARISON_KEY = 'pairview-comparison';
 
 // Holds the open review. Methods never reject: failures go to `state.error`.
 export class ReviewSession {
-  private currentState: SessionState = { loaded: null, error: null, busy: false };
+  private currentState: SessionState = {
+    loaded: null,
+    error: null,
+    busy: false,
+    endingSettings: { askBeforeEnding: true, askBeforeEndingWithUnsentComments: true },
+  };
   private readonly listeners = new Set<() => void>();
 
   constructor(
@@ -57,7 +66,10 @@ export class ReviewSession {
 
   open({ repoId, baseRef, headRef }: OpenReviewBody): Promise<boolean> {
     return this.runBusy(async () => {
-      const response = await this.client.openReview({ repoId, baseRef, headRef });
+      const opening = this.client.openReview({ repoId, baseRef, headRef });
+      const reading = this.client.getSettings();
+      const [response, endingSettings] = await Promise.all([opening, reading]);
+      this.update({ endingSettings });
       await this.load(response);
     });
   }
@@ -87,6 +99,21 @@ export class ReviewSession {
       await this.client.sendReview(review.id, sent);
       const response = await this.client.refreshReview(review.id);
       await this.load(response);
+    });
+  }
+
+  end(allowUnsentComments: boolean): Promise<boolean> {
+    return this.runBusy(async () => {
+      const { review } = this.getLoaded();
+      const ended = await this.client.endReview(review.id, { allowUnsentComments });
+      this.update({ loaded: { ...this.getLoaded(), review: ended } });
+    });
+  }
+
+  changeEndingSettings(changes: ChangeSettingsBody): Promise<boolean> {
+    return this.run(async () => {
+      const endingSettings = await this.client.changeSettings(changes);
+      this.update({ endingSettings });
     });
   }
 
@@ -202,6 +229,10 @@ export class ReviewSession {
 
     for (const notify of this.listeners) notify();
   }
+}
+
+export function isEnded(review: ReviewResponse): boolean {
+  return review.status === 'ended';
 }
 
 function getComparisonKey(review: ReviewResponse): string {

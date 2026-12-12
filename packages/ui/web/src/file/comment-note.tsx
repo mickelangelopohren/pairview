@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from 'react';
 import { formatLines } from '../common/format.js';
 import { Icon } from '../common/icon.js';
+import { useReviewEnded } from '../review/review-ended-context.js';
 import { useSession } from '../review/session-context.js';
 import { CommentForm } from './comment-form.js';
 import type { FileComment } from './file-source.js';
@@ -14,6 +15,8 @@ interface CommentNoteProps {
 export function CommentNote({ comment, showsCode = false }: CommentNoteProps): ReactElement {
   const { id, body, line, side, codeLines, roundNumber, roundStatus, outdated } = comment;
   const session = useSession();
+  const ended = useReviewEnded();
+  const canChange = roundStatus === 'open' && !ended;
   const [isEditing, setIsEditing] = useState(false);
   const lastLine = getLastLine(comment);
 
@@ -50,7 +53,7 @@ export function CommentNote({ comment, showsCode = false }: CommentNoteProps): R
       {outdated && <span className="pill">Outdated</span>}
       {showsCode && <pre>{codeLines.join('\n')}</pre>}
       <p>{body}</p>
-      {roundStatus === 'open' && (
+      {canChange && (
         <div className="note-actions">
           <button
             type="button"

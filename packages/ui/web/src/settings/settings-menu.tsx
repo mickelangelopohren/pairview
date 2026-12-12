@@ -1,5 +1,6 @@
 import { useRef, type ReactElement, type ToggleEvent } from 'react';
 import { Icon } from '../common/icon.js';
+import type { EndingSettings } from '../review/review-session.js';
 import type { ChangeSettings, Settings, Theme } from './settings.js';
 
 const MENU_ID = 'settings-menu';
@@ -7,10 +8,13 @@ const MENU_GAP = 6;
 
 interface SettingsMenuProps {
   readonly settings: Settings;
+  readonly endingSettings: EndingSettings;
   readonly onChange: ChangeSettings;
+  readonly onChangeEndingSettings: (changes: Partial<EndingSettings>) => void;
 }
 
-export function SettingsMenu({ settings, onChange }: SettingsMenuProps): ReactElement {
+export function SettingsMenu(props: SettingsMenuProps): ReactElement {
+  const { settings, endingSettings, onChange, onChangeEndingSettings } = props;
   const button = useRef<HTMLButtonElement>(null);
 
   function placeUnderButton(event: ToggleEvent<HTMLDivElement>): void {
@@ -75,6 +79,26 @@ export function SettingsMenu({ settings, onChange }: SettingsMenuProps): ReactEl
             checked={settings.compactFile}
             onChange={(event) => {
               onChange({ compactFile: event.target.checked });
+            }}
+          />
+        </label>
+        <label>
+          Ask before ending a review
+          <input
+            type="checkbox"
+            checked={endingSettings.askBeforeEnding}
+            onChange={(event) => {
+              onChangeEndingSettings({ askBeforeEnding: event.target.checked });
+            }}
+          />
+        </label>
+        <label>
+          Ask before ending a review with unsent comments
+          <input
+            type="checkbox"
+            checked={endingSettings.askBeforeEndingWithUnsentComments}
+            onChange={(event) => {
+              onChangeEndingSettings({ askBeforeEndingWithUnsentComments: event.target.checked });
             }}
           />
         </label>

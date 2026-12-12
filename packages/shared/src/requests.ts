@@ -16,8 +16,11 @@ export const commentParams = Type.Object({ reviewId: id, commentId: id });
 
 export const changeFolderBody = Type.Object({ path: Type.String({ minLength: 1 }) }, strict);
 export const changeSettingsBody = Type.Object(
-  { askBeforeEndingWithUnsentComments: Type.Boolean() },
-  strict,
+  {
+    askBeforeEnding: Type.Optional(Type.Boolean()),
+    askBeforeEndingWithUnsentComments: Type.Optional(Type.Boolean()),
+  },
+  { ...strict, minProperties: 1 },
 );
 export const openReviewBody = Type.Object({ repoId: id, baseRef: gitRef, headRef: gitRef }, strict);
 export const sendReviewBody = Type.Object({ roundId: id, snapshotId: id }, strict);

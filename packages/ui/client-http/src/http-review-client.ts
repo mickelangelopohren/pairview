@@ -1,7 +1,9 @@
 import type {
   AddCommentBody,
   ChangedFilesQuery,
+  ChangeSettingsBody,
   ChangedFilesResponse,
+  EndReviewBody,
   ErrorResponse,
   ExportResponse,
   FileDiffQuery,
@@ -14,6 +16,7 @@ import type {
   ReviewResponse,
   SendReviewBody,
   SetViewedBody,
+  SettingsResponse,
 } from '@pairview/shared';
 import { ClientError, type ReviewClient } from '@pairview/web/client';
 
@@ -31,6 +34,14 @@ export class HttpReviewClient implements ReviewClient {
 
   changeProjectsFolder(path: string): Promise<ProjectsFolderResponse> {
     return this.write('PUT', '/projects-folder', { path });
+  }
+
+  getSettings(): Promise<SettingsResponse> {
+    return this.read('/settings');
+  }
+
+  changeSettings(changes: ChangeSettingsBody): Promise<SettingsResponse> {
+    return this.write('PUT', '/settings', changes);
   }
 
   listProjects(): Promise<ProjectsResponse> {
@@ -75,6 +86,10 @@ export class HttpReviewClient implements ReviewClient {
 
   sendReview(reviewId: string, round: SendReviewBody): Promise<ReviewResponse> {
     return this.write('POST', createAddress(reviewId, 'send'), round);
+  }
+
+  endReview(reviewId: string, ending: EndReviewBody): Promise<ReviewResponse> {
+    return this.write('POST', createAddress(reviewId, 'end'), ending);
   }
 
   async exportForAgent(reviewId: string): Promise<string> {

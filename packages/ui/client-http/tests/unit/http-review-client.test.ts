@@ -55,6 +55,41 @@ describe('HttpReviewClient', () => {
     });
   });
 
+  it('ends a review', async () => {
+    answer({});
+
+    await client.endReview('review', { allowUnsentComments: true });
+
+    expect(fetchFromServer).toHaveBeenCalledWith('/api/reviews/review/end', {
+      method: 'POST',
+      headers: { authorization: 'Bearer secret', 'content-type': 'application/json' },
+      body: '{"allowUnsentComments":true}',
+    });
+  });
+
+  it('reads the settings', async () => {
+    const settings = { askBeforeEnding: false };
+    answer(settings);
+
+    await expect(client.getSettings()).resolves.toEqual(settings);
+
+    const headers = { authorization: 'Bearer secret' };
+    expect(fetchFromServer).toHaveBeenCalledWith('/api/settings', { headers });
+  });
+
+  it('changes the settings', async () => {
+    const settings = { askBeforeEnding: false };
+    answer(settings);
+
+    await client.changeSettings(settings);
+
+    expect(fetchFromServer).toHaveBeenCalledWith('/api/settings', {
+      method: 'PUT',
+      headers: { authorization: 'Bearer secret', 'content-type': 'application/json' },
+      body: '{"askBeforeEnding":false}',
+    });
+  });
+
   it("fails with the server's message", async () => {
     answer({ code: 'review-not-found', message: 'This review does not exist.' }, 404);
 

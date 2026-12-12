@@ -76,7 +76,7 @@ Value objects (no identity): `ReviewTarget` (repoPath, baseRef, headRef), `FileV
 6. A file shows as viewed only while its current content hash equals `viewedContentHash`.
 7. Pairview never changes git: no commits, branches, staging, stashes or fetches, and nothing written inside `.git`.
 8. Reviews, comments and snapshots are stored in the user config folder, never inside the reviewed project, so they cannot be committed.
-9. Ending a Review whose open Round has comments asks the user first, unless the setting "Ask before ending a review with unsent comments" is off (ADR-004).
+9. Ending a Review whose open Round has comments needs the user's confirmation. The web app asks before ending, unless the setting for the case is off: "Ask before ending a review", or "Ask before ending a review with unsent comments" (ADR-004).
 
 ## Use cases and ports
 

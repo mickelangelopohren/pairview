@@ -1,9 +1,11 @@
+import type { ChangeSettingsBody } from '@pairview/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { ClientError } from '../../../src/client/client-error.js';
 import type { ReviewClient } from '../../../src/client/review-client.js';
 import { ReviewSession, type LoadedReview } from '../../../src/review/review-session.js';
 import { createFakeClient, loadReview } from '../../support/fakes/fake-review-client.js';
 import {
+  createEndedReview,
   createFile,
   createReview,
   createSentReview,
@@ -93,7 +95,7 @@ describe('ReviewSession', () => {
   it('reports why the review could not open', async () => {
     const session = await openSession(createFakeClient({ openReview: refuse }));
 
-    expect(session.getState()).toEqual({ loaded: null, error: 'Refused.', busy: false });
+    expect(session.getState()).toMatchObject({ loaded: null, error: 'Refused.', busy: false });
   });
 
   it('marks a file as viewed with the content that was seen', async () => {
@@ -176,5 +178,45 @@ describe('ReviewSession', () => {
     await session.refresh();
 
     expect(getLoaded(session).review).toEqual(createReview());
+  });
+
+  it('reads when to ask before ending a review', async () => {
+    const endingSettings = { askBeforeEnding: false, askBeforeEndingWithUnsentComments: true };
+    const getSettings = () => Promise.resolve(endingSettings);
+    const session = await openSession(createFakeClient({ getSettings }));
+
+    expect(session.getState().endingSettings).toEqual(endingSettings);
+  });
+
+  it('ends the review and keeps it on screen', async () => {
+    const endReview = vi.fn(() => Promise.resolve(createEndedReview()));
+    const session = await openSession(createFakeClient({ endReview }));
+
+    await expect(session.end(false)).resolves.toBe(true);
+
+    expect(getLoaded(session).review.status).toBe('ended');
+    expect(endReview).toHaveBeenCalledExactlyOnceWith('review-1', { allowUnsentComments: false });
+  });
+
+  it('keeps the review open when ending it fails', async () => {
+    const session = await openSession(createFakeClient({ endReview: refuse }));
+
+    await expect(session.end(true)).resolves.toBe(false);
+
+    expect(getLoaded(session).review.status).toBe('active');
+    expect(session.getState().error).toBe('Refused.');
+  });
+
+  it('changes when to ask before ending a review', async () => {
+    const answer = { askBeforeEnding: false, askBeforeEndingWithUnsentComments: true };
+    const changeSettings = vi.fn((changes: ChangeSettingsBody) =>
+      Promise.resolve({ ...answer, ...changes }),
+    );
+    const session = await openSession(createFakeClient({ changeSettings }));
+
+    await session.changeEndingSettings({ askBeforeEnding: false });
+
+    expect(session.getState().endingSettings).toEqual(answer);
+    expect(changeSettings).toHaveBeenCalledExactlyOnceWith({ askBeforeEnding: false });
   });
 });

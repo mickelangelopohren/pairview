@@ -7,9 +7,15 @@ import type { ChangeSettings, Settings } from '../settings/settings.js';
 import type { Target } from '../start/target.js';
 import { confirmLosingDraft } from './confirm-losing-draft.js';
 import { CopyForAgent } from './copy-for-agent.js';
+import { EndReview } from './end-review.js';
 import { findCurrentPath, jumpToFile } from './files-pane.js';
 import { findNextUnviewed } from './find-next-unviewed.js';
-import type { Comparison, LoadedReview } from './review-session.js';
+import {
+  isEnded,
+  type Comparison,
+  type EndingSettings,
+  type LoadedReview,
+} from './review-session.js';
 import { SendReview } from './send-review.js';
 import { useSession } from './session-context.js';
 
@@ -17,6 +23,7 @@ interface TopBarProps {
   readonly target: Target;
   readonly loaded: LoadedReview;
   readonly busy: boolean;
+  readonly endingSettings: EndingSettings;
   readonly allMode: FileMode;
   readonly settings: Settings;
   readonly onChangeSettings: ChangeSettings;
@@ -37,11 +44,12 @@ const COMPARISON_OPTIONS = Object.freeze([
 ] as const);
 
 export function TopBar(props: TopBarProps): ReactElement {
-  const { target, loaded, busy, allMode, settings } = props;
+  const { target, loaded, busy, endingSettings, allMode, settings } = props;
   const { review, comparison, files } = loaded;
   const session = useSession();
   const viewedFiles = files.filter((file) => file.viewed);
   const wasSent = review.sentRounds.length > 0;
+  const ended = isEnded(review);
 
   function openNextUnviewed(): void {
     const next = findNextUnviewed(files, findCurrentPath());
@@ -65,6 +73,10 @@ export function TopBar(props: TopBarProps): ReactElement {
     if (confirmLosingDraft(document)) props.onLeave();
   }
 
+  function changeEndingSettings(changes: Partial<EndingSettings>): void {
+    void session.changeEndingSettings(changes);
+  }
+
   return (
     <header className="top-bar">
       <div className="top-target">
@@ -79,7 +91,13 @@ export function TopBar(props: TopBarProps): ReactElement {
         <code title={`Compare to: ${target.baseRef}`}>{target.baseRef}</code>
         <span className="arrow">←</span>
         <code title={`Compare with: ${target.headRef}`}>{target.headRef}</code>
-        <span className="pill">Round {review.openRound.number}</span>
+        {ended ? (
+          <span className="pill ended" title={`Ended ${formatDate(review.endedAt)}`}>
+            Ended · read-only
+          </span>
+        ) : (
+          <span className="pill">Round {review.openRound.number}</span>
+        )}
       </div>
       <div className="top-tools">
         {wasSent && (
@@ -103,9 +121,11 @@ export function TopBar(props: TopBarProps): ReactElement {
         >
           Next unviewed ↓
         </button>
-        <button type="button" disabled={busy} onClick={refresh}>
-          <SteadyLabel labels={REFRESH_LABELS} shown={busy ? 'Refreshing…' : 'Refresh diff'} />
-        </button>
+        {!ended && (
+          <button type="button" disabled={busy} onClick={refresh}>
+            <SteadyLabel labels={REFRESH_LABELS} shown={busy ? 'Refreshing…' : 'Refresh diff'} />
+          </button>
+        )}
         {wasSent && <CopyForAgent />}
       </div>
       <div className="top-status">
@@ -123,11 +143,25 @@ export function TopBar(props: TopBarProps): ReactElement {
             max={Math.max(files.length, 1)}
           />
         </div>
-        <SettingsMenu settings={settings} onChange={props.onChangeSettings} />
-        <SendReview review={review} busy={busy} />
+        <SettingsMenu
+          settings={settings}
+          endingSettings={endingSettings}
+          onChange={props.onChangeSettings}
+          onChangeEndingSettings={changeEndingSettings}
+        />
+        {!ended && (
+          <>
+            <EndReview review={review} busy={busy} endingSettings={endingSettings} />
+            <SendReview review={review} busy={busy} />
+          </>
+        )}
       </div>
     </header>
   );
+}
+
+function formatDate(date: string | null): string {
+  return date === null ? '' : new Date(date).toLocaleString();
 }
 
 function sum(counts: readonly number[]): number {

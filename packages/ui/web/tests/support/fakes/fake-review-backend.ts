@@ -4,10 +4,11 @@ import type {
   FileDiffResponse,
   LoadedReviewResponse,
   ReviewResponse,
+  SettingsResponse,
 } from '@pairview/shared';
 import type { ReviewClient } from '../../../src/client/review-client.js';
 import { createDiff, createReview } from '../fixtures/review-fixtures.js';
-import { createFakeClient } from './fake-review-client.js';
+import { ASKS_ALWAYS, createFakeClient } from './fake-review-client.js';
 
 type RoundComment = ReviewResponse['openRound']['comments'][number];
 type SentRound = ReviewResponse['sentRounds'][number];
@@ -22,6 +23,7 @@ export interface FakeFile {
 export interface FakeBackend {
   readonly client: ReviewClient;
   readonly getReview: () => ReviewResponse;
+  readonly getSettings: () => SettingsResponse;
 }
 
 const DATE = '2026-01-01T00:00:00.000Z';
@@ -29,6 +31,7 @@ const DATE = '2026-01-01T00:00:00.000Z';
 // Holds one review in memory, as the server would, so that whole reviews can be tested.
 export function createFakeBackend(files: readonly FakeFile[]): FakeBackend {
   let review = createReview();
+  let settings: SettingsResponse = ASKS_ALWAYS;
   let snapshotCount = 1;
   let commentCount = 0;
 
@@ -164,6 +167,17 @@ export function createFakeBackend(files: readonly FakeFile[]): FakeBackend {
 
       return answer();
     },
+    endReview: () => {
+      review = { ...review, status: 'ended', endedAt: DATE };
+
+      return answer();
+    },
+    getSettings: () => Promise.resolve(settings),
+    changeSettings: (changes) => {
+      settings = { ...settings, ...changes };
+
+      return Promise.resolve(settings);
+    },
     exportForAgent: () => {
       const lastRound = review.sentRounds.at(-1);
       const bodies = lastRound?.comments.map((comment) => `- ${comment.path}: ${comment.body}`);
@@ -174,5 +188,5 @@ export function createFakeBackend(files: readonly FakeFile[]): FakeBackend {
     },
   });
 
-  return { client, getReview: () => review };
+  return { client, getReview: () => review, getSettings: () => settings };
 }
