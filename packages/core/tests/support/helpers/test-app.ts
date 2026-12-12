@@ -11,9 +11,13 @@ import {
   createListRefs,
   createListReviews,
   createOpenReview,
+  createRecordClaudePid,
   createRefreshReview,
   createSendReview,
   createSetViewed,
+  createStartListening,
+  createStopListening,
+  createTakeUndeliveredRound,
   type AddComment,
   type DeleteComment,
   type EditComment,
@@ -26,13 +30,18 @@ import {
   type ListRefs,
   type ListReviews,
   type OpenReview,
+  type RecordClaudePid,
   type RefreshReview,
   type SendReview,
   type SetViewed,
+  type StartListening,
+  type StopListening,
+  type TakeUndeliveredRound,
 } from '../../../src/index.js';
 import { FakeClock } from '../fakes/fake-clock.js';
 import { FakeLineDiff } from '../fakes/fake-line-diff.js';
 import { FakeGit } from '../fakes/fake-git.js';
+import { InMemoryListenings } from '../fakes/in-memory-listenings.js';
 import { InMemoryReviews } from '../fakes/in-memory-reviews.js';
 import { InMemorySnapshots } from '../fakes/in-memory-snapshots.js';
 import { SequentialIds } from '../fakes/sequential-ids.js';
@@ -45,6 +54,7 @@ export class TestApp {
   readonly lineDiff = new FakeLineDiff();
   readonly reviews = new InMemoryReviews();
   readonly snapshots = new InMemorySnapshots();
+  readonly listenings = new InMemoryListenings();
 
   readonly openReview: OpenReview = createOpenReview(this);
   readonly refreshReview: RefreshReview = createRefreshReview(this);
@@ -61,4 +71,8 @@ export class TestApp {
   readonly getFileDiff: GetFileDiff = createGetFileDiff(this);
   readonly getFileContent: GetFileContent = createGetFileContent(this);
   readonly exportForAgent: ExportForAgent = createExportForAgent(this);
+  readonly startListening: StartListening = createStartListening(this);
+  readonly stopListening: StopListening = createStopListening(this);
+  readonly recordClaudePid: RecordClaudePid = createRecordClaudePid(this);
+  readonly takeUndeliveredRound: TakeUndeliveredRound = createTakeUndeliveredRound(this);
 }
