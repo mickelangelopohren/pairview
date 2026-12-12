@@ -84,7 +84,7 @@ export function aListening(overrides: Partial<Listening> = {}): Listening {
   return {
     reviewId: 'review-1',
     sessionId: 'session-1',
-    claudePid: null,
+    agentPid: null,
     startedAt: new Date('2026-01-01T10:30:00.000Z'),
     stoppedAt: null,
     deliveredRoundIds: [],

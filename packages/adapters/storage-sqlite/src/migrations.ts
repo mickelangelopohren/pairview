@@ -66,7 +66,7 @@ const ADD_LISTENINGS = `
   CREATE TABLE listenings (
     review_id TEXT PRIMARY KEY REFERENCES reviews (id) ON DELETE CASCADE,
     session_id TEXT NOT NULL,
-    claude_pid INTEGER,
+    agent_pid INTEGER,
     started_at TEXT NOT NULL,
     stopped_at TEXT,
     delivered_round_ids TEXT NOT NULL CHECK (json_valid(delivered_round_ids))
@@ -75,8 +75,8 @@ const ADD_LISTENINGS = `
   CREATE UNIQUE INDEX one_active_listening_per_session
     ON listenings (session_id) WHERE stopped_at IS NULL;
 
-  CREATE INDEX active_listenings_by_claude_pid
-    ON listenings (claude_pid) WHERE stopped_at IS NULL;
+  CREATE INDEX active_listenings_by_agent_pid
+    ON listenings (agent_pid) WHERE stopped_at IS NULL;
 `;
 
 const MIGRATIONS = Object.freeze([CREATE_REVIEWS_AND_SNAPSHOTS, ADD_REVIEW_STATUS, ADD_LISTENINGS]);

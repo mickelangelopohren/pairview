@@ -5,7 +5,7 @@ import { aListening, aReview, aSentReview, TARGET } from '../support/fixtures/st
 import { openStorage } from '../support/helpers/temp-database.js';
 
 const STOPPED_AT = new Date('2026-01-01T11:00:00.000Z');
-const CLAUDE_PID = 4242;
+const AGENT_PID = 4242;
 
 async function storageWithReview(): Promise<SqliteStorage> {
   const storage = openStorage();
@@ -33,7 +33,7 @@ describe('findByReview', () => {
 
   it('returns the listening exactly as it was saved', async () => {
     const { listenings } = await storageWithReview();
-    const listening = aListening({ claudePid: CLAUDE_PID, stoppedAt: STOPPED_AT });
+    const listening = aListening({ agentPid: AGENT_PID, stoppedAt: STOPPED_AT });
 
     await listenings.save(listening);
 
@@ -70,7 +70,7 @@ describe('save', () => {
 
     await listenings.save(aListening({ reviewId: 'review-2' }));
 
-    expect(await listenings.findActive({ sessionId: 'session-1', claudePid: null })).toMatchObject({
+    expect(await listenings.findActive({ sessionId: 'session-1', agentPid: null })).toMatchObject({
       reviewId: 'review-2',
     });
   });
@@ -81,16 +81,16 @@ describe('findActive', () => {
     const { listenings } = await storageWithReview();
     await listenings.save(aListening());
 
-    const found = await listenings.findActive({ sessionId: 'session-1', claudePid: null });
+    const found = await listenings.findActive({ sessionId: 'session-1', agentPid: null });
 
     expect(found?.reviewId).toBe('review-1');
   });
 
-  it('finds the session by its Claude pid after /clear changed its id', async () => {
+  it('finds the session by the pid of its agent after its id changed', async () => {
     const { listenings } = await storageWithReview();
-    await listenings.save(aListening({ claudePid: CLAUDE_PID }));
+    await listenings.save(aListening({ agentPid: AGENT_PID }));
 
-    const found = await listenings.findActive({ sessionId: 'new-id', claudePid: CLAUDE_PID });
+    const found = await listenings.findActive({ sessionId: 'new-id', agentPid: AGENT_PID });
 
     expect(found?.reviewId).toBe('review-1');
   });
@@ -99,15 +99,15 @@ describe('findActive', () => {
     const { listenings } = await storageWithReview();
     await listenings.save(aListening());
 
-    expect(await listenings.findActive({ sessionId: 'session-2', claudePid: null })).toBeNull();
+    expect(await listenings.findActive({ sessionId: 'session-2', agentPid: null })).toBeNull();
   });
 
   it('prefers the session id over a pid that another session reused', async () => {
     const { listenings } = await storageWithSecondReview();
-    await listenings.save(aListening({ claudePid: CLAUDE_PID }));
+    await listenings.save(aListening({ agentPid: AGENT_PID }));
     await listenings.save(aListening({ reviewId: 'review-2', sessionId: 'session-2' }));
 
-    const found = await listenings.findActive({ sessionId: 'session-2', claudePid: CLAUDE_PID });
+    const found = await listenings.findActive({ sessionId: 'session-2', agentPid: AGENT_PID });
 
     expect(found?.reviewId).toBe('review-2');
   });
@@ -116,7 +116,7 @@ describe('findActive', () => {
     const { listenings } = await storageWithReview();
     await listenings.save(aListening({ stoppedAt: STOPPED_AT }));
 
-    expect(await listenings.findActive({ sessionId: 'session-1', claudePid: null })).toBeNull();
+    expect(await listenings.findActive({ sessionId: 'session-1', agentPid: null })).toBeNull();
   });
 });
 
@@ -143,7 +143,7 @@ describe('update', () => {
     );
 
     expect(await listenings.findByReview('review-1')).toMatchObject({ stoppedAt: STOPPED_AT });
-    expect(await listenings.findActive({ sessionId: 'session-1', claudePid: null })).toBeNull();
+    expect(await listenings.findActive({ sessionId: 'session-1', agentPid: null })).toBeNull();
   });
 
   it('keeps the listening when the change fails', async () => {

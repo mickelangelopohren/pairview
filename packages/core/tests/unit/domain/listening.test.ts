@@ -3,13 +3,13 @@ import {
   deliverRound,
   findUndeliveredRound,
   isListenedBy,
-  recordClaudePid,
+  recordAgentPid,
   startListening,
   stopListening,
 } from '../../../src/domain/listening.js';
 import {
   aListening,
-  CLAUDE_PID,
+  AGENT_PID,
   LISTENED_AT,
   OTHER_SESSION,
   SESSION,
@@ -30,7 +30,7 @@ describe('startListening', () => {
     expect(listening).toEqual({
       reviewId: 'review-1',
       sessionId: 'session-1',
-      claudePid: null,
+      agentPid: null,
       startedAt: LISTENED_AT,
       stoppedAt: null,
       deliveredRoundIds: ['round-1'],
@@ -58,23 +58,23 @@ describe('stopListening', () => {
   });
 });
 
-describe('recordClaudePid', () => {
-  it("records the listening session's Claude pid", () => {
-    const listening = recordClaudePid(aListening(), { ...SESSION, claudePid: CLAUDE_PID });
+describe('recordAgentPid', () => {
+  it('records the agent pid of the listening session', () => {
+    const listening = recordAgentPid(aListening(), { ...SESSION, agentPid: AGENT_PID });
 
-    expect(listening.claudePid).toBe(CLAUDE_PID);
+    expect(listening.agentPid).toBe(AGENT_PID);
   });
 
   it('ignores another session', () => {
-    const listening = recordClaudePid(aListening(), { ...OTHER_SESSION, claudePid: CLAUDE_PID });
+    const listening = recordAgentPid(aListening(), { ...OTHER_SESSION, agentPid: AGENT_PID });
 
-    expect(listening.claudePid).toBeNull();
+    expect(listening.agentPid).toBeNull();
   });
 
   it('keeps the known pid when the session does not know it', () => {
-    const listening = recordClaudePid(aListening({ claudePid: CLAUDE_PID }), SESSION);
+    const listening = recordAgentPid(aListening({ agentPid: AGENT_PID }), SESSION);
 
-    expect(listening.claudePid).toBe(CLAUDE_PID);
+    expect(listening.agentPid).toBe(AGENT_PID);
   });
 });
 
@@ -84,14 +84,14 @@ describe('isListenedBy', () => {
     expect(isListenedBy(aListening(), OTHER_SESSION)).toBe(false);
   });
 
-  it('knows the session by its Claude pid after /clear changed its id', () => {
-    const listening = aListening({ claudePid: CLAUDE_PID });
+  it('knows the session by the pid of its agent after its id changed', () => {
+    const listening = aListening({ agentPid: AGENT_PID });
 
-    expect(isListenedBy(listening, { ...OTHER_SESSION, claudePid: CLAUDE_PID })).toBe(true);
+    expect(isListenedBy(listening, { ...OTHER_SESSION, agentPid: AGENT_PID })).toBe(true);
   });
 
   it('does not match two sessions that both have no pid', () => {
-    expect(isListenedBy(aListening(), { sessionId: 'session-2', claudePid: null })).toBe(false);
+    expect(isListenedBy(aListening(), { sessionId: 'session-2', agentPid: null })).toBe(false);
   });
 
   it('is false once the listening stopped', () => {
@@ -124,7 +124,7 @@ describe('deliverRound', () => {
     expect(listening.deliveredRoundIds).toEqual(['round-1']);
   });
 
-  it('refuses a round delivered already, so it reaches Claude once', () => {
+  it('refuses a round delivered already, so it reaches the agent once', () => {
     const [round] = sent(aReview()).sentRounds;
     if (round === undefined) throw new Error('The review has no sent round');
 
