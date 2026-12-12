@@ -1,15 +1,22 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { readFileSync } from 'node:fs';
+import { text as readStream } from 'node:stream/consumers';
 import { join } from 'node:path';
 import { findConfigFolder } from './config-folder.js';
 import { startMcpServer } from './mcp/start-mcp-server.js';
-import { parseArguments, type WebArguments } from './parse-arguments.js';
+import { parseArguments, type WaitArguments, type WebArguments } from './parse-arguments.js';
 import { RootFolder } from './root-folder.js';
 import { SettingsFile } from './settings-file.js';
 import { startApp, type RunningApp } from './start-app.js';
 import { UserError } from './user-error.js';
 import { UserSettings } from './user-settings.js';
+import { readHookInput } from './wait/hook-input.js';
+import { runWaiter } from './wait/run-waiter.js';
+import { describeOutcome } from './wait/waiter-messages.js';
+
+const MS_PER_MINUTE = 60_000;
+const POLL_MS = 1000;
 
 try {
   await run();
@@ -27,6 +34,12 @@ async function run(): Promise<void> {
 
   if (args.command === 'mcp') {
     await runMcpServer(databasePath);
+
+    return;
+  }
+
+  if (args.command === 'wait') {
+    await runWait(args, configFolder, databasePath);
 
     return;
   }
@@ -61,6 +74,34 @@ async function runWebApp(
   closeOnExit(app);
   console.log(`Projects folder: ${rootFolder.path}`);
   console.log(`Pairview is running at ${app.url}`);
+}
+
+// Claude Code's Stop hook runs this after every turn. CLAUDE_PID is set only for hooks.
+async function runWait(
+  args: WaitArguments,
+  configFolder: string,
+  databasePath: string,
+): Promise<void> {
+  const hookText = await readStream(process.stdin);
+  const { sessionId } = readHookInput(hookText);
+  const agentPid = readAgentPid(process.env.CLAUDE_PID);
+  const outcome = await runWaiter({
+    databasePath,
+    waitersFolder: join(configFolder, 'waiters'),
+    listener: { sessionId, agentPid },
+    limits: { idleMs: args.idleMinutes * MS_PER_MINUTE, pollMs: POLL_MS },
+  });
+  const { exitCode, message } = describeOutcome(outcome, args.idleMinutes);
+
+  if (message !== '') process.stderr.write(message);
+
+  process.exitCode = exitCode;
+}
+
+function readAgentPid(value: string | undefined): number | null {
+  const pid = Number(value);
+
+  return Number.isInteger(pid) && pid > 0 ? pid : null;
 }
 
 function readVersion(): string {
