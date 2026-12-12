@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RootFolder } from '../../../src/root-folder.js';
+import { SettingsFile } from '../../../src/settings-file.js';
 import { createServer } from '../../../src/server/create-server.js';
 import type { UseCases } from '../../../src/use-cases.js';
+import { UserSettings } from '../../../src/user-settings.js';
 import { TestApp } from '../../support/helpers/test-app.js';
 
 describe('errors', () => {
@@ -44,8 +46,10 @@ describe('errors', () => {
   it('hides the details of an unexpected failure', async () => {
     const listProjects = vi.fn().mockRejectedValue(new Error('secret detail'));
     const useCases = { listProjects } as unknown as UseCases;
+    const settingsFile = new SettingsFile('/missing/settings.json');
     const server = createServer({
-      rootFolder: RootFolder.open(null, '/missing/settings.json'),
+      rootFolder: RootFolder.open(null, settingsFile),
+      userSettings: new UserSettings(settingsFile),
       token: 'token',
       useCases,
       webAssets: new Map(),

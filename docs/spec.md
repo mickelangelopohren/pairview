@@ -176,6 +176,8 @@ The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Ea
 | ------ | ----------------------------------------------------- | ------------------------------------------- |
 | GET    | `/api/projects-folder`                                | none: the folder searched for projects      |
 | PUT    | `/api/projects-folder`                                | none: changes that folder (body: path)      |
+| GET    | `/api/settings`                                       | none: the user's settings                   |
+| PUT    | `/api/settings`                                       | none: changes them (body: the settings)     |
 | GET    | `/api/projects`                                       | listProjects                                |
 | GET    | `/api/projects/:repoId/refs`                          | listRefs                                    |
 | POST   | `/api/reviews`                                        | openReview (body: repoId, baseRef, headRef) |
@@ -191,7 +193,7 @@ The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Ea
 | POST   | `/api/reviews/:id/end`                                | endReview (body: allowUnsentComments)       |
 | GET    | `/api/reviews/:id/export?roundId=`                    | exportForAgent                              |
 
-Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round or an ended review, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, so clients never choose a project by its path.
+Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round or an ended review, or for ending a review with unsent comments before the user confirmed, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, so clients never choose a project by its path.
 
 ## MCP server (`pairview mcp`)
 

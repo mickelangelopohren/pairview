@@ -9,11 +9,13 @@ import { createUseCases } from './use-cases.js';
 import { readWebAssets } from './web-assets.js';
 import type { RootFolder } from './root-folder.js';
 import { UserError } from './user-error.js';
+import type { UserSettings } from './user-settings.js';
 
 const LOCAL_HOST = '127.0.0.1';
 
 export interface AppOptions {
   readonly rootFolder: RootFolder;
+  readonly userSettings: UserSettings;
   readonly databasePath: string;
   readonly port: number;
   readonly webFolder: string;
@@ -25,7 +27,7 @@ export interface RunningApp {
 }
 
 export async function startApp(options: AppOptions): Promise<RunningApp> {
-  const { rootFolder, databasePath, port, webFolder } = options;
+  const { rootFolder, userSettings, databasePath, port, webFolder } = options;
   const storage = new SqliteStorage(databasePath);
   const useCases = createUseCases({
     git: new GitCli(),
@@ -37,7 +39,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   });
   const token = createSessionToken();
   const webAssets = readWebAssets(webFolder);
-  const server = createServer({ rootFolder, token, useCases, webAssets });
+  const server = createServer({ rootFolder, userSettings, token, useCases, webAssets });
 
   server.addHook('onClose', (_server, done) => {
     storage.close();

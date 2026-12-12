@@ -6,8 +6,10 @@ import { findConfigFolder } from './config-folder.js';
 import { startMcpServer } from './mcp/start-mcp-server.js';
 import { parseArguments, type WebArguments } from './parse-arguments.js';
 import { RootFolder } from './root-folder.js';
+import { SettingsFile } from './settings-file.js';
 import { startApp, type RunningApp } from './start-app.js';
 import { UserError } from './user-error.js';
+import { UserSettings } from './user-settings.js';
 
 try {
   await run();
@@ -45,9 +47,12 @@ async function runWebApp(
   configFolder: string,
   databasePath: string,
 ): Promise<void> {
-  const rootFolder = RootFolder.open(args.rootDir, join(configFolder, 'settings.json'));
+  const settingsFile = new SettingsFile(join(configFolder, 'settings.json'));
+  const rootFolder = RootFolder.open(args.rootDir, settingsFile);
+  const userSettings = new UserSettings(settingsFile);
   const app = await startApp({
     rootFolder,
+    userSettings,
     databasePath,
     port: args.port,
     webFolder: join(import.meta.dirname, 'web'),

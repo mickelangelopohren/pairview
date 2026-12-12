@@ -18,6 +18,10 @@ export interface ProjectsFolderResponse {
   readonly path: string;
 }
 
+export interface SettingsResponse {
+  readonly askBeforeEndingWithUnsentComments: boolean;
+}
+
 export interface ProjectSummary {
   readonly repoId: string;
   readonly name: string;
