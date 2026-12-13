@@ -29,7 +29,6 @@ One entry per work session, newest first. Each entry says what was done, what is
 
 **Open decisions**
 
-- How the user chooses end phrases.
 - macOS: the hook way of finding Claude's pid is not tested there.
 - Install docs: approve `end_review` once per project, or add the allow rule during setup.
 - Revise library choices (such as an ORM) at some point, not now.
