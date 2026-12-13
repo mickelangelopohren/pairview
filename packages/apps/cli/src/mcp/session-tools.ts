@@ -195,7 +195,7 @@ function describeOpening(opening: ReviewOpening): string {
   }
 
   return (
-    'Tell the user the review session has started, and to open Pairview to write the review: ' +
-    'run pairview in a terminal if it is not running.'
+    'Pairview could not start its page. Tell the user the review session has started, and to ' +
+    'run pairview in a terminal to write the review: it says what stops the page from starting.'
   );
 }

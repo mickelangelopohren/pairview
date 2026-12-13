@@ -1,4 +1,5 @@
-import type { AddressFile } from './address-file.js';
+import { setTimeout as sleep } from 'node:timers/promises';
+import type { AddressFile, PageAddress } from './address-file.js';
 import { findRunningPage } from './find-running-page.js';
 import { openInBrowser, type BrowserCommand } from './open-in-browser.js';
 import { createReviewLink } from './review-link.js';
@@ -10,18 +11,60 @@ export type ReviewOpening =
 
 export type OpenReview = (reviewId: string) => Promise<ReviewOpening>;
 
-export function createOpenReview(
-  addressFile: AddressFile,
-  browserCommands: readonly BrowserCommand[],
-): OpenReview {
+export interface PageStartLimits {
+  readonly startMs: number;
+  readonly pollMs: number;
+}
+
+export interface OpenReviewDependencies {
+  readonly addressFile: AddressFile;
+  readonly browserCommands: readonly BrowserCommand[];
+  readonly startPage: () => void;
+  readonly limits?: PageStartLimits;
+}
+
+const DEFAULT_LIMITS: PageStartLimits = Object.freeze({ startMs: 10_000, pollMs: 100 });
+
+export function createOpenReview(dependencies: OpenReviewDependencies): OpenReview {
   return async (reviewId) => {
-    const page = await findRunningPage(addressFile);
+    const page = await findOrStartPage(dependencies);
 
     if (page === null) return { outcome: 'no-page' };
 
     const link = createReviewLink(page, reviewId);
-    const opened = await openInBrowser(link, browserCommands);
+    const opened = await openInBrowser(link, dependencies.browserCommands);
 
     return opened ? { outcome: 'opened' } : { outcome: 'no-browser', link };
   };
+}
+
+async function findOrStartPage({
+  addressFile,
+  startPage,
+  limits = DEFAULT_LIMITS,
+}: OpenReviewDependencies): Promise<PageAddress | null> {
+  const running = await findRunningPage(addressFile);
+
+  if (running !== null) return running;
+
+  startPage();
+
+  return waitForPage(addressFile, limits);
+}
+
+async function waitForPage(
+  addressFile: AddressFile,
+  { startMs, pollMs }: PageStartLimits,
+): Promise<PageAddress | null> {
+  const deadline = Date.now() + startMs;
+
+  while (Date.now() < deadline) {
+    await sleep(pollMs);
+
+    const page = await findRunningPage(addressFile);
+
+    if (page !== null) return page;
+  }
+
+  return null;
 }
