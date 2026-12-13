@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AddressFile } from '../../src/address-file.js';
+import { AddressFile } from '../../src/page/address-file.js';
 import { RootFolder } from '../../src/root-folder.js';
 import { SettingsFile } from '../../src/settings-file.js';
 import { startApp, type AppOptions } from '../../src/start-app.js';

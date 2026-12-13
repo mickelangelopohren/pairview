@@ -14,6 +14,7 @@ import type {
 } from '@pairview/core';
 import { isAbsolute } from 'node:path';
 import { z } from 'zod';
+import type { OpenReview, ReviewOpening } from '../page/open-review.js';
 import { answer, answerError } from './tool-answers.js';
 
 export interface SessionToolDependencies {
@@ -23,6 +24,7 @@ export interface SessionToolDependencies {
   readonly startReviewSession: StartReviewSession;
   readonly endListenedReview: EndListenedReview;
   readonly asksBeforeEndingWithUnsentComments: () => boolean;
+  readonly openReview: OpenReview;
 }
 
 interface StartReviewInput {
@@ -146,7 +148,9 @@ async function startReview(
 
   if (!started.ok) return answerError(START_ERRORS[started.error]);
 
-  return answer(describeSession(started.value));
+  const opening = await tools.openReview(started.value.review.id);
+
+  return answer(describeSession(started.value, opening));
 }
 
 async function endReview(
@@ -166,7 +170,7 @@ async function endReview(
 }
 
 // The text tells the agent what ends the session, since it would otherwise guess.
-function describeSession({ review }: ReviewSession): string {
+function describeSession({ review }: ReviewSession, opening: ReviewOpening): string {
   return [
     `Pairview is listening for reviews of ${review.repoPath}, comparing ${review.baseRef} with ` +
       `${review.headRef}, in this session.`,
@@ -174,7 +178,24 @@ function describeSession({ review }: ReviewSession): string {
       'the user: fix its comments as if they had typed them.',
     `The review ends only when the user asks for it, for example with ${END_COMMAND}. Then call ` +
       'end_review.',
-    'Tell the user the review session has started, and to open Pairview to write the review: ' +
-      'run pairview in a terminal if it is not running.',
+    describeOpening(opening),
   ].join('\n');
+}
+
+function describeOpening(opening: ReviewOpening): string {
+  if (opening.outcome === 'opened') {
+    return 'Pairview opened the review in the browser. Tell the user the review session has started.';
+  }
+
+  if (opening.outcome === 'no-browser') {
+    return (
+      'Pairview found no browser to open. Tell the user the review session has started, and ' +
+      `to open this link to write the review: ${opening.link}`
+    );
+  }
+
+  return (
+    'Tell the user the review session has started, and to open Pairview to write the review: ' +
+    'run pairview in a terminal if it is not running.'
+  );
 }

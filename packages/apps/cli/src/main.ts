@@ -3,9 +3,11 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { readFileSync } from 'node:fs';
 import { text as readStream } from 'node:stream/consumers';
 import { join } from 'node:path';
-import { AddressFile } from './address-file.js';
 import { findConfigFolder } from './config-folder.js';
 import { startMcpServer } from './mcp/start-mcp-server.js';
+import { AddressFile } from './page/address-file.js';
+import { listBrowserCommands } from './page/open-in-browser.js';
+import { createOpenReview } from './page/open-review.js';
 import { parseArguments, type WaitArguments, type WebArguments } from './parse-arguments.js';
 import { RootFolder } from './root-folder.js';
 import { SettingsFile } from './settings-file.js';
@@ -18,6 +20,7 @@ import { describeOutcome } from './wait/waiter-messages.js';
 
 const MS_PER_MINUTE = 60_000;
 const POLL_MS = 1000;
+const ADDRESS_FILE = 'address.json';
 
 try {
   await run();
@@ -55,8 +58,11 @@ async function runMcpServer(configFolder: string, databasePath: string): Promise
   const settingsFile = new SettingsFile(join(configFolder, 'settings.json'));
   const userSettings = new UserSettings(settingsFile);
   const sessionId = readSessionId(process.env.CLAUDE_CODE_SESSION_ID);
+  const addressFile = new AddressFile(join(configFolder, ADDRESS_FILE), process.pid);
+  const browserCommands = listBrowserCommands(process.env.BROWSER, process.platform);
+  const openReview = createOpenReview(addressFile, browserCommands);
 
-  await startMcpServer({ databasePath, version, transport, sessionId, userSettings });
+  await startMcpServer({ databasePath, version, transport, sessionId, userSettings, openReview });
 }
 
 // Claude Code gives the servers it starts the id of their session.
@@ -78,7 +84,7 @@ async function runWebApp(
     databasePath,
     port: args.port,
     webFolder: join(import.meta.dirname, 'web'),
-    addressFile: new AddressFile(join(configFolder, 'address.json'), process.pid),
+    addressFile: new AddressFile(join(configFolder, ADDRESS_FILE), process.pid),
   });
 
   closeOnExit(app);

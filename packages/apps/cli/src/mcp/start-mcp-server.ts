@@ -10,6 +10,7 @@ import {
 import { GitCli } from '@pairview/git-cli';
 import { SqliteStorage } from '@pairview/storage-sqlite';
 import { randomUUID } from 'node:crypto';
+import type { OpenReview } from '../page/open-review.js';
 import type { UserSettings } from '../user-settings.js';
 import { registerReviewTools } from './review-tools.js';
 import { registerSessionTools } from './session-tools.js';
@@ -21,6 +22,7 @@ export interface McpServerOptions {
   // Null when the agent did not say which session started the server.
   readonly sessionId: string | null;
   readonly userSettings: UserSettings;
+  readonly openReview: OpenReview;
 }
 
 export interface RunningMcpServer {
@@ -29,7 +31,7 @@ export interface RunningMcpServer {
 
 // Shares the database with the web app, which may be running at the same time.
 export async function startMcpServer(options: McpServerOptions): Promise<RunningMcpServer> {
-  const { databasePath, version, transport, sessionId, userSettings } = options;
+  const { databasePath, version, transport, sessionId, userSettings, openReview } = options;
   const storage = new SqliteStorage(databasePath);
   const git = new GitCli();
   const server = new McpServer({ name: 'pairview', version });
@@ -56,6 +58,7 @@ export async function startMcpServer(options: McpServerOptions): Promise<Running
     }),
     endListenedReview: createEndListenedReview({ reviews, listenings, clock }),
     asksBeforeEndingWithUnsentComments: () => userSettings.read().askBeforeEndingWithUnsentComments,
+    openReview,
   });
   server.server.onclose = () => {
     storage.close();

@@ -1,6 +1,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { onTestFinished } from 'vitest';
+import type { OpenReview } from '../../../src/page/open-review.js';
 import { startMcpServer } from '../../../src/mcp/start-mcp-server.js';
 import { SettingsFile } from '../../../src/settings-file.js';
 import { UserSettings } from '../../../src/user-settings.js';
@@ -9,9 +10,12 @@ import { createTempFolder } from './test-project.js';
 export const TEST_VERSION = '1.2.3';
 export const TEST_SESSION_ID = 'session-1';
 
+const NO_PAGE_RUNNING: OpenReview = () => Promise.resolve({ outcome: 'no-page' });
+
 export interface McpClientOptions {
   readonly sessionId?: string | null;
   readonly settingsPath?: string;
+  readonly openReview?: OpenReview;
 }
 
 export interface ToolAnswer {
@@ -24,8 +28,11 @@ export async function connectMcpClient(
   databasePath: string,
   options: McpClientOptions = {},
 ): Promise<Client> {
-  const { sessionId = TEST_SESSION_ID, settingsPath = `${createTempFolder()}/settings.json` } =
-    options;
+  const {
+    sessionId = TEST_SESSION_ID,
+    settingsPath = `${createTempFolder()}/settings.json`,
+    openReview = NO_PAGE_RUNNING,
+  } = options;
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   const server = await startMcpServer({
     databasePath,
@@ -33,6 +40,7 @@ export async function connectMcpClient(
     transport: serverSide,
     sessionId,
     userSettings: new UserSettings(new SettingsFile(settingsPath)),
+    openReview,
   });
   const client = new Client({ name: 'test-agent', version: '0.0.0' });
   await client.connect(clientSide);

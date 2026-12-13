@@ -2,6 +2,7 @@ import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { SqliteStorage } from '@pairview/storage-sqlite';
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it, onTestFinished } from 'vitest';
+import type { OpenReview } from '../../../src/page/open-review.js';
 import { TestApp } from '../../support/helpers/test-app.js';
 import {
   callTool,
@@ -81,6 +82,39 @@ describe('start_review', () => {
     expect(text).toContain(`reviews of ${app.project.path}, comparing origin/main with feature`);
     expect(text).toContain('/pairview:end-review');
     expect(await findListenedReviewId(app)).not.toBeNull();
+  });
+
+  it('opens the started review in the browser', async () => {
+    const openedReviewIds: string[] = [];
+    const openReview: OpenReview = (reviewId) => {
+      openedReviewIds.push(reviewId);
+
+      return Promise.resolve({ outcome: 'opened' });
+    };
+    const { app, client } = await startWithClient({ openReview });
+
+    const text = await startReview(app, client);
+
+    expect(openedReviewIds).toEqual([await findListenedReviewId(app)]);
+    expect(text).toContain('Pairview opened the review in the browser.');
+  });
+
+  it('gives the review link when no browser opens it', async () => {
+    const link = 'http://127.0.0.1:4870/#token=secret&review=review-1';
+    const openReview: OpenReview = () => Promise.resolve({ outcome: 'no-browser', link });
+    const { app, client } = await startWithClient({ openReview });
+
+    const text = await startReview(app, client);
+
+    expect(text).toContain(`open this link to write the review: ${link}`);
+  });
+
+  it('asks the user to run Pairview when it is not running', async () => {
+    const { app, client } = await startWithClient();
+
+    const text = await startReview(app, client);
+
+    expect(text).toContain('run pairview in a terminal if it is not running');
   });
 
   it('continues the review open in the web app, without replaying its sent rounds', async () => {

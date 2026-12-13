@@ -3,7 +3,7 @@ import { JsLineDiff } from '@pairview/line-diff';
 import { SqliteStorage } from '@pairview/storage-sqlite';
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
-import type { AddressFile } from './address-file.js';
+import type { AddressFile } from './page/address-file.js';
 import { createServer } from './server/create-server.js';
 import { createSessionToken } from './server/session-token.js';
 import { createUseCases } from './use-cases.js';

@@ -217,6 +217,8 @@ Claude Code starts `pairview mcp`, which speaks MCP over stdio and uses the same
 | `start_review` | folder, baseRef?, headRef?     | git `findRepoRoot`, then startReviewSession | the review being listened to, and what ends it                            |
 | `end_review`   | endAnyway?                     | endListenedReview                           | that the review ended, or to ask the user first if it has unsent comments |
 
+`start_review` then opens the review in the browser when the web app is running, which it finds through the address file it writes in the config folder. It tries `$BROWSER`, then `wslview` and `xdg-open` (`open` on macOS); when none opens, its answer gives Claude the link for the user.
+
 `end_review` asks only when the setting "Ask before ending a review with unsent comments" is on. The server is not told its agent's pid, so `start_review` stores none; `pairview wait` records it.
 
 Expected failures, such as a folder outside any project or a round not sent yet, come back as tool errors that tell the agent what to do next.
