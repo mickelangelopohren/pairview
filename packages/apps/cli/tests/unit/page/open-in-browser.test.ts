@@ -18,6 +18,16 @@ describe('listBrowserCommands', () => {
     expect(listCommandNames(undefined, 'darwin')).toEqual(['open']);
   });
 
+  it('opens with rundll32 on Windows, which takes the link as one argument', () => {
+    expect(listBrowserCommands(undefined, 'win32')).toEqual([
+      { command: 'rundll32', args: ['url.dll,FileProtocolHandler'] },
+    ]);
+  });
+
+  it('tries the browser the user chose before the Windows one', () => {
+    expect(listCommandNames('firefox', 'win32')).toEqual(['firefox', 'rundll32']);
+  });
+
   it('ignores an empty BROWSER', () => {
     expect(listCommandNames('', 'linux')).toEqual(['wslview', 'xdg-open']);
   });
