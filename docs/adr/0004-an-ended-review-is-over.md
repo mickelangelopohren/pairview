@@ -5,7 +5,7 @@
 
 ## Context
 
-A review is one per project and branch pair, and reopening the pair resumes it. That fits the web app on its own, but not the review session planned for v0.2. There, the user starts a review in one Claude Code session, the reviews they send reach that session, and the review ends with `/end-review` or an end phrase.
+A review is one per project and branch pair, and reopening the pair resumes it. That fits the web app on its own, but not the review session planned for v0.2. There, the user starts a review in one Claude Code session, the reviews they send reach that session, and the review ends with `/end-review` or when the user asks the agent to end it.
 
 The review session spikes (December 2026) showed that if ending only stops the listening, starting again on the same branches resumes the same review, with every earlier round and comment in it. One review would grow forever. The user decided that an ended review is over.
 
