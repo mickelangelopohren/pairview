@@ -213,7 +213,7 @@ Claude Code starts `pairview mcp`, which speaks MCP over stdio and uses the same
 
 | Tool           | Input                          | Use case                                    | Answer                                                                    |
 | -------------- | ------------------------------ | ------------------------------------------- | ------------------------------------------------------------------------- |
-| `list_reviews` | folder (absolute path)         | git `findRepoRoot`, then listReviews        | the project's reviews as JSON, the one sent last first                    |
+| `list_reviews` | folder (absolute path)         | git `findRepoRoot`, then listReviews        | the project's reviews as JSON, active and ended, the one sent last first  |
 | `read_round`   | reviewId, roundId? (last sent) | exportForAgent                              | the round's comments as Markdown, grouped by file                         |
 | `start_review` | folder, baseRef?, headRef?     | git `findRepoRoot`, then startReviewSession | the review being listened to, and what ends it                            |
 | `end_review`   | endAnyway?                     | endListenedReview                           | that the review ended, or to ask the user first if it has unsent comments |
