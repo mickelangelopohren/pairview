@@ -16,6 +16,7 @@ const FIND_BY_ID = 'SELECT data FROM reviews WHERE id = ?';
 const FIND_BY_REPO = 'SELECT data FROM reviews WHERE repo_path = ?';
 const FIND_ACTIVE_BY_TARGET =
   'SELECT data FROM reviews WHERE repo_path = ? AND base_ref = ? AND head_ref = ? AND status = ?';
+const HAS_ACTIVE = 'SELECT 1 FROM reviews WHERE status = ? LIMIT 1';
 const INSERT =
   'INSERT INTO reviews (id, repo_path, base_ref, head_ref, data) VALUES (?, ?, ?, ?, ?)';
 const UPDATE = 'UPDATE reviews SET data = ? WHERE id = ?';
@@ -32,6 +33,14 @@ export class SqliteReviews implements ReviewRepository {
       const rows = this.database.prepare(FIND_BY_REPO).all(repoPath);
 
       return rows.map((row) => parseReview(String(row.data)));
+    });
+  }
+
+  hasActive(): Promise<boolean> {
+    return runAsync(() => {
+      const row = this.database.prepare(HAS_ACTIVE).get(REVIEW_STATUS.active);
+
+      return row !== undefined;
     });
   }
 

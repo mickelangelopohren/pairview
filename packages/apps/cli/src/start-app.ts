@@ -4,6 +4,7 @@ import { SqliteStorage } from '@pairview/storage-sqlite';
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { AddressFile } from './page/address-file.js';
+import { watchReviewsEnd, type ReviewsEndLimits } from './page/watch-reviews-end.js';
 import { createServer } from './server/create-server.js';
 import { createSessionToken } from './server/session-token.js';
 import { createUseCases } from './use-cases.js';
@@ -21,6 +22,8 @@ export interface AppOptions {
   readonly port: number;
   readonly webFolder: string;
   readonly addressFile: AddressFile;
+  // Null for a page the user started, which runs until they stop it.
+  readonly untilReviewsEnd: ReviewsEndLimits | null;
 }
 
 export interface RunningApp {
@@ -29,7 +32,8 @@ export interface RunningApp {
 }
 
 export async function startApp(options: AppOptions): Promise<RunningApp> {
-  const { rootFolder, userSettings, databasePath, port, webFolder, addressFile } = options;
+  const { rootFolder, userSettings, databasePath, port, webFolder, addressFile, untilReviewsEnd } =
+    options;
   const storage = new SqliteStorage(databasePath);
   const useCases = createUseCases({
     git: new GitCli(),
@@ -44,7 +48,14 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   const webAssets = readWebAssets(webFolder);
   const server = createServer({ rootFolder, userSettings, token, useCases, webAssets });
 
+  // Started before listening: hooks cannot be added after it, and onClose must stop the watch.
+  const reviewsEndWatch =
+    untilReviewsEnd === null
+      ? null
+      : watchReviewsEnd(useCases.hasActiveReview, untilReviewsEnd, () => void server.close());
+
   server.addHook('onClose', (_server, done) => {
+    reviewsEndWatch?.stop();
     addressFile.remove();
     storage.close();
     done();

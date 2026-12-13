@@ -11,6 +11,7 @@ export * from './application/get-changed-files.js';
 export * from './application/get-file-content.js';
 export * from './application/get-file-diff.js';
 export * from './application/list-projects.js';
+export * from './application/has-active-review.js';
 export * from './application/list-reviews.js';
 export * from './application/list-refs.js';
 export * from './application/open-review.js';

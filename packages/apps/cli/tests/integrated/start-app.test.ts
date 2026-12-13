@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import { AddressFile } from '../../src/page/address-file.js';
 import { RootFolder } from '../../src/root-folder.js';
@@ -10,8 +11,20 @@ import { TestApp } from '../support/helpers/test-app.js';
 import { createTempFolder } from '../support/helpers/test-project.js';
 
 const ANY_FREE_PORT = 0;
+const QUICK_REVIEWS_END = Object.freeze({ checkMs: 10, graceMs: 30 });
+const WAIT_STEP_MS = 10;
+const WAIT_STEPS = 200;
 
-function createAppOptions(port: number): AppOptions {
+async function waitUntilRemoved(path: string): Promise<void> {
+  for (let step = 0; step < WAIT_STEPS && existsSync(path); step += 1) {
+    await sleep(WAIT_STEP_MS);
+  }
+}
+
+function createAppOptions(
+  port: number,
+  untilReviewsEnd: AppOptions['untilReviewsEnd'] = null,
+): AppOptions {
   const rootDir = createTempFolder();
   const settingsFile = new SettingsFile(join(rootDir, 'settings.json'));
 
@@ -22,6 +35,7 @@ function createAppOptions(port: number): AppOptions {
     port,
     webFolder: '/missing',
     addressFile: new AddressFile(join(rootDir, 'address.json'), process.pid),
+    untilReviewsEnd,
   };
 }
 
@@ -57,5 +71,24 @@ describe('startApp', () => {
     await app.close();
 
     expect(existsSync(addressPath)).toBe(false);
+  });
+
+  it('stops by itself once no review is active, when started for a review', async () => {
+    const options = createAppOptions(ANY_FREE_PORT, QUICK_REVIEWS_END);
+    const app = await startApp(options);
+    const addressPath = join(options.rootFolder.path, 'address.json');
+
+    await waitUntilRemoved(addressPath);
+
+    expect(existsSync(addressPath)).toBe(false);
+    await expect(fetch(new URL(app.url).origin)).rejects.toThrow();
+  });
+
+  it('keeps running with no active review, when the user started it', async () => {
+    const app = await TestApp.start();
+
+    await sleep(QUICK_REVIEWS_END.graceMs * 3);
+
+    expect(existsSync(app.addressPath)).toBe(true);
   });
 });

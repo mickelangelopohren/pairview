@@ -8,6 +8,7 @@ import {
   createGetChangedFiles,
   createGetFileContent,
   createGetFileDiff,
+  createHasActiveReview,
   createListProjects,
   createListRefs,
   createOpenReview,
@@ -23,6 +24,7 @@ import {
   type GetChangedFiles,
   type GetFileContent,
   type GetFileDiff,
+  type HasActiveReview,
   type LineDiff,
   type ListeningRepository,
   type ListProjects,
@@ -55,6 +57,7 @@ export interface UseCases {
   readonly endReview: EndReview;
   readonly exportForAgent: ExportForAgent;
   readonly findReview: FindReview;
+  readonly hasActiveReview: HasActiveReview;
 }
 
 export function createUseCases(dependencies: UseCaseDependencies): UseCases {
@@ -74,5 +77,6 @@ export function createUseCases(dependencies: UseCaseDependencies): UseCases {
     endReview: createEndReview(dependencies),
     exportForAgent: createExportForAgent(dependencies),
     findReview: createFindReview(dependencies),
+    hasActiveReview: createHasActiveReview(dependencies),
   };
 }

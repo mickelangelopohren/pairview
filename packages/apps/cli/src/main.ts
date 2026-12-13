@@ -22,6 +22,8 @@ import { describeOutcome } from './wait/waiter-messages.js';
 const MS_PER_MINUTE = 60_000;
 const POLL_MS = 1000;
 const ADDRESS_FILE = 'address.json';
+// Long enough for the page to say it is closing.
+const REVIEWS_END_LIMITS = Object.freeze({ checkMs: 1000, graceMs: 5000 });
 
 try {
   await run();
@@ -69,9 +71,10 @@ async function runMcpServer(configFolder: string, databasePath: string): Promise
   await startMcpServer({ databasePath, version, transport, sessionId, userSettings, openReview });
 }
 
-// The page runs from this same script, so it is always the same version as this server.
+// The page runs from this same script, so it is always the same version as this server. It stops
+// once no review is active, since it was started for one.
 function findOwnPageProcess(): PageProcess {
-  return { command: process.execPath, args: [process.argv[1] ?? ''] };
+  return { command: process.execPath, args: [process.argv[1] ?? '', '--until-reviews-end'] };
 }
 
 // Claude Code gives the servers it starts the id of their session.
@@ -94,6 +97,7 @@ async function runWebApp(
     port: args.port,
     webFolder: join(import.meta.dirname, 'web'),
     addressFile: new AddressFile(join(configFolder, ADDRESS_FILE), process.pid),
+    untilReviewsEnd: args.untilReviewsEnd ? REVIEWS_END_LIMITS : null,
   });
 
   closeOnExit(app);
