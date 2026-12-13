@@ -1,8 +1,8 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AddressFile } from '../../src/address-file.js';
-import { createTempFolder } from '../support/helpers/test-project.js';
+import { AddressFile } from '../../../src/page/address-file.js';
+import { createTempFolder } from '../../support/helpers/test-project.js';
 
 const FIRST_PAGE = 2001;
 const NEXT_PAGE = 2002;
@@ -58,5 +58,36 @@ describe('AddressFile', () => {
     new AddressFile(path, FIRST_PAGE).remove();
 
     expect(existsSync(path)).toBe(false);
+  });
+
+  it('reads back the address it wrote', () => {
+    const file = new AddressFile(join(createTempFolder(), 'address.json'), FIRST_PAGE);
+    file.write(ADDRESS);
+
+    expect(file.read()).toEqual(ADDRESS);
+  });
+
+  it('reads nothing when no page wrote an address', () => {
+    const file = new AddressFile(join(createTempFolder(), 'address.json'), FIRST_PAGE);
+
+    expect(file.read()).toBeNull();
+  });
+
+  it('reads nothing from a damaged file', () => {
+    const path = join(createTempFolder(), 'address.json');
+    writeFileSync(path, '{ "origin": ');
+
+    expect(new AddressFile(path, FIRST_PAGE).read()).toBeNull();
+  });
+
+  it.each([
+    ['another machine', 'http://example.com:4870'],
+    ['another local name', 'http://localhost:4870'],
+    ['another scheme', 'file:///127.0.0.1'],
+  ])('reads nothing from an address on %s, so the token stays here', (_case, origin) => {
+    const path = join(createTempFolder(), 'address.json');
+    writeFileSync(path, JSON.stringify({ origin, token: 'secret', pid: FIRST_PAGE }));
+
+    expect(new AddressFile(path, FIRST_PAGE).read()).toBeNull();
   });
 });

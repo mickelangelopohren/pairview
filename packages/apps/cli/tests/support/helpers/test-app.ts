@@ -5,10 +5,10 @@ import type {
   ReviewResponse,
 } from '@pairview/shared';
 import { expect, onTestFinished } from 'vitest';
-import { AddressFile } from '../../../src/address-file.js';
+import { AddressFile } from '../../../src/page/address-file.js';
 import { RootFolder } from '../../../src/root-folder.js';
 import { SettingsFile } from '../../../src/settings-file.js';
-import { startApp } from '../../../src/start-app.js';
+import { startApp, type RunningApp } from '../../../src/start-app.js';
 import { UserSettings } from '../../../src/user-settings.js';
 import { createTempFolder, TestProject } from './test-project.js';
 
@@ -29,6 +29,7 @@ export class TestApp {
     readonly project: TestProject,
     readonly databasePath: string,
     readonly addressPath: string,
+    private readonly app: RunningApp,
   ) {}
 
   static async start(webFolder = NO_WEB_FOLDER): Promise<TestApp> {
@@ -52,7 +53,11 @@ export class TestApp {
     const { origin, hash } = new URL(app.url);
     const token = hash.replace('#token=', '');
 
-    return new TestApp(origin, token, project, databasePath, addressPath);
+    return new TestApp(origin, token, project, databasePath, addressPath, app);
+  }
+
+  stop(): Promise<void> {
+    return this.app.close();
   }
 
   async call(method: Method, path: string, body?: unknown): Promise<ApiResponse> {
