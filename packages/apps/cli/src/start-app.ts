@@ -1,10 +1,15 @@
+import type { HasActiveReview } from '@pairview/core';
 import { GitCli } from '@pairview/git-cli';
 import { JsLineDiff } from '@pairview/line-diff';
 import { SqliteStorage } from '@pairview/storage-sqlite';
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { AddressFile } from './page/address-file.js';
-import { watchReviewsEnd, type ReviewsEndLimits } from './page/watch-reviews-end.js';
+import {
+  watchReviewsEnd,
+  type ReviewsEndLimits,
+  type ReviewsEndWatch,
+} from './page/watch-reviews-end.js';
 import { createServer } from './server/create-server.js';
 import { createSessionToken } from './server/session-token.js';
 import { createUseCases } from './use-cases.js';
@@ -49,10 +54,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   const server = createServer({ rootFolder, userSettings, token, useCases, webAssets });
 
   // Started before listening: hooks cannot be added after it, and onClose must stop the watch.
-  const reviewsEndWatch =
-    untilReviewsEnd === null
-      ? null
-      : watchReviewsEnd(useCases.hasActiveReview, untilReviewsEnd, () => void server.close());
+  const reviewsEndWatch = startReviewsEndWatch(server, useCases.hasActiveReview, untilReviewsEnd);
 
   server.addHook('onClose', (_server, done) => {
     reviewsEndWatch?.stop();
@@ -69,6 +71,20 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   const url = `${address}/#token=${token}`;
 
   return { url, close: () => server.close() };
+}
+
+function startReviewsEndWatch(
+  server: FastifyInstance,
+  hasActiveReview: HasActiveReview,
+  untilReviewsEnd: ReviewsEndLimits | null,
+): ReviewsEndWatch | null {
+  if (untilReviewsEnd === null) return null;
+
+  const stopPage = (): void => {
+    void server.close();
+  };
+
+  return watchReviewsEnd(hasActiveReview, untilReviewsEnd, stopPage);
 }
 
 async function listen(server: FastifyInstance, port: number): Promise<string> {
