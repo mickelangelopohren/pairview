@@ -12,8 +12,9 @@ export interface WebArguments {
   readonly command: 'web';
   readonly rootDir: string | null;
   readonly port: number;
-  // Set when start_review starts the page: it stops once no review is active.
-  readonly untilReviewsEnd: boolean;
+  // Set when start_review starts the page for a review: it stops once the reviews it has shown
+  // have ended.
+  readonly forReviewId: string | null;
 }
 
 export interface McpArguments {
@@ -30,7 +31,7 @@ export type CliArguments = WebArguments | McpArguments | WaitArguments;
 interface OptionValues {
   readonly port?: string | undefined;
   readonly 'idle-minutes'?: string | undefined;
-  readonly 'until-reviews-end'?: boolean | undefined;
+  readonly 'for-review'?: string | undefined;
 }
 
 // A folder named mcp or wait can still be opened as ./mcp or ./wait.
@@ -52,7 +53,7 @@ export function parseArguments(args: readonly string[]): CliArguments {
     command: 'web',
     rootDir: first,
     port: parsePort(values.port),
-    untilReviewsEnd: values['until-reviews-end'] === true,
+    forReviewId: parseReviewId(values['for-review']),
   };
 }
 
@@ -66,7 +67,7 @@ function parseMcpArguments(others: readonly string[], values: OptionValues): Mcp
 
 function parseWaitArguments(others: readonly string[], values: OptionValues): WaitArguments {
   const hasExtras =
-    others.length > 0 || values.port !== undefined || values['until-reviews-end'] !== undefined;
+    others.length > 0 || values.port !== undefined || values['for-review'] !== undefined;
 
   if (hasExtras) throw new UserError('pairview wait takes no folder, and only --idle-minutes.');
 
@@ -88,7 +89,7 @@ function readArguments(args: readonly string[]): {
       options: {
         port: { type: 'string' },
         'idle-minutes': { type: 'string' },
-        'until-reviews-end': { type: 'boolean' },
+        'for-review': { type: 'string' },
       },
     });
   } catch (error) {
@@ -107,6 +108,14 @@ function parsePort(text: string | undefined): number {
   if (!isValid) throw new UserError(`The port must be a number from 1 to ${String(MAX_PORT)}.`);
 
   return port;
+}
+
+function parseReviewId(text: string | undefined): string | null {
+  if (text === undefined) return null;
+
+  if (text === '') throw new UserError('--for-review needs the id of a review.');
+
+  return text;
 }
 
 function parseIdleMinutes(text: string | undefined): number {

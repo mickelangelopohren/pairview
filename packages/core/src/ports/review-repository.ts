@@ -10,7 +10,6 @@ export type ReviewNotFound = 'review-not-found';
 export interface ReviewRepository {
   findById(reviewId: string): Promise<Review | null>;
   findByRepo(repoPath: string): Promise<readonly Review[]>;
-  hasActive(): Promise<boolean>;
   findOrCreate(target: ReviewTarget, create: () => Review): Promise<Review>;
   update<Failure>(
     reviewId: string,

@@ -29,6 +29,8 @@ export interface SessionState {
   readonly error: string | null;
   readonly busy: boolean;
   readonly endingSettings: EndingSettings;
+  // Pairview stops in a few seconds, since the review that ended was the last one.
+  readonly closing: boolean;
 }
 
 type SavedComparisons = Pick<Storage, 'getItem' | 'setItem'>;
@@ -42,6 +44,7 @@ export class ReviewSession {
     error: null,
     busy: false,
     endingSettings: { askBeforeEnding: true, askBeforeEndingWithUnsentComments: true },
+    closing: false,
   };
   private readonly listeners = new Set<() => void>();
 
@@ -106,7 +109,8 @@ export class ReviewSession {
     return this.runBusy(async () => {
       const { review } = this.getLoaded();
       const ended = await this.client.endReview(review.id, { allowUnsentComments });
-      this.update({ loaded: { ...this.getLoaded(), review: ended } });
+      const closing = await this.readClosing();
+      this.update({ loaded: { ...this.getLoaded(), review: ended }, closing });
     });
   }
 
@@ -160,6 +164,17 @@ export class ReviewSession {
       const review = await change(this.getLoaded().review);
       this.update({ loaded: { ...this.getLoaded(), review } });
     });
+  }
+
+  // The review has ended already, so a status that cannot be read only means no closing message.
+  private async readClosing(): Promise<boolean> {
+    try {
+      const { closing } = await this.client.getStatus();
+
+      return closing;
+    } catch {
+      return false;
+    }
   }
 
   private async load({ review, snapshot }: LoadedReviewResponse): Promise<void> {

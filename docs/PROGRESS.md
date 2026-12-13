@@ -2,6 +2,30 @@
 
 One entry per work session, newest first. Each entry says what was done, what is next, and which decisions are open, so any session (human or agent) can resume from here.
 
+## 2026-12-13 — Session 9: Pairview opens and closes itself
+
+**Done**
+
+- The page writes its address, with the token, to the config folder (#41). `start_review` opens the review in the browser (#42), and starts the page first when none is running (#43).
+- A page started by `start_review` stops by itself (#44) and tells the browser it is closing (#45).
+- #46: after ending a review in such a page, the browser shows "Review ended. Pairview is closing." When the page cannot be reached, the message says to ask the agent to start a review or to run `pairview` in a terminal.
+- #46: the page stops once the reviews it has shown have ended, not once every review has. `start_review` starts it with `--for-review <id>`, which replaces `--until-reviews-end`; reviews left active in other projects no longer keep it running. Tested by hand in the terminal, the browser and the VS Code extension.
+
+**Decided**
+
+- Reviews are individual. A page started by `start_review` follows the reviews it opened: when you are done with a review, you end it, and the page closes. One page serves every review it opens, so it waits until all of them have ended, and never cuts off a review still going. A review left active in another project never keeps it running.
+- This replaces Session 8's "the page stops once no active review is left". #44 built that rule, which treated all reviews as one shared thing, so #46 had to undo parts of it. Lesson: settle what a rule counts before building it.
+
+**Next**
+
+1. `list_reviews` says whether each review is active or ended. Without it, an agent sees several reviews of one branch and cannot tell which one is still going.
+2. PR 8: the Claude Code plugin (Stop hook, `pairview mcp`, start and end commands) and install docs. Check there whether `/clear` restarts MCP servers: if not, a `start_review` after `/clear` stores the old session id.
+3. Prepare v0.1 for npm.
+
+**Open decisions**
+
+- macOS: the hook way of finding Claude's pid is not tested there.
+
 ## 2026-12-12 — Session 8: review session build
 
 **Done**
@@ -30,7 +54,6 @@ One entry per work session, newest first. Each entry says what was done, what is
 **Open decisions**
 
 - macOS: the hook way of finding Claude's pid is not tested there.
-- Install docs: approve `end_review` once per project, or add the allow rule during setup.
 - Revise library choices (such as an ORM) at some point, not now.
 
 ## 2026-12-12 — Session 7: review session spikes finished
@@ -59,7 +82,6 @@ One entry per work session, newest first. Each entry says what was done, what is
 **Open decisions**
 
 - macOS: the hook way of finding Claude's pid should work there, but it is not tested.
-- Install docs: approve `end_review` once per project, or add the allow rule during setup.
 
 ## 2026-12-10 — Session 6: review loop spikes
 

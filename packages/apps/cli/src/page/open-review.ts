@@ -19,7 +19,8 @@ export interface PageStartLimits {
 export interface OpenReviewDependencies {
   readonly addressFile: AddressFile;
   readonly browserCommands: readonly BrowserCommand[];
-  readonly startPage: () => void;
+  // Given the review, so the page knows it is shown before the browser opens it.
+  readonly startPage: (reviewId: string) => void;
   readonly limits?: PageStartLimits;
 }
 
@@ -27,7 +28,7 @@ const DEFAULT_LIMITS: PageStartLimits = Object.freeze({ startMs: 10_000, pollMs:
 
 export function createOpenReview(dependencies: OpenReviewDependencies): OpenReview {
   return async (reviewId) => {
-    const page = await findOrStartPage(dependencies);
+    const page = await findOrStartPage(dependencies, reviewId);
 
     if (page === null) return { outcome: 'no-page' };
 
@@ -38,16 +39,15 @@ export function createOpenReview(dependencies: OpenReviewDependencies): OpenRevi
   };
 }
 
-async function findOrStartPage({
-  addressFile,
-  startPage,
-  limits = DEFAULT_LIMITS,
-}: OpenReviewDependencies): Promise<PageAddress | null> {
+async function findOrStartPage(
+  { addressFile, startPage, limits = DEFAULT_LIMITS }: OpenReviewDependencies,
+  reviewId: string,
+): Promise<PageAddress | null> {
   const running = await findRunningPage(addressFile);
 
   if (running !== null) return running;
 
-  startPage();
+  startPage(reviewId);
 
   return waitForPage(addressFile, limits);
 }

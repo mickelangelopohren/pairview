@@ -23,7 +23,7 @@ async function waitUntilRemoved(path: string): Promise<void> {
 
 function createAppOptions(
   port: number,
-  untilReviewsEnd: AppOptions['untilReviewsEnd'] = null,
+  startedForReview: AppOptions['startedForReview'] = null,
 ): AppOptions {
   const rootDir = createTempFolder();
   const settingsFile = new SettingsFile(join(rootDir, 'settings.json'));
@@ -35,7 +35,7 @@ function createAppOptions(
     port,
     webFolder: '/missing',
     addressFile: new AddressFile(join(rootDir, 'address.json'), process.pid),
-    untilReviewsEnd,
+    startedForReview,
   };
 }
 
@@ -73,8 +73,9 @@ describe('startApp', () => {
     expect(existsSync(addressPath)).toBe(false);
   });
 
-  it('stops by itself once no review is active, when started for a review', async () => {
-    const options = createAppOptions(ANY_FREE_PORT, QUICK_REVIEWS_END);
+  it('stops by itself once the review it was started for is not active', async () => {
+    const startedForReview = { reviewId: 'missing', limits: QUICK_REVIEWS_END };
+    const options = createAppOptions(ANY_FREE_PORT, startedForReview);
     const app = await startApp(options);
     const addressPath = join(options.rootFolder.path, 'address.json');
 
@@ -82,6 +83,18 @@ describe('startApp', () => {
 
     expect(existsSync(addressPath)).toBe(false);
     await expect(fetch(new URL(app.url).origin)).rejects.toThrow();
+  });
+
+  it('keeps running while the review it was started for is active', async () => {
+    const agentSide = await TestApp.start();
+    const reviewId = await agentSide.storeReviewAsAgent();
+    const startedForReview = { reviewId, limits: QUICK_REVIEWS_END };
+    const { databasePath } = agentSide;
+
+    const app = await TestApp.start({ startedForReview, databasePath });
+    await sleep(QUICK_REVIEWS_END.graceMs * 3);
+
+    expect(existsSync(app.addressPath)).toBe(true);
   });
 
   it('keeps running with no active review, when the user started it', async () => {

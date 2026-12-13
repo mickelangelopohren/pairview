@@ -9,6 +9,7 @@ import {
   type LoadedReviewSummary,
   type ReviewTargetResponse,
 } from '@pairview/shared';
+import type { OpenedReviews } from '../page/opened-reviews.js';
 import type { ProjectRegistry } from '../project-registry.js';
 import type { UseCases } from '../use-cases.js';
 import { findRepoPath } from './find-repo-path.js';
@@ -18,6 +19,7 @@ import { unwrap } from './use-case-errors.js';
 export function registerReviewRoutes(
   api: Api,
   projects: ProjectRegistry,
+  openedReviews: OpenedReviews,
   { openReview, refreshReview, sendReview, endReview, exportForAgent, findReview }: UseCases,
 ): void {
   api.post('/reviews', { schema: { body: openReviewBody } }, async (request) => {
@@ -25,6 +27,8 @@ export function registerReviewRoutes(
     const repoPath = await findRepoPath(projects, repoId);
     const result = await openReview({ repoPath, baseRef, headRef });
     const loadedReview = unwrap(result);
+
+    openedReviews.add(loadedReview.review.id);
 
     return summarize(loadedReview);
   });
@@ -38,6 +42,8 @@ export function registerReviewRoutes(
       const result = await findReview(reviewId);
       const { repoPath, baseRef, headRef } = unwrap(result);
       const { repoId, name } = projects.rememberReviewed(repoPath);
+
+      openedReviews.add(reviewId);
 
       return { repoId, projectName: name, baseRef, headRef };
     },

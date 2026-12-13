@@ -1,9 +1,13 @@
+import { createOpenReview } from '@pairview/core';
+import { GitCli } from '@pairview/git-cli';
 import type {
   ChangedFilesResponse,
   LoadedReviewResponse,
   ProjectsResponse,
   ReviewResponse,
 } from '@pairview/shared';
+import { SqliteStorage } from '@pairview/storage-sqlite';
+import { randomUUID } from 'node:crypto';
 import { expect, onTestFinished } from 'vitest';
 import { AddressFile } from '../../../src/page/address-file.js';
 import { RootFolder } from '../../../src/root-folder.js';
@@ -17,7 +21,9 @@ const NO_WEB_FOLDER = '/missing';
 
 export interface TestAppOptions {
   readonly webFolder?: string;
-  readonly untilReviewsEnd?: AppOptions['untilReviewsEnd'];
+  readonly startedForReview?: AppOptions['startedForReview'];
+  // Shares another app's database, as the page and the MCP server do.
+  readonly databasePath?: string;
 }
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -38,11 +44,14 @@ export class TestApp {
   ) {}
 
   static async start(options: TestAppOptions = {}): Promise<TestApp> {
-    const { webFolder = NO_WEB_FOLDER, untilReviewsEnd = null } = options;
-    const rootDir = createTempFolder();
     const configFolder = createTempFolder();
+    const {
+      webFolder = NO_WEB_FOLDER,
+      startedForReview = null,
+      databasePath = `${configFolder}/pairview.db`,
+    } = options;
+    const rootDir = createTempFolder();
     const project = new TestProject(rootDir, 'shop');
-    const databasePath = `${configFolder}/pairview.db`;
     const settingsFile = new SettingsFile(`${configFolder}/settings.json`);
     const addressPath = `${configFolder}/address.json`;
     const app = await startApp({
@@ -52,7 +61,7 @@ export class TestApp {
       port: ANY_FREE_PORT,
       webFolder,
       addressFile: new AddressFile(addressPath, process.pid),
-      untilReviewsEnd,
+      startedForReview,
     });
 
     onTestFinished(() => app.close());
@@ -96,6 +105,27 @@ export class TestApp {
     const repoId = await this.findRepoId();
 
     return this.callOk('POST', '/reviews', { repoId, baseRef: 'main', headRef: 'feature' });
+  }
+
+  // What an agent's start_review does: the review is stored without the web app, here for a
+  // project outside the projects folder.
+  async storeReviewAsAgent(): Promise<string> {
+    const project = new TestProject(createTempFolder(), 'blog');
+    const storage = new SqliteStorage(this.databasePath);
+    const openReview = createOpenReview({
+      git: new GitCli(),
+      reviews: storage.reviews,
+      snapshots: storage.snapshots,
+      clock: { now: () => new Date() },
+      ids: { generate: () => randomUUID() },
+    });
+    const target = { repoPath: project.path, baseRef: 'main', headRef: 'feature' };
+    const opened = await openReview(target);
+    storage.close();
+
+    if (!opened.ok) throw new Error(opened.error);
+
+    return opened.value.review.id;
   }
 
   async comment({ review }: LoadedReviewResponse, body: string): Promise<ReviewResponse> {

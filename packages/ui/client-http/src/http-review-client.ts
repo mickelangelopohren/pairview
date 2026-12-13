@@ -24,7 +24,8 @@ import { ClientError, type ReviewClient } from '@pairview/web/client';
 
 type Method = 'DELETE' | 'PATCH' | 'POST' | 'PUT';
 
-const NO_CONNECTION = 'Pairview is not running. Start it again in the terminal.';
+const NO_CONNECTION =
+  'Pairview has closed. To keep reviewing, ask your agent to start a review, or run pairview in a terminal.';
 const UNKNOWN_FAILURE = 'Pairview could not answer. See the terminal for details.';
 
 export class HttpReviewClient implements ReviewClient {

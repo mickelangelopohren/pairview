@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactElement } from 're
 import { useClient } from '../client/client-context.js';
 import type { ChangeSettings, Settings } from '../settings/settings.js';
 import type { Target } from '../start/target.js';
+import { ClosingPage } from './closing-page.js';
 import { LoadedReviewPage } from './loaded-review-page.js';
 import { ReviewSession } from './review-session.js';
 import { SessionContext } from './session-context.js';
@@ -17,7 +18,7 @@ export function ReviewPage(props: ReviewPageProps): ReactElement {
   const { target, onLeave } = props;
   const client = useClient();
   const [session] = useState(() => new ReviewSession(client, localStorage));
-  const { loaded, error, busy, endingSettings } = useSyncExternalStore(
+  const { loaded, error, busy, endingSettings, closing } = useSyncExternalStore(
     session.subscribe,
     session.getState,
   );
@@ -25,6 +26,8 @@ export function ReviewPage(props: ReviewPageProps): ReactElement {
   useEffect(() => {
     void session.open(target);
   }, [session, target]);
+
+  if (closing) return <ClosingPage />;
 
   if (loaded === null) {
     return (

@@ -1,4 +1,4 @@
-import type { HasActiveReview } from '@pairview/core';
+import type { HasOpenedReviewActive } from './opened-reviews.js';
 
 export interface ReviewsEndLimits {
   readonly checkMs: number;
@@ -12,11 +12,11 @@ export interface ReviewsEndWatch {
 
 // Reviews also end through the MCP server, another process, so the page checks the database.
 export function watchReviewsEnd(
-  hasActiveReview: HasActiveReview,
+  hasOpenedReviewActive: HasOpenedReviewActive,
   limits: ReviewsEndLimits,
   onReviewsEnd: () => void,
 ): ReviewsEndWatch {
-  const watcher = new ReviewsEndWatcher(hasActiveReview, limits, onReviewsEnd);
+  const watcher = new ReviewsEndWatcher(hasOpenedReviewActive, limits, onReviewsEnd);
 
   watcher.scheduleCheck();
 
@@ -30,7 +30,7 @@ class ReviewsEndWatcher implements ReviewsEndWatch {
   private stopped = false;
 
   constructor(
-    private readonly hasActiveReview: HasActiveReview,
+    private readonly hasOpenedReviewActive: HasOpenedReviewActive,
     private readonly limits: ReviewsEndLimits,
     private readonly onReviewsEnd: () => void,
   ) {}
@@ -82,7 +82,7 @@ class ReviewsEndWatcher implements ReviewsEndWatch {
   // A database the page cannot read now is no reason to stop: the next check tries again.
   private async readHasActive(): Promise<boolean> {
     try {
-      return await this.hasActiveReview();
+      return await this.hasOpenedReviewActive();
     } catch {
       return true;
     }
