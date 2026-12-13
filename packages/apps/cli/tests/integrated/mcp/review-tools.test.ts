@@ -10,6 +10,8 @@ interface ListedReview {
   readonly id: string;
   readonly baseRef: string;
   readonly headRef: string;
+  readonly status: string;
+  readonly endedAt: string | null;
   readonly openRoundNumber: number;
   readonly sentRounds: readonly { readonly id: string; readonly commentCount: number }[];
 }
@@ -52,10 +54,23 @@ describe('list_reviews', () => {
         id: reviewId,
         baseRef: 'main',
         headRef: 'feature',
+        status: 'active',
+        endedAt: null,
         openRoundNumber: 2,
         sentRounds: [expect.objectContaining({ number: 1, commentCount: 1 })],
       }),
     ]);
+  });
+
+  it('says that a review has ended, and when', async () => {
+    const { app, client } = await startWithClient();
+    const reviewId = await sendFirstRound(app);
+    await app.callOk('POST', `/reviews/${reviewId}/end`, { allowUnsentComments: true });
+
+    const [review] = await listReviews(client, app.project.path);
+
+    expect(review?.status).toBe('ended');
+    expect(review?.endedAt).not.toBeNull();
   });
 
   it('says when the project has no reviews yet', async () => {
