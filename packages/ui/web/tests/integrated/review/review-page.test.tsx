@@ -93,14 +93,12 @@ describe('ReviewPage', () => {
 
     await screen.getByRole('button', { name: /^Send review/ }).click();
     await screen.getByRole('button', { name: 'Send round 1' }).click();
-    await expect.element(screen.getByRole('heading', { name: 'Round 1 sent' })).toBeVisible();
-    await screen.getByRole('dialog').getByRole('button', { name: 'Copy for agent' }).click();
+    await expect.element(screen.getByText('Round 2')).toBeVisible();
+    await screen.getByRole('button', { name: 'Copy for agent' }).click();
     expect(writeText).toHaveBeenCalledExactlyOnceWith(
       '# Round 1\n- src/cart.ts: Name it cartTotal',
     );
-    await screen.getByRole('button', { name: 'Close' }).click();
 
-    await expect.element(screen.getByText('Round 2')).toBeVisible();
     await expect
       .element(screen.getByRole('button', { name: 'Since last round' }))
       .toHaveAttribute('aria-pressed', 'true');
