@@ -109,12 +109,13 @@ describe('start_review', () => {
     expect(text).toContain(`open this link to write the review: ${link}`);
   });
 
-  it('asks the user to run Pairview when it is not running', async () => {
+  it('asks the user to run Pairview when its page could not start', async () => {
     const { app, client } = await startWithClient();
 
     const text = await startReview(app, client);
 
-    expect(text).toContain('run pairview in a terminal if it is not running');
+    expect(text).toContain('Pairview could not start its page.');
+    expect(text).toContain('run pairview in a terminal');
   });
 
   it('continues the review open in the web app, without replaying its sent rounds', async () => {

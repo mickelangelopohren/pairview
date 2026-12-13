@@ -8,6 +8,7 @@ import { startMcpServer } from './mcp/start-mcp-server.js';
 import { AddressFile } from './page/address-file.js';
 import { listBrowserCommands } from './page/open-in-browser.js';
 import { createOpenReview } from './page/open-review.js';
+import { startPageProcess, type PageProcess } from './page/start-page-process.js';
 import { parseArguments, type WaitArguments, type WebArguments } from './parse-arguments.js';
 import { RootFolder } from './root-folder.js';
 import { SettingsFile } from './settings-file.js';
@@ -60,9 +61,17 @@ async function runMcpServer(configFolder: string, databasePath: string): Promise
   const sessionId = readSessionId(process.env.CLAUDE_CODE_SESSION_ID);
   const addressFile = new AddressFile(join(configFolder, ADDRESS_FILE), process.pid);
   const browserCommands = listBrowserCommands(process.env.BROWSER, process.platform);
-  const openReview = createOpenReview(addressFile, browserCommands);
+  const startPage = (): void => {
+    startPageProcess(findOwnPageProcess());
+  };
+  const openReview = createOpenReview({ addressFile, browserCommands, startPage });
 
   await startMcpServer({ databasePath, version, transport, sessionId, userSettings, openReview });
+}
+
+// The page runs from this same script, so it is always the same version as this server.
+function findOwnPageProcess(): PageProcess {
+  return { command: process.execPath, args: [process.argv[1] ?? ''] };
 }
 
 // Claude Code gives the servers it starts the id of their session.
