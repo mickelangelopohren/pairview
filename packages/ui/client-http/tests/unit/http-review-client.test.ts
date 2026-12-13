@@ -87,6 +87,15 @@ describe('HttpReviewClient', () => {
     expect(fetchFromServer).toHaveBeenCalledWith('/api/settings', { headers });
   });
 
+  it('reads whether Pairview is closing', async () => {
+    answer({ closing: true });
+
+    await expect(client.getStatus()).resolves.toEqual({ closing: true });
+
+    const headers = { authorization: 'Bearer secret' };
+    expect(fetchFromServer).toHaveBeenCalledWith('/api/status', { headers });
+  });
+
   it('changes the settings', async () => {
     const settings = { askBeforeEnding: false };
     answer(settings);

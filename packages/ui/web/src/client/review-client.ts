@@ -16,6 +16,7 @@ import type {
   SendReviewBody,
   SetViewedBody,
   SettingsResponse,
+  StatusResponse,
 } from '@pairview/shared';
 
 // Every method rejects with a ClientError when the backend refuses the request.
@@ -24,6 +25,7 @@ export interface ReviewClient {
   changeProjectsFolder(path: string): Promise<ProjectsFolderResponse>;
   getSettings(): Promise<SettingsResponse>;
   changeSettings(changes: ChangeSettingsBody): Promise<SettingsResponse>;
+  getStatus(): Promise<StatusResponse>;
   listProjects(): Promise<ProjectsResponse>;
   listRefs(repoId: string): Promise<RefsResponse>;
   findReviewTarget(reviewId: string): Promise<ReviewTargetResponse>;

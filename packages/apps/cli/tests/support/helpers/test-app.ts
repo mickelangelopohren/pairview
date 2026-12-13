@@ -8,12 +8,17 @@ import { expect, onTestFinished } from 'vitest';
 import { AddressFile } from '../../../src/page/address-file.js';
 import { RootFolder } from '../../../src/root-folder.js';
 import { SettingsFile } from '../../../src/settings-file.js';
-import { startApp, type RunningApp } from '../../../src/start-app.js';
+import { startApp, type AppOptions, type RunningApp } from '../../../src/start-app.js';
 import { UserSettings } from '../../../src/user-settings.js';
 import { createTempFolder, TestProject } from './test-project.js';
 
 const ANY_FREE_PORT = 0;
 const NO_WEB_FOLDER = '/missing';
+
+export interface TestAppOptions {
+  readonly webFolder?: string;
+  readonly untilReviewsEnd?: AppOptions['untilReviewsEnd'];
+}
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -32,7 +37,8 @@ export class TestApp {
     private readonly app: RunningApp,
   ) {}
 
-  static async start(webFolder = NO_WEB_FOLDER): Promise<TestApp> {
+  static async start(options: TestAppOptions = {}): Promise<TestApp> {
+    const { webFolder = NO_WEB_FOLDER, untilReviewsEnd = null } = options;
     const rootDir = createTempFolder();
     const configFolder = createTempFolder();
     const project = new TestProject(rootDir, 'shop');
@@ -46,7 +52,7 @@ export class TestApp {
       port: ANY_FREE_PORT,
       webFolder,
       addressFile: new AddressFile(addressPath, process.pid),
-      untilReviewsEnd: null,
+      untilReviewsEnd,
     });
 
     onTestFinished(() => app.close());

@@ -188,6 +188,7 @@ The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Ea
 | PUT    | `/api/projects-folder`                                | none: changes that folder (body: path)                                                       |
 | GET    | `/api/settings`                                       | none: the user's settings                                                                    |
 | PUT    | `/api/settings`                                       | none: changes them (body: the settings)                                                      |
+| GET    | `/api/status`                                         | hasActiveReview: `closing` when started for reviews and none is active                       |
 | GET    | `/api/projects`                                       | listProjects                                                                                 |
 | GET    | `/api/projects/:repoId/refs`                          | listRefs                                                                                     |
 | POST   | `/api/reviews`                                        | openReview (body: repoId, baseRef, headRef)                                                  |

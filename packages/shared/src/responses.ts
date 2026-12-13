@@ -23,6 +23,11 @@ export interface SettingsResponse {
   readonly askBeforeEndingWithUnsentComments: boolean;
 }
 
+// Closing when Pairview was started for reviews and none is active: it stops in a few seconds.
+export interface StatusResponse {
+  readonly closing: boolean;
+}
+
 export interface ProjectSummary {
   readonly repoId: string;
   readonly name: string;

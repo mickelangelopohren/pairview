@@ -51,7 +51,15 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   });
   const token = createSessionToken();
   const webAssets = readWebAssets(webFolder);
-  const server = createServer({ rootFolder, userSettings, token, useCases, webAssets });
+  const closesWhenReviewsEnd = untilReviewsEnd !== null;
+  const server = createServer({
+    rootFolder,
+    userSettings,
+    token,
+    useCases,
+    webAssets,
+    closesWhenReviewsEnd,
+  });
 
   // Started before listening: hooks cannot be added after it, and onClose must stop the watch.
   const reviewsEndWatch = startReviewsEndWatch(server, useCases.hasActiveReview, untilReviewsEnd);
