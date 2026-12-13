@@ -5,6 +5,7 @@ import type {
   ReviewResponse,
 } from '@pairview/shared';
 import { expect, onTestFinished } from 'vitest';
+import { AddressFile } from '../../../src/address-file.js';
 import { RootFolder } from '../../../src/root-folder.js';
 import { SettingsFile } from '../../../src/settings-file.js';
 import { startApp } from '../../../src/start-app.js';
@@ -27,6 +28,7 @@ export class TestApp {
     readonly token: string,
     readonly project: TestProject,
     readonly databasePath: string,
+    readonly addressPath: string,
   ) {}
 
   static async start(webFolder = NO_WEB_FOLDER): Promise<TestApp> {
@@ -35,12 +37,14 @@ export class TestApp {
     const project = new TestProject(rootDir, 'shop');
     const databasePath = `${configFolder}/pairview.db`;
     const settingsFile = new SettingsFile(`${configFolder}/settings.json`);
+    const addressPath = `${configFolder}/address.json`;
     const app = await startApp({
       rootFolder: RootFolder.open(rootDir, settingsFile),
       userSettings: new UserSettings(settingsFile),
       databasePath,
       port: ANY_FREE_PORT,
       webFolder,
+      addressFile: new AddressFile(addressPath, process.pid),
     });
 
     onTestFinished(() => app.close());
@@ -48,7 +52,7 @@ export class TestApp {
     const { origin, hash } = new URL(app.url);
     const token = hash.replace('#token=', '');
 
-    return new TestApp(origin, token, project, databasePath);
+    return new TestApp(origin, token, project, databasePath, addressPath);
   }
 
   async call(method: Method, path: string, body?: unknown): Promise<ApiResponse> {

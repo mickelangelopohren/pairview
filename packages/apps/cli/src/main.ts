@@ -3,6 +3,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { readFileSync } from 'node:fs';
 import { text as readStream } from 'node:stream/consumers';
 import { join } from 'node:path';
+import { AddressFile } from './address-file.js';
 import { findConfigFolder } from './config-folder.js';
 import { startMcpServer } from './mcp/start-mcp-server.js';
 import { parseArguments, type WaitArguments, type WebArguments } from './parse-arguments.js';
@@ -77,6 +78,7 @@ async function runWebApp(
     databasePath,
     port: args.port,
     webFolder: join(import.meta.dirname, 'web'),
+    addressFile: new AddressFile(join(configFolder, 'address.json'), process.pid),
   });
 
   closeOnExit(app);

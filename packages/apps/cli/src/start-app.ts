@@ -3,6 +3,7 @@ import { JsLineDiff } from '@pairview/line-diff';
 import { SqliteStorage } from '@pairview/storage-sqlite';
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
+import type { AddressFile } from './address-file.js';
 import { createServer } from './server/create-server.js';
 import { createSessionToken } from './server/session-token.js';
 import { createUseCases } from './use-cases.js';
@@ -19,6 +20,7 @@ export interface AppOptions {
   readonly databasePath: string;
   readonly port: number;
   readonly webFolder: string;
+  readonly addressFile: AddressFile;
 }
 
 export interface RunningApp {
@@ -27,7 +29,7 @@ export interface RunningApp {
 }
 
 export async function startApp(options: AppOptions): Promise<RunningApp> {
-  const { rootFolder, userSettings, databasePath, port, webFolder } = options;
+  const { rootFolder, userSettings, databasePath, port, webFolder, addressFile } = options;
   const storage = new SqliteStorage(databasePath);
   const useCases = createUseCases({
     git: new GitCli(),
@@ -43,11 +45,14 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   const server = createServer({ rootFolder, userSettings, token, useCases, webAssets });
 
   server.addHook('onClose', (_server, done) => {
+    addressFile.remove();
     storage.close();
     done();
   });
 
   const address = await listen(server, port);
+
+  addressFile.write({ origin: address, token });
 
   // Browsers never send what comes after the #, so the token stays out of requests and logs.
   const url = `${address}/#token=${token}`;
