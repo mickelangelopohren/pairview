@@ -10,6 +10,7 @@ One entry per work session, newest first. Each entry says what was done, what is
 - A page started by `start_review` stops by itself (#44) and tells the browser it is closing (#45).
 - #46: after ending a review in such a page, the browser shows "Review ended. Pairview is closing." When the page cannot be reached, the message says to ask the agent to start a review or to run `pairview` in a terminal.
 - #46: the page stops once the reviews it has shown have ended, not once every review has. `start_review` starts it with `--for-review <id>`, which replaces `--until-reviews-end`; reviews left active in other projects no longer keep it running. Tested by hand in the terminal, the browser and the VS Code extension.
+- #47: `list_reviews` says whether each review is active or ended, and when it ended. Ended reviews stay in the list (ADR-004).
 
 **Decided**
 
@@ -18,9 +19,8 @@ One entry per work session, newest first. Each entry says what was done, what is
 
 **Next**
 
-1. `list_reviews` says whether each review is active or ended. Without it, an agent sees several reviews of one branch and cannot tell which one is still going.
-2. PR 8: the Claude Code plugin (Stop hook, `pairview mcp`, start and end commands) and install docs. Check there whether `/clear` restarts MCP servers: if not, a `start_review` after `/clear` stores the old session id.
-3. Prepare v0.1 for npm.
+1. PR 8: the Claude Code plugin (Stop hook, `pairview mcp`, start and end commands) and install docs. Check there whether `/clear` restarts MCP servers: if not, a `start_review` after `/clear` stores the old session id.
+2. Prepare v0.1 for npm.
 
 **Open decisions**
 
