@@ -1,10 +1,10 @@
-import type { HasActiveReview } from '@pairview/core';
 import { GitCli } from '@pairview/git-cli';
 import { JsLineDiff } from '@pairview/line-diff';
 import { SqliteStorage } from '@pairview/storage-sqlite';
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { AddressFile } from './page/address-file.js';
+import { OpenedReviews, type HasOpenedReviewActive } from './page/opened-reviews.js';
 import {
   watchReviewsEnd,
   type ReviewsEndLimits,
@@ -28,7 +28,13 @@ export interface AppOptions {
   readonly webFolder: string;
   readonly addressFile: AddressFile;
   // Null for a page the user started, which runs until they stop it.
-  readonly untilReviewsEnd: ReviewsEndLimits | null;
+  readonly startedForReview: StartedForReview | null;
+}
+
+// A page start_review started stops once the reviews it has shown have all ended.
+export interface StartedForReview {
+  readonly reviewId: string;
+  readonly limits: ReviewsEndLimits;
 }
 
 export interface RunningApp {
@@ -37,7 +43,7 @@ export interface RunningApp {
 }
 
 export async function startApp(options: AppOptions): Promise<RunningApp> {
-  const { rootFolder, userSettings, databasePath, port, webFolder, addressFile, untilReviewsEnd } =
+  const { rootFolder, userSettings, databasePath, port, webFolder, addressFile, startedForReview } =
     options;
   const storage = new SqliteStorage(databasePath);
   const useCases = createUseCases({
@@ -51,18 +57,26 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   });
   const token = createSessionToken();
   const webAssets = readWebAssets(webFolder);
-  const closesWhenReviewsEnd = untilReviewsEnd !== null;
+  const openedReviews = new OpenedReviews();
+  const hasOpenedReviewActive = (): Promise<boolean> =>
+    useCases.hasActiveReview(openedReviews.list());
+
+  // Counted as shown from the start: the browser may take a while to open it.
+  if (startedForReview !== null) openedReviews.add(startedForReview.reviewId);
+
   const server = createServer({
     rootFolder,
     userSettings,
     token,
     useCases,
     webAssets,
-    closesWhenReviewsEnd,
+    closesWhenReviewsEnd: startedForReview !== null,
+    openedReviews,
+    hasOpenedReviewActive,
   });
 
   // Started before listening: hooks cannot be added after it, and onClose must stop the watch.
-  const reviewsEndWatch = startReviewsEndWatch(server, useCases.hasActiveReview, untilReviewsEnd);
+  const reviewsEndWatch = startReviewsEndWatch(server, hasOpenedReviewActive, startedForReview);
 
   server.addHook('onClose', (_server, done) => {
     reviewsEndWatch?.stop();
@@ -83,16 +97,16 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
 
 function startReviewsEndWatch(
   server: FastifyInstance,
-  hasActiveReview: HasActiveReview,
-  untilReviewsEnd: ReviewsEndLimits | null,
+  hasOpenedReviewActive: HasOpenedReviewActive,
+  startedForReview: StartedForReview | null,
 ): ReviewsEndWatch | null {
-  if (untilReviewsEnd === null) return null;
+  if (startedForReview === null) return null;
 
   const stopPage = (): void => {
     void server.close();
   };
 
-  return watchReviewsEnd(hasActiveReview, untilReviewsEnd, stopPage);
+  return watchReviewsEnd(hasOpenedReviewActive, startedForReview.limits, stopPage);
 }
 
 async function listen(server: FastifyInstance, port: number): Promise<string> {

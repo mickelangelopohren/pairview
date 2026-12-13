@@ -7,7 +7,7 @@ describe('parseArguments', () => {
       command: 'web',
       rootDir: null,
       port: 4870,
-      untilReviewsEnd: false,
+      forReviewId: null,
     });
   });
 
@@ -60,16 +60,21 @@ describe('parseArguments', () => {
     );
   });
 
-  it('reads that the page stops once no review is active', () => {
-    expect(parseArguments(['--until-reviews-end'])).toMatchObject({
+  it('reads the review the page was started for', () => {
+    expect(parseArguments(['--for-review', 'review-1'])).toMatchObject({
       command: 'web',
-      untilReviewsEnd: true,
+      forReviewId: 'review-1',
     });
   });
 
-  it('keeps stopping when reviews end for the page', () => {
-    expect(() => parseArguments(['mcp', '--until-reviews-end'])).toThrow('takes no folder');
-    expect(() => parseArguments(['wait', '--until-reviews-end'])).toThrow(
+  it('refuses a page started for no review id', () => {
+    expect(() => parseArguments(['--for-review', ''])).toThrow('needs the id of a review');
+    expect(() => parseArguments(['--for-review'])).toThrow();
+  });
+
+  it('keeps the review the page was started for to the page', () => {
+    expect(() => parseArguments(['mcp', '--for-review', 'review-1'])).toThrow('takes no folder');
+    expect(() => parseArguments(['wait', '--for-review', 'review-1'])).toThrow(
       'pairview wait takes no folder',
     );
   });

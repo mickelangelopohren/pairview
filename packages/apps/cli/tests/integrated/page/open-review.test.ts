@@ -17,17 +17,18 @@ function createReviewLinkOf(app: TestApp): string {
   return `${app.origin}/#token=${app.token}&review=review-1`;
 }
 
-// Stands in for starting the page: counts the starts and, when given a page, writes its address.
+// Stands in for starting the page: notes the review of each start and, when given a page, writes
+// its address.
 class TestPageStarter {
-  starts = 0;
+  readonly startedFor: string[] = [];
 
   constructor(
     private readonly addressPath: string,
     private readonly page: TestApp | null,
   ) {}
 
-  readonly startPage = (): void => {
-    this.starts += 1;
+  readonly startPage = (reviewId: string): void => {
+    this.startedFor.push(reviewId);
 
     if (this.page === null) return;
 
@@ -71,10 +72,10 @@ describe('openReview', () => {
 
     await openReview('review-1');
 
-    expect(starter.starts).toBe(0);
+    expect(starter.startedFor).toEqual([]);
   });
 
-  it('starts the page when none is running, then opens the review on it', async () => {
+  it('starts the page for the review when none is running, then opens it there', async () => {
     const app = await TestApp.start();
     const addressPath = join(createTempFolder(), 'address.json');
     const browser = new TestBrowser();
@@ -83,7 +84,7 @@ describe('openReview', () => {
 
     const opening = await openReview('review-1');
 
-    expect(starter.starts).toBe(1);
+    expect(starter.startedFor).toEqual(['review-1']);
     expect(opening).toEqual({ outcome: 'opened' });
     expect(browser.readLinks()).toEqual([createReviewLinkOf(app)]);
   });

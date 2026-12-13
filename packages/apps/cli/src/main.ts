@@ -12,7 +12,7 @@ import { startPageProcess, type PageProcess } from './page/start-page-process.js
 import { parseArguments, type WaitArguments, type WebArguments } from './parse-arguments.js';
 import { RootFolder } from './root-folder.js';
 import { SettingsFile } from './settings-file.js';
-import { startApp, type RunningApp } from './start-app.js';
+import { startApp, type RunningApp, type StartedForReview } from './start-app.js';
 import { UserError } from './user-error.js';
 import { UserSettings } from './user-settings.js';
 import { readHookInput } from './wait/hook-input.js';
@@ -63,8 +63,8 @@ async function runMcpServer(configFolder: string, databasePath: string): Promise
   const sessionId = readSessionId(process.env.CLAUDE_CODE_SESSION_ID);
   const addressFile = new AddressFile(join(configFolder, ADDRESS_FILE), process.pid);
   const browserCommands = listBrowserCommands(process.env.BROWSER, process.platform);
-  const startPage = (): void => {
-    startPageProcess(findOwnPageProcess());
+  const startPage = (reviewId: string): void => {
+    startPageProcess(findOwnPageProcess(reviewId));
   };
   const openReview = createOpenReview({ addressFile, browserCommands, startPage });
 
@@ -72,9 +72,11 @@ async function runMcpServer(configFolder: string, databasePath: string): Promise
 }
 
 // The page runs from this same script, so it is always the same version as this server. It stops
-// once no review is active, since it was started for one.
-function findOwnPageProcess(): PageProcess {
-  return { command: process.execPath, args: [process.argv[1] ?? '', '--until-reviews-end'] };
+// once the reviews it has shown have ended, since it was started for one.
+function findOwnPageProcess(reviewId: string): PageProcess {
+  const args = [process.argv[1] ?? '', '--for-review', reviewId];
+
+  return { command: process.execPath, args };
 }
 
 // Claude Code gives the servers it starts the id of their session.
@@ -97,12 +99,18 @@ async function runWebApp(
     port: args.port,
     webFolder: join(import.meta.dirname, 'web'),
     addressFile: new AddressFile(join(configFolder, ADDRESS_FILE), process.pid),
-    untilReviewsEnd: args.untilReviewsEnd ? REVIEWS_END_LIMITS : null,
+    startedForReview: findStartedForReview(args.forReviewId),
   });
 
   closeOnExit(app);
   console.log(`Projects folder: ${rootFolder.path}`);
   console.log(`Pairview is running at ${app.url}`);
+}
+
+function findStartedForReview(reviewId: string | null): StartedForReview | null {
+  if (reviewId === null) return null;
+
+  return { reviewId, limits: REVIEWS_END_LIMITS };
 }
 
 // Claude Code's Stop hook runs this after every turn. CLAUDE_PID is set only for hooks.

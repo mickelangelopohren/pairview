@@ -1,4 +1,5 @@
 import fastify, { type FastifyInstance } from 'fastify';
+import type { HasOpenedReviewActive, OpenedReviews } from '../page/opened-reviews.js';
 import { ProjectRegistry } from '../project-registry.js';
 import type { RootFolder } from '../root-folder.js';
 import type { WebAssets } from '../web-assets.js';
@@ -26,10 +27,13 @@ export interface ServerOptions {
   readonly useCases: UseCases;
   readonly webAssets: WebAssets;
   readonly closesWhenReviewsEnd: boolean;
+  readonly openedReviews: OpenedReviews;
+  readonly hasOpenedReviewActive: HasOpenedReviewActive;
 }
 
 export function createServer(options: ServerOptions): FastifyInstance {
-  const { rootFolder, userSettings, token, useCases, webAssets, closesWhenReviewsEnd } = options;
+  const { rootFolder, userSettings, token, useCases, webAssets } = options;
+  const { closesWhenReviewsEnd, openedReviews, hasOpenedReviewActive } = options;
   const app = fastify({
     logger: { level: 'error' },
     ajv: { customOptions: VALIDATION_OPTIONS },
@@ -44,9 +48,9 @@ export function createServer(options: ServerOptions): FastifyInstance {
       requireSessionToken(api, token);
       registerFolderRoutes(api, rootFolder, projects);
       registerSettingsRoutes(api, userSettings);
-      registerStatusRoutes(api, closesWhenReviewsEnd, useCases.hasActiveReview);
+      registerStatusRoutes(api, closesWhenReviewsEnd, hasOpenedReviewActive);
       registerProjectRoutes(api, projects, useCases);
-      registerReviewRoutes(api, projects, useCases);
+      registerReviewRoutes(api, projects, openedReviews, useCases);
       registerFileRoutes(api, useCases);
       registerCommentRoutes(api, useCases);
       done();

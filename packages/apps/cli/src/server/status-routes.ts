@@ -1,5 +1,5 @@
-import type { HasActiveReview } from '@pairview/core';
 import type { StatusResponse } from '@pairview/shared';
+import type { HasOpenedReviewActive } from '../page/opened-reviews.js';
 import type { Api } from './api.js';
 
 const NOT_CLOSING: StatusResponse = Object.freeze({ closing: false });
@@ -8,12 +8,12 @@ const NOT_CLOSING: StatusResponse = Object.freeze({ closing: false });
 export function registerStatusRoutes(
   api: Api,
   closesWhenReviewsEnd: boolean,
-  hasActiveReview: HasActiveReview,
+  hasOpenedReviewActive: HasOpenedReviewActive,
 ): void {
   api.get('/status', async (): Promise<StatusResponse> => {
     if (!closesWhenReviewsEnd) return NOT_CLOSING;
 
-    const hasActive = await hasActiveReview();
+    const hasActive = await hasOpenedReviewActive();
 
     return { closing: !hasActive };
   });

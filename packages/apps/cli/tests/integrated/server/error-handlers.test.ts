@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { OpenedReviews } from '../../../src/page/opened-reviews.js';
 import { RootFolder } from '../../../src/root-folder.js';
 import { SettingsFile } from '../../../src/settings-file.js';
 import { createServer } from '../../../src/server/create-server.js';
@@ -54,6 +55,8 @@ describe('errors', () => {
       useCases,
       webAssets: new Map(),
       closesWhenReviewsEnd: false,
+      openedReviews: new OpenedReviews(),
+      hasOpenedReviewActive: () => Promise.resolve(false),
     });
 
     const response = await server.inject({

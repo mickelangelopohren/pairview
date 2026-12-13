@@ -23,10 +23,6 @@ export class InMemoryReviews implements ReviewRepository {
     return Promise.resolve(this.all.filter((review) => review.repoPath === repoPath));
   }
 
-  hasActive(): Promise<boolean> {
-    return Promise.resolve(this.all.some((review) => review.status === REVIEW_STATUS.active));
-  }
-
   findOrCreate(target: ReviewTarget, create: () => Review): Promise<Review> {
     const review = this.all.find((existing) => isActiveFor(existing, target)) ?? create();
     this.reviews.set(review.id, review);

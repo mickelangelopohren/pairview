@@ -1,31 +1,6 @@
-import { createOpenReview } from '@pairview/core';
-import { GitCli } from '@pairview/git-cli';
 import type { LoadedReviewResponse, ReviewTargetResponse } from '@pairview/shared';
-import { SqliteStorage } from '@pairview/storage-sqlite';
-import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { TestApp } from '../../support/helpers/test-app.js';
-import { createTempFolder, TestProject } from '../../support/helpers/test-project.js';
-
-// What an agent's start_review does: the review is stored without the web app.
-async function storeReviewOfProjectOutsideRoot(app: TestApp): Promise<string> {
-  const project = new TestProject(createTempFolder(), 'blog');
-  const storage = new SqliteStorage(app.databasePath);
-  const openReview = createOpenReview({
-    git: new GitCli(),
-    reviews: storage.reviews,
-    snapshots: storage.snapshots,
-    clock: { now: () => new Date() },
-    ids: { generate: () => randomUUID() },
-  });
-  const target = { repoPath: project.path, baseRef: 'main', headRef: 'feature' };
-  const opened = await openReview(target);
-  storage.close();
-
-  if (!opened.ok) throw new Error(opened.error);
-
-  return opened.value.review.id;
-}
 
 describe('review routes', () => {
   it('opens a review without sending the file contents', async () => {
@@ -58,7 +33,7 @@ describe('review routes', () => {
 
   it('opens a linked review of a project outside the projects folder', async () => {
     const app = await TestApp.start();
-    const reviewId = await storeReviewOfProjectOutsideRoot(app);
+    const reviewId = await app.storeReviewAsAgent();
 
     const target = await app.callOk<ReviewTargetResponse>('GET', `/reviews/${reviewId}/target`);
     const { repoId, baseRef, headRef } = target;
