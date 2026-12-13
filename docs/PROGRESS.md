@@ -8,12 +8,13 @@ One entry per work session, newest first. Each entry says what was done, what is
 
 - The page writes its address, with the token, to the config folder (#41). `start_review` opens the review in the browser (#42), and starts the page first when none is running (#43).
 - A page started by `start_review` stops by itself (#44) and tells the browser it is closing (#45).
-- This PR: after ending a review in such a page, the browser shows "Review ended. Pairview is closing." When the page cannot be reached, the message says to ask the agent to start a review or to run `pairview` in a terminal.
-- This PR: the page stops once the reviews it has shown have ended, not once every review has. `start_review` starts it with `--for-review <id>`, which replaces `--until-reviews-end`; reviews left active in other projects no longer keep it running. Tested by hand in the terminal, the browser and the VS Code extension.
+- #46: after ending a review in such a page, the browser shows "Review ended. Pairview is closing." When the page cannot be reached, the message says to ask the agent to start a review or to run `pairview` in a terminal.
+- #46: the page stops once the reviews it has shown have ended, not once every review has. `start_review` starts it with `--for-review <id>`, which replaces `--until-reviews-end`; reviews left active in other projects no longer keep it running. Tested by hand in the terminal, the browser and the VS Code extension.
 
 **Decided**
 
-- The page stops per review: when you are done with a review, you end it, and a page started for it closes. One page serves every review it opens, so it waits until all of them have ended.
+- Reviews are individual. A page started by `start_review` follows the reviews it opened: when you are done with a review, you end it, and the page closes. One page serves every review it opens, so it waits until all of them have ended, and never cuts off a review still going. A review left active in another project never keeps it running.
+- This replaces Session 8's "the page stops once no active review is left". #44 built that rule, which treated all reviews as one shared thing, so #46 had to undo parts of it. Lesson: settle what a rule counts before building it.
 
 **Next**
 
