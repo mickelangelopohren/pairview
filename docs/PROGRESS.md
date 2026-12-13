@@ -12,6 +12,7 @@ One entry per work session, newest first. Each entry says what was done, what is
 - #46: the page stops once the reviews it has shown have ended, not once every review has. `start_review` starts it with `--for-review <id>`, which replaces `--until-reviews-end`; reviews left active in other projects no longer keep it running. Tested by hand in the terminal, the browser and the VS Code extension.
 - #47: `list_reviews` says whether each review is active or ended, and when it ended. Ended reviews stay in the list (ADR-004).
 - #48: the Claude Code plugin, in `plugins/claude-code` and listed in the repo's marketplace. It holds the Stop hook (`pairview wait`), the MCP server (`pairview mcp`, named `review`, so tools show as "Plugin Pairview Review") and the `/pairview:start-review` and `/pairview:end-review` commands. Tested by hand in the VS Code extension: install, start, a sent review woke the session, end.
+- #49: the send dialog closes once the round is sent; the "Copy it and paste it to your agent" step is gone. The Copy for agent button stays in the top bar.
 
 **Decided**
 
@@ -22,10 +23,9 @@ One entry per work session, newest first. Each entry says what was done, what is
 
 **Next**
 
-1. Remove the "Copy it and paste it to your agent" popup after Send review.
-2. Fix `start_review` after `/clear`. `/clear` gives the chat a new session id but keeps the MCP server, which still has the old one, so the listening stores the old id with no agent pid, and the waiter, with the new id, never matches it: sent reviews are not delivered.
-3. Install docs in the README: clone, build, `pnpm link --global`, add the marketplace, install the plugin.
-4. Reserve the `pairview` name on npm, with a small real early version (the user publishes it).
+1. Fix `start_review` after `/clear`. `/clear` gives the chat a new session id but keeps the MCP server, which still has the old one, so the listening stores the old id with no agent pid, and the waiter, with the new id, never matches it: sent reviews are not delivered.
+2. Install docs in the README: clone, build, `pnpm link --global`, add the marketplace, install the plugin.
+3. Reserve the `pairview` name on npm, with a small real early version (the user publishes it).
 
 **Open decisions**
 

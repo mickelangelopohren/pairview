@@ -84,30 +84,18 @@ describe('SendReview', () => {
     expect(sendReview).not.toHaveBeenCalled();
   });
 
-  it('sends the round and opens the next one', async () => {
+  it('sends the round and closes, with nothing to copy and paste', async () => {
     const sendReview = vi.fn(() => Promise.resolve(createReview()));
     const { screen } = await openDialog(createClient(createReview(), { sendReview }));
 
     await screen.getByRole('button', { name: 'Send round 1' }).click();
 
-    await expect.element(screen.getByRole('dialog', { name: 'Round 1 sent' })).toBeVisible();
-    await expect
-      .element(screen.getByText('Copy it and paste it to your agent. Round 2 is now open.'))
-      .toBeVisible();
-    await expect.element(screen.getByRole('button', { name: 'Copy for agent' })).toBeVisible();
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+    await expect.element(screen.getByText(/paste it to your agent/)).not.toBeInTheDocument();
     expect(sendReview).toHaveBeenCalledExactlyOnceWith('review-1', {
       roundId: 'round-1',
       snapshotId: 'snapshot-1',
     });
-  });
-
-  it('closes after sending', async () => {
-    const { screen } = await openDialog(createClient(createReview()));
-    await screen.getByRole('button', { name: 'Send round 1' }).click();
-
-    await screen.getByRole('button', { name: 'Close' }).click();
-
-    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('closes and keeps the round open when sending fails', async () => {
