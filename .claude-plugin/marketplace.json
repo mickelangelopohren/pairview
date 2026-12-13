@@ -1,0 +1,11 @@
+{
+  "name": "pairview",
+  "owner": { "name": "mickelangelopohren" },
+  "plugins": [
+    {
+      "name": "pairview",
+      "source": "./plugins/claude-code",
+      "description": "Review the agent's changes in Pairview: each review you send reaches this Claude session, which fixes its comments."
+    }
+  ]
+}

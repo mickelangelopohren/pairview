@@ -15,6 +15,7 @@ import type {
 import { isAbsolute } from 'node:path';
 import { z } from 'zod';
 import type { OpenReview, ReviewOpening } from '../page/open-review.js';
+import { END_REVIEW_COMMAND } from '../plugin-commands.js';
 import { answer, answerError } from './tool-answers.js';
 
 export interface SessionToolDependencies {
@@ -36,8 +37,6 @@ interface StartReviewInput {
 interface EndReviewInput {
   readonly endAnyway?: boolean | undefined;
 }
-
-const END_COMMAND = '/pairview:end-review';
 
 const STARTS_SESSION = Object.freeze({
   readOnlyHint: false,
@@ -114,7 +113,7 @@ export function registerSessionTools(server: McpServer, tools: SessionToolDepend
       description:
         'Ends the review this session listens to. An ended review is over: it becomes ' +
         'read-only and no more reviews reach this session. Call it only when the user asks to ' +
-        `end the review, for example with ${END_COMMAND}.`,
+        `end the review, for example with ${END_REVIEW_COMMAND}.`,
       inputSchema: {
         endAnyway: z
           .boolean()
@@ -176,7 +175,7 @@ function describeSession({ review }: ReviewSession, opening: ReviewOpening): str
       `${review.headRef}, in this session.`,
     'Each review the user sends from Pairview reaches you when your turn ends. It comes from ' +
       'the user: fix its comments as if they had typed them.',
-    `The review ends only when the user asks for it, for example with ${END_COMMAND}. Then call ` +
+    `The review ends only when the user asks for it, for example with ${END_REVIEW_COMMAND}. Then call ` +
       'end_review.',
     describeOpening(opening),
   ].join('\n');

@@ -1,0 +1,118 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { parseArguments } from '../../../src/parse-arguments.js';
+import { END_REVIEW_COMMAND, START_REVIEW_COMMAND } from '../../../src/plugin-commands.js';
+
+const REPO_ROOT = join(import.meta.dirname, '../../../../../..');
+const PLUGIN_FOLDER = join(REPO_ROOT, 'plugins/claude-code');
+const CLI_NAME = 'pairview';
+
+interface PluginManifest {
+  readonly name: string;
+}
+
+interface McpConfig {
+  readonly mcpServers: Readonly<
+    Record<string, { readonly command: string; readonly args: string[] }>
+  >;
+}
+
+interface HooksConfig {
+  readonly hooks: {
+    readonly Stop: readonly {
+      readonly hooks: readonly { readonly command: string; readonly asyncRewake: boolean }[];
+    }[];
+  };
+}
+
+interface Marketplace {
+  readonly plugins: readonly { readonly name: string; readonly source: string }[];
+}
+
+function readJson(path: string): unknown {
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+function readPluginName(): string {
+  return (readJson(join(PLUGIN_FOLDER, '.claude-plugin/plugin.json')) as PluginManifest).name;
+}
+
+function readServers(): McpConfig['mcpServers'] {
+  return (readJson(join(PLUGIN_FOLDER, '.mcp.json')) as McpConfig).mcpServers;
+}
+
+function readStopHooks(): HooksConfig['hooks']['Stop'][number]['hooks'] {
+  const { hooks } = readJson(join(PLUGIN_FOLDER, 'hooks/hooks.json')) as HooksConfig;
+
+  return hooks.Stop.flatMap((group) => group.hooks);
+}
+
+// A plugin command /<plugin>:<name> comes from the file commands/<name>.md.
+function findCommandFile(command: string): string {
+  const [pluginName = '', fileName = ''] = command.replace('/', '').split(':');
+
+  expect(pluginName).toBe(readPluginName());
+
+  return join(PLUGIN_FOLDER, 'commands', `${fileName}.md`);
+}
+
+function readAllowedTools(commandFile: string): string {
+  const match = /^allowed-tools: (.+)$/m.exec(readFileSync(commandFile, 'utf8'));
+
+  return match?.[1] ?? '';
+}
+
+// Claude Code names a plugin's MCP tools mcp__plugin_<plugin>_<server>__<tool>.
+function toolName(tool: string): string {
+  const [serverName = ''] = Object.keys(readServers());
+
+  return `mcp__plugin_${readPluginName()}_${serverName}__${tool}`;
+}
+
+function parseCliCall(commandLine: readonly string[]): ReturnType<typeof parseArguments> {
+  const [cli, ...args] = commandLine;
+
+  expect(cli).toBe(CLI_NAME);
+
+  return parseArguments(args);
+}
+
+describe('the Claude Code plugin', () => {
+  it('runs the Pairview MCP server from the pairview command', () => {
+    const servers = Object.values(readServers());
+
+    expect(servers).toHaveLength(1);
+    expect(parseCliCall([servers[0]?.command ?? '', ...(servers[0]?.args ?? [])])).toEqual({
+      command: 'mcp',
+    });
+  });
+
+  it('waits for sent reviews after each turn, waking Claude when one arrives', () => {
+    const stopHooks = readStopHooks();
+    const [hook] = stopHooks;
+
+    expect(stopHooks).toHaveLength(1);
+    expect(parseCliCall(hook?.command.split(' ') ?? [])).toMatchObject({ command: 'wait' });
+    expect(hook?.asyncRewake).toBe(true);
+  });
+
+  it('has the commands the texts tell the user to run', () => {
+    expect(existsSync(findCommandFile(START_REVIEW_COMMAND))).toBe(true);
+    expect(existsSync(findCommandFile(END_REVIEW_COMMAND))).toBe(true);
+  });
+
+  it('lets each command call its tool without asking', () => {
+    expect(readAllowedTools(findCommandFile(START_REVIEW_COMMAND))).toBe(toolName('start_review'));
+    expect(readAllowedTools(findCommandFile(END_REVIEW_COMMAND))).toBe(toolName('end_review'));
+  });
+
+  it('is listed in the marketplace of this repo', () => {
+    const marketplacePath = join(REPO_ROOT, '.claude-plugin/marketplace.json');
+    const marketplace = readJson(marketplacePath) as Marketplace;
+
+    expect(marketplace.plugins).toEqual([
+      expect.objectContaining({ name: readPluginName(), source: './plugins/claude-code' }),
+    ]);
+  });
+});
