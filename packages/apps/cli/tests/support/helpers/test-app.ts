@@ -46,6 +46,7 @@ export class TestApp {
       port: ANY_FREE_PORT,
       webFolder,
       addressFile: new AddressFile(addressPath, process.pid),
+      untilReviewsEnd: null,
     });
 
     onTestFinished(() => app.close());

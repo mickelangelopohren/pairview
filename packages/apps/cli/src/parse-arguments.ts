@@ -12,6 +12,8 @@ export interface WebArguments {
   readonly command: 'web';
   readonly rootDir: string | null;
   readonly port: number;
+  // Set when start_review starts the page: it stops once no review is active.
+  readonly untilReviewsEnd: boolean;
 }
 
 export interface McpArguments {
@@ -28,6 +30,7 @@ export type CliArguments = WebArguments | McpArguments | WaitArguments;
 interface OptionValues {
   readonly port?: string | undefined;
   readonly 'idle-minutes'?: string | undefined;
+  readonly 'until-reviews-end'?: boolean | undefined;
 }
 
 // A folder named mcp or wait can still be opened as ./mcp or ./wait.
@@ -45,7 +48,12 @@ export function parseArguments(args: readonly string[]): CliArguments {
     throw new UserError('--idle-minutes is an option of pairview wait.');
   }
 
-  return { command: 'web', rootDir: first, port: parsePort(values.port) };
+  return {
+    command: 'web',
+    rootDir: first,
+    port: parsePort(values.port),
+    untilReviewsEnd: values['until-reviews-end'] === true,
+  };
 }
 
 function parseMcpArguments(others: readonly string[], values: OptionValues): McpArguments {
@@ -57,14 +65,15 @@ function parseMcpArguments(others: readonly string[], values: OptionValues): Mcp
 }
 
 function parseWaitArguments(others: readonly string[], values: OptionValues): WaitArguments {
-  const hasExtras = others.length > 0 || values.port !== undefined;
+  const hasExtras =
+    others.length > 0 || values.port !== undefined || values['until-reviews-end'] !== undefined;
 
   if (hasExtras) throw new UserError('pairview wait takes no folder, and only --idle-minutes.');
 
   return { command: 'wait', idleMinutes: parseIdleMinutes(values['idle-minutes']) };
 }
 
-function isGiven(value: string | undefined): boolean {
+function isGiven(value: string | boolean | undefined): boolean {
   return value !== undefined;
 }
 
@@ -76,7 +85,11 @@ function readArguments(args: readonly string[]): {
     return parseArgs({
       args: [...args],
       allowPositionals: true,
-      options: { port: { type: 'string' }, 'idle-minutes': { type: 'string' } },
+      options: {
+        port: { type: 'string' },
+        'idle-minutes': { type: 'string' },
+        'until-reviews-end': { type: 'boolean' },
+      },
     });
   } catch (error) {
     if (error instanceof TypeError) throw new UserError(error.message);

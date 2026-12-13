@@ -52,6 +52,30 @@ describe('findById', () => {
   });
 });
 
+describe('hasActive', () => {
+  it('finds no active review in an empty database', async () => {
+    const { reviews } = openStorage();
+
+    expect(await reviews.hasActive()).toBe(false);
+  });
+
+  it('finds an active review', async () => {
+    const { reviews } = openStorage();
+    await reviews.findOrCreate(TARGET, aReview);
+
+    expect(await reviews.hasActive()).toBe(true);
+  });
+
+  it('finds no active review once the only one has ended', async () => {
+    const { reviews } = openStorage();
+    await reviews.findOrCreate(TARGET, aReview);
+
+    await reviews.update('review-1', () => succeed(anEndedReview()));
+
+    expect(await reviews.hasActive()).toBe(false);
+  });
+});
+
 describe('findByRepo', () => {
   it('finds nothing for a project with no reviews', async () => {
     const { reviews } = openStorage();

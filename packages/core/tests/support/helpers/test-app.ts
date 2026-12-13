@@ -9,6 +9,7 @@ import {
   createGetChangedFiles,
   createGetFileContent,
   createGetFileDiff,
+  createHasActiveReview,
   createListProjects,
   createListRefs,
   createListReviews,
@@ -31,6 +32,7 @@ import {
   type GetChangedFiles,
   type GetFileContent,
   type GetFileDiff,
+  type HasActiveReview,
   type ListProjects,
   type ListRefs,
   type ListReviews,
@@ -78,6 +80,7 @@ export class TestApp {
   readonly getFileContent: GetFileContent = createGetFileContent(this);
   readonly exportForAgent: ExportForAgent = createExportForAgent(this);
   readonly findReview: FindReview = createFindReview(this);
+  readonly hasActiveReview: HasActiveReview = createHasActiveReview(this);
   readonly startListening: StartListening = createStartListening(this);
   readonly stopListening: StopListening = createStopListening(this);
   readonly recordAgentPid: RecordAgentPid = createRecordAgentPid(this);

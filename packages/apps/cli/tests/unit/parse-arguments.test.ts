@@ -3,13 +3,18 @@ import { parseArguments } from '../../src/parse-arguments.js';
 
 describe('parseArguments', () => {
   it('needs no arguments', () => {
-    expect(parseArguments([])).toEqual({ command: 'web', rootDir: null, port: 4870 });
+    expect(parseArguments([])).toEqual({
+      command: 'web',
+      rootDir: null,
+      port: 4870,
+      untilReviewsEnd: false,
+    });
   });
 
   it('reads the folder and the port', () => {
     const args = ['~/projects', '--port', '5000'];
 
-    expect(parseArguments(args)).toEqual({ command: 'web', rootDir: '~/projects', port: 5000 });
+    expect(parseArguments(args)).toMatchObject({ rootDir: '~/projects', port: 5000 });
   });
 
   it.each(['0', '65536', 'abc', '1e3', ''])('refuses the port "%s"', (port) => {
@@ -21,7 +26,7 @@ describe('parseArguments', () => {
   });
 
   it('opens a folder named mcp when given as a path', () => {
-    expect(parseArguments(['./mcp'])).toEqual({ command: 'web', rootDir: './mcp', port: 4870 });
+    expect(parseArguments(['./mcp'])).toMatchObject({ command: 'web', rootDir: './mcp' });
   });
 
   it('refuses a folder or options after the mcp command', () => {
@@ -51,6 +56,20 @@ describe('parseArguments', () => {
   it('refuses a folder or the port after the wait command', () => {
     expect(() => parseArguments(['wait', '~/projects'])).toThrow('pairview wait takes no folder');
     expect(() => parseArguments(['wait', '--port', '5000'])).toThrow(
+      'pairview wait takes no folder',
+    );
+  });
+
+  it('reads that the page stops once no review is active', () => {
+    expect(parseArguments(['--until-reviews-end'])).toMatchObject({
+      command: 'web',
+      untilReviewsEnd: true,
+    });
+  });
+
+  it('keeps stopping when reviews end for the page', () => {
+    expect(() => parseArguments(['mcp', '--until-reviews-end'])).toThrow('takes no folder');
+    expect(() => parseArguments(['wait', '--until-reviews-end'])).toThrow(
       'pairview wait takes no folder',
     );
   });
