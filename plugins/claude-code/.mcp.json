@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "review": {
+      "command": "pairview",
+      "args": ["mcp"]
+    }
+  }
+}

@@ -1,10 +1,10 @@
+import { START_REVIEW_COMMAND } from '../plugin-commands.js';
 import type { WaitOutcome } from './wait-for-round.js';
 
 // Claude Code wakes the session when an asyncRewake hook exits with 2, and reads stderr as the
 // message. Any other way out ends quietly.
 const WAKE_CLAUDE = 2;
 const END_QUIETLY = 0;
-const START_COMMAND = '/pairview:start-review';
 
 export interface WaiterAnswer {
   readonly exitCode: number;
@@ -39,7 +39,7 @@ function describeIdleLimit(idleMinutes: number): string {
 
   return [
     `Pairview stopped listening for reviews after ${duration} with no review.`,
-    `Tell the user in one sentence that they can run ${START_COMMAND} to listen again.`,
+    `Tell the user in one sentence that they can run ${START_REVIEW_COMMAND} to listen again.`,
     'Do nothing else.',
   ].join(' ');
 }

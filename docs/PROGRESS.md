@@ -11,16 +11,21 @@ One entry per work session, newest first. Each entry says what was done, what is
 - #46: after ending a review in such a page, the browser shows "Review ended. Pairview is closing." When the page cannot be reached, the message says to ask the agent to start a review or to run `pairview` in a terminal.
 - #46: the page stops once the reviews it has shown have ended, not once every review has. `start_review` starts it with `--for-review <id>`, which replaces `--until-reviews-end`; reviews left active in other projects no longer keep it running. Tested by hand in the terminal, the browser and the VS Code extension.
 - #47: `list_reviews` says whether each review is active or ended, and when it ended. Ended reviews stay in the list (ADR-004).
+- #48: the Claude Code plugin, in `plugins/claude-code` and listed in the repo's marketplace. It holds the Stop hook (`pairview wait`), the MCP server (`pairview mcp`, named `review`, so tools show as "Plugin Pairview Review") and the `/pairview:start-review` and `/pairview:end-review` commands. Tested by hand in the VS Code extension: install, start, a sent review woke the session, end.
 
 **Decided**
 
 - Reviews are individual. A page started by `start_review` follows the reviews it opened: when you are done with a review, you end it, and the page closes. One page serves every review it opens, so it waits until all of them have ended, and never cuts off a review still going. A review left active in another project never keeps it running.
 - This replaces Session 8's "the page stops once no active review is left". #44 built that rule, which treated all reviews as one shared thing, so #46 had to undo parts of it. Lesson: settle what a rule counts before building it.
+- Pairview is used from a clone of the repo, in the Claude desktop app and the VS Code extension, which both run Claude Code, so one plugin covers both. The plugin runs the `pairview` command, which a clone provides with `pnpm link --global`. Pairview is not meant as a project dependency, but the npm name can be reserved.
+- The "Copy it and paste it to your agent" popup after Send review goes away: with the plugin, the review reaches the agent by itself. The Copy for agent button stays, for agents that cannot be woken (ADR-005).
 
 **Next**
 
-1. PR 8: the Claude Code plugin (Stop hook, `pairview mcp`, start and end commands) and install docs. Check there whether `/clear` restarts MCP servers: if not, a `start_review` after `/clear` stores the old session id.
-2. Prepare v0.1 for npm.
+1. Remove the "Copy it and paste it to your agent" popup after Send review.
+2. Fix `start_review` after `/clear`. `/clear` gives the chat a new session id but keeps the MCP server, which still has the old one, so the listening stores the old id with no agent pid, and the waiter, with the new id, never matches it: sent reviews are not delivered.
+3. Install docs in the README: clone, build, `pnpm link --global`, add the marketplace, install the plugin.
+4. Reserve the `pairview` name on npm, with a small real early version (the user publishes it).
 
 **Open decisions**
 
