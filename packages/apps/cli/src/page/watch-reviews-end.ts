@@ -52,18 +52,9 @@ class ReviewsEndWatcher implements ReviewsEndWatch {
 
     if (this.stopped) return;
 
-    if (hasActive) {
-      this.noneActiveSince = null;
-      this.scheduleCheck();
+    const reviewsEnded = this.recordCheck(hasActive);
 
-      return;
-    }
-
-    this.noneActiveSince ??= Date.now();
-
-    const noneActiveMs = Date.now() - this.noneActiveSince;
-
-    if (noneActiveMs < this.limits.graceMs) {
+    if (!reviewsEnded) {
       this.scheduleCheck();
 
       return;
@@ -71,6 +62,21 @@ class ReviewsEndWatcher implements ReviewsEndWatch {
 
     this.stop();
     this.onReviewsEnd();
+  }
+
+  // Returns true once no review has been active for the whole grace time.
+  private recordCheck(hasActive: boolean): boolean {
+    if (hasActive) {
+      this.noneActiveSince = null;
+
+      return false;
+    }
+
+    this.noneActiveSince ??= Date.now();
+
+    const noneActiveMs = Date.now() - this.noneActiveSince;
+
+    return noneActiveMs >= this.limits.graceMs;
   }
 
   // A database the page cannot read now is no reason to stop: the next check tries again.
