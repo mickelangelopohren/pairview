@@ -18,6 +18,7 @@ import type {
   SendReviewBody,
   SetViewedBody,
   SettingsResponse,
+  StatusResponse,
 } from '@pairview/shared';
 import { ClientError, type ReviewClient } from '@pairview/web/client';
 
@@ -43,6 +44,10 @@ export class HttpReviewClient implements ReviewClient {
 
   changeSettings(changes: ChangeSettingsBody): Promise<SettingsResponse> {
     return this.write('PUT', '/settings', changes);
+  }
+
+  getStatus(): Promise<StatusResponse> {
+    return this.read('/status');
   }
 
   listProjects(): Promise<ProjectsResponse> {

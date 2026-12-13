@@ -53,6 +53,7 @@ describe('errors', () => {
       token: 'token',
       useCases,
       webAssets: new Map(),
+      closesWhenReviewsEnd: false,
     });
 
     const response = await server.inject({

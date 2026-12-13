@@ -17,7 +17,7 @@ function createWebFolder(): string {
 
 describe('web routes', () => {
   it('shows the page without a token, since a browser cannot send one', async () => {
-    const app = await TestApp.start(createWebFolder());
+    const app = await TestApp.start({ webFolder: createWebFolder() });
 
     const response = await fetch(app.origin);
 
@@ -26,7 +26,7 @@ describe('web routes', () => {
   });
 
   it('serves the files of the page', async () => {
-    const app = await TestApp.start(createWebFolder());
+    const app = await TestApp.start({ webFolder: createWebFolder() });
 
     const response = await fetch(`${app.origin}/assets/app.js`);
 
@@ -35,7 +35,7 @@ describe('web routes', () => {
   });
 
   it('runs only its own scripts', async () => {
-    const app = await TestApp.start(createWebFolder());
+    const app = await TestApp.start({ webFolder: createWebFolder() });
 
     const response = await fetch(app.origin);
 
@@ -45,7 +45,7 @@ describe('web routes', () => {
   it.each(['/../secret.txt', '/%2e%2e/secret.txt', '/..%2fsecret.txt', '/missing.js'])(
     'serves nothing else: %s',
     async (path) => {
-      const app = await TestApp.start(createWebFolder());
+      const app = await TestApp.start({ webFolder: createWebFolder() });
 
       const response = await fetch(`${app.origin}${path}`);
 
