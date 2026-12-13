@@ -17,14 +17,13 @@ One entry per work session, newest first. Each entry says what was done, what is
 
 **Next**
 
-1. PR 8: the Claude Code plugin (Stop hook, `pairview mcp`, start and end commands) and install docs. Check there whether `/clear` restarts MCP servers: if not, a `start_review` after `/clear` stores the old session id.
-2. Prepare v0.1 for npm.
+1. `list_reviews` says whether each review is active or ended. Without it, an agent sees several reviews of one branch and cannot tell which one is still going.
+2. PR 8: the Claude Code plugin (Stop hook, `pairview mcp`, start and end commands) and install docs. Check there whether `/clear` restarts MCP servers: if not, a `start_review` after `/clear` stores the old session id.
+3. Prepare v0.1 for npm.
 
 **Open decisions**
 
-- `list_reviews` does not say whether a review is active or ended, so an agent cannot tell four reviews of one branch apart. Add the status if the need shows.
 - macOS: the hook way of finding Claude's pid is not tested there.
-- Install docs: approve `end_review` once per project, or add the allow rule during setup.
 
 ## 2026-12-12 — Session 8: review session build
 
@@ -54,7 +53,6 @@ One entry per work session, newest first. Each entry says what was done, what is
 **Open decisions**
 
 - macOS: the hook way of finding Claude's pid is not tested there.
-- Install docs: approve `end_review` once per project, or add the allow rule during setup.
 - Revise library choices (such as an ORM) at some point, not now.
 
 ## 2026-12-12 — Session 7: review session spikes finished
@@ -83,7 +81,6 @@ One entry per work session, newest first. Each entry says what was done, what is
 **Open decisions**
 
 - macOS: the hook way of finding Claude's pid should work there, but it is not tested.
-- Install docs: approve `end_review` once per project, or add the allow rule during setup.
 
 ## 2026-12-10 — Session 6: review loop spikes
 
