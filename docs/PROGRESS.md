@@ -38,13 +38,13 @@ One entry per work session, newest first. Each entry says what was done, what is
 **Done**
 
 - Merged the Session 6 notes (PR #27). Moved the spike scripts and logs out of the repo.
-- Spike test: start and end as tools of an MCP server, with the server started directly, through a shell and through npx. Two sessions, `/clear` mid-review, reconnect, end, end then start again, chat, busy, close, kill and idle all passed, with no waiter left running. Opus ended the review from an end phrase with only the MCP rule allowed (2 of 2; with the Bash command, 0 of 2).
+- Spike test: start and end as tools of an MCP server, with the server started directly, through a shell and through npx. Two sessions, `/clear` mid-review, reconnect, end, end then start again, chat, busy, close, kill and idle all passed, with no waiter left running. Opus ended the review when asked in the chat, with only the MCP rule allowed (2 of 2; with the Bash command, 0 of 2).
 - Found: MCP servers get `CLAUDE_CODE_SESSION_ID` but not `CLAUDE_PID`. Under npx, finding Claude by process name picked `npm exec`, and a review sent after `/clear` was lost.
 - Found: two ways find Claude's pid under every launch. The Stop hook records `CLAUDE_PID` the first time it runs for the listening session, or the server walks up its parents to the first one without its session id (Linux only).
 - Decided: start and end are tools of `pairview mcp`. The start tool stores the session id; the Stop hook records the Claude pid. The waiter stays a CLI command, `pairview wait`, since hooks run commands.
 - Spike tests run by Claude: a review arrived after a 90-minute wait; the 1-hour idle limit ran out on time and told the user; two sessions on two projects each woke only for their own; the main tests passed with Opus (11 of 11).
 - Spike tests run with the user: in the real VS Code panel a woken turn shows as "Stop hook feedback", without the review's text; in "Ask before edits" mode the woken turn stops at the edit prompt and the user can approve it; closing a desktop session stops its waiter.
-- Spike test: the hook, MCP server and commands work from a plugin (12 of 12 main tests, and by hand in VS Code). Commands get the plugin's prefix (`/pairview:start-review`), tools are named `mcp__plugin_<plugin>_<server>__<tool>`, and a plugin cannot ship allow rules, so ending from an end phrase asks once per project. A new folder still shows Claude Code's general trust prompt, which lists nothing the plugin adds.
+- Spike test: the hook, MCP server and commands work from a plugin (12 of 12 main tests, and by hand in VS Code). Commands get the plugin's prefix (`/pairview:start-review`), tools are named `mcp__plugin_<plugin>_<server>__<tool>`, and a plugin cannot ship allow rules, so ending from a request in the chat asks once per project. A new folder still shows Claude Code's general trust prompt, which lists nothing the plugin adds.
 - So the Claude Code plugin chosen in Session 1 can hold the whole review session: the Stop hook, `pairview mcp` and the start and end commands.
 - Found for the build: `start_review` must open the browser; Claude's reply should restate the comments it fixed, since the panel hides them; texts must name the plugin's real commands; the start text must say plainly what ends a review. In Auto mode Claude may edit through Bash without a prompt.
 
@@ -58,7 +58,6 @@ One entry per work session, newest first. Each entry says what was done, what is
 
 **Open decisions**
 
-- How the user chooses end phrases: typing the suggested phrase as the answer to "use this phrase?" is read either way.
 - macOS: the hook way of finding Claude's pid should work there, but it is not tested.
 - Install docs: approve `end_review` once per project, or add the allow rule during setup.
 
@@ -68,9 +67,9 @@ One entry per work session, newest first. Each entry says what was done, what is
 
 - Added `pairview mcp`, so agents can read sent reviews.
 - Spike review-loop: a Stop hook with `asyncRewake` wakes Claude when a review is sent, 2–11 s from Send review to fix.
-- Spike review-session: a review is started in one Claude session with `/start-review` and ended with `/end-review` or an end phrase. Only that session wakes, reconnect hands the review to a new session, and the waiter never stays running. All passed four times in VS Code mode, and every step once by hand in the Windows desktop app, whose Code tab runs Claude Code inside WSL.
-- Found: a Bash command with a variable is refused; end phrases need the end command allowed, in a trusted folder; the waiter must watch `CLAUDE_PID`, not a process name.
-- Decided: a review is started explicitly in one session. The waiter stops when the session closes, when the review ends, or after an idle limit. The review itself does not expire. End phrases are stored in Pairview.
+- Spike review-session: a review is started in one Claude session with `/start-review` and ended with `/end-review` or a request in the chat. Only that session wakes, reconnect hands the review to a new session, and the waiter never stays running. All passed four times in VS Code mode, and every step once by hand in the Windows desktop app, whose Code tab runs Claude Code inside WSL.
+- Found: a Bash command with a variable is refused; ending from a request in the chat needs the end command allowed, in a trusted folder; the waiter must watch `CLAUDE_PID`, not a process name.
+- Decided: a review is started explicitly in one session. The waiter stops when the session closes, when the review ends, or after an idle limit. The review itself does not expire.
 - Decided: an ended review is over. Starting again creates a new review in Pairview, unless the user asks for an old one. This changes the spec (reopening the same pair resumes it) and needs an ADR.
 - Found: `/clear` changes the session id, so the review is tied to the Claude process too.
 - Spikes are kept outside this repo: their scripts, logs and results are prototypes and evidence, not product code.
@@ -85,7 +84,6 @@ One entry per work session, newest first. Each entry says what was done, what is
 **Open decisions**
 
 - Start and end as MCP tools (recommended) or CLI commands; an MCP start tool is not tested yet.
-- How the user chooses end phrases: typing the suggested phrase as the answer to "use this phrase?" is read either way.
 
 ## 2026-12-09 — Session 5: web app tests
 
