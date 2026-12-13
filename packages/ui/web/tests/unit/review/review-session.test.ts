@@ -198,6 +198,32 @@ describe('ReviewSession', () => {
     expect(endReview).toHaveBeenCalledExactlyOnceWith('review-1', { allowUnsentComments: false });
   });
 
+  it('reads that Pairview is closing once the review ended', async () => {
+    const getStatus = () => Promise.resolve({ closing: true });
+    const session = await openSession(createFakeClient({ getStatus }));
+
+    await session.end(true);
+
+    expect(session.getState().closing).toBe(true);
+  });
+
+  it('is not closing when Pairview keeps running', async () => {
+    const session = await openSession(createFakeClient());
+
+    await session.end(true);
+
+    expect(session.getState().closing).toBe(false);
+  });
+
+  it('ends the review without a closing message when the status cannot be read', async () => {
+    const session = await openSession(createFakeClient({ getStatus: refuse }));
+
+    await expect(session.end(true)).resolves.toBe(true);
+
+    expect(session.getState()).toMatchObject({ closing: false, error: null });
+    expect(getLoaded(session).review.status).toBe('ended');
+  });
+
   it('keeps the review open when ending it fails', async () => {
     const session = await openSession(createFakeClient({ endReview: refuse }));
 

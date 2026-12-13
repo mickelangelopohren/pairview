@@ -121,9 +121,9 @@ describe('HttpReviewClient', () => {
     await expect(client.listProjects()).rejects.toThrow('Pairview could not answer.');
   });
 
-  it('says when Pairview is not running', async () => {
+  it('says when Pairview has closed', async () => {
     fetchFromServer.mockRejectedValue(new TypeError('fetch failed'));
 
-    await expect(client.listProjects()).rejects.toThrow('Pairview is not running.');
+    await expect(client.listProjects()).rejects.toThrow('Pairview has closed.');
   });
 });

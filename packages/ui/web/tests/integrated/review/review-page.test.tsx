@@ -125,6 +125,22 @@ describe('ReviewPage', () => {
     await expect.element(screen.getByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   });
 
+  it('says Pairview is closing when the last review ended', async () => {
+    const { client } = createFakeBackend([CART_FILE]);
+    const getStatus = () => Promise.resolve({ closing: true });
+    const screen = await renderReviewPage({ ...client, getStatus });
+    await expect.element(screen.getByText('export const total = 0;')).toBeVisible();
+
+    await screen.getByRole('button', { name: 'End review' }).click();
+    await screen.getByRole('dialog').getByRole('button', { name: 'End review' }).click();
+
+    await expect.element(screen.getByRole('heading', { name: 'Review ended' })).toBeVisible();
+    await expect
+      .element(screen.getByRole('status'))
+      .toHaveTextContent('Pairview is closing. You can close this tab.');
+    await expect.element(screen.getByText('export const total = 0;')).not.toBeInTheDocument();
+  });
+
   it('ends a review with an unsent comment, then shows it read-only', async () => {
     const backend = createFakeBackend([CART_FILE]);
     const screen = await renderReviewPage(backend.client);
