@@ -2,6 +2,33 @@
 
 One entry per work session, newest first. Each entry says what was done, what is next, and which decisions are open, so any session (human or agent) can resume from here.
 
+## 2026-12-14 — Session 10: reviews reach the session after /clear
+
+**Done**
+
+- Found why `start_review` after `/clear` lost sent reviews: the MCP server keeps the session id it started with and was never told Claude's pid, so it saved the review under an id the Stop hook no longer has.
+- Spiked four fixes in real Claude sessions, on Linux (WSL) and native Windows: the server's parent pid, a parent search that skips `cmd.exe`, a PostToolUse hook after `start_review`, and a SessionStart hook. The parent pid fails on Windows, where pnpm's `.cmd` launcher keeps `cmd.exe` between Claude and the server. The other three worked in every case tried: start after `/clear`, start from a chat request, and a resumed chat.
+- Fix: the plugin's SessionStart hook runs `pairview session-start` on startup, resume and `/clear`. It records which Claude process runs each session id, one file per session in the config folder's `agent-sessions/`, and removes those of Claude processes that have exited. `start_review` and `end_review` look up the pid for the server's session id at each call. Plugin version 0.0.1.
+- Checked end to end with the real plugin and `pairview`: `/clear`, start, `/clear`, send a review: Claude was woken and fixed it. The same steps on `main` saved no pid and never woke Claude.
+
+**Decided**
+
+- Use the SessionStart hook: one way on every OS, with no process search.
+- Its entries are files in the config folder, not SQLite: like the waiter claims and the address file, they are Claude-specific and short-lived, and only the CLI reads them (ADR-005). Reviews stay in SQLite.
+- Entries are removed when a session starts and finds their Claude process gone. Not by the SessionEnd hook: it also runs on `/clear`, which would remove the entry the server still needs.
+- For bugs or choices that hinge on facts not known for sure, spike several candidate fixes side by side and decide from the results.
+
+**Next**
+
+1. Merge the fix, then update the installed plugin (`/plugin update`, or reinstall) and try `/clear` during a review by hand.
+2. Install docs in the README: clone, build, `pnpm link --global`, add the marketplace, install the plugin. Name pnpm 10: pnpm 12 removed `pnpm link --global`.
+3. Reserve the `pairview` name on npm, with a small real early version (the user publishes it).
+
+**Open decisions**
+
+- Native Windows: the SessionStart hook worked there in the spike, but the real `pairview` (the waiter, paths, opening the browser) is not tested on Windows. Is native Windows a target?
+- macOS: not tested.
+
 ## 2026-12-13 — Session 9: Pairview opens and closes itself
 
 **Done**
