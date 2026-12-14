@@ -18,12 +18,13 @@ interface McpConfig {
   >;
 }
 
+interface HookGroup {
+  readonly matcher?: string;
+  readonly hooks: readonly { readonly command: string; readonly asyncRewake?: boolean }[];
+}
+
 interface HooksConfig {
-  readonly hooks: {
-    readonly Stop: readonly {
-      readonly hooks: readonly { readonly command: string; readonly asyncRewake: boolean }[];
-    }[];
-  };
+  readonly hooks: Readonly<Record<'SessionStart' | 'Stop', readonly HookGroup[]>>;
 }
 
 interface Marketplace {
@@ -42,10 +43,14 @@ function readServers(): McpConfig['mcpServers'] {
   return (readJson(join(PLUGIN_FOLDER, '.mcp.json')) as McpConfig).mcpServers;
 }
 
-function readStopHooks(): HooksConfig['hooks']['Stop'][number]['hooks'] {
+function readHookGroups(event: keyof HooksConfig['hooks']): readonly HookGroup[] {
   const { hooks } = readJson(join(PLUGIN_FOLDER, 'hooks/hooks.json')) as HooksConfig;
 
-  return hooks.Stop.flatMap((group) => group.hooks);
+  return hooks[event];
+}
+
+function readHooks(event: keyof HooksConfig['hooks']): HookGroup['hooks'] {
+  return readHookGroups(event).flatMap((group) => group.hooks);
 }
 
 // A plugin command /<plugin>:<name> comes from the file commands/<name>.md.
@@ -89,12 +94,23 @@ describe('the Claude Code plugin', () => {
   });
 
   it('waits for sent reviews after each turn, waking Claude when one arrives', () => {
-    const stopHooks = readStopHooks();
+    const stopHooks = readHooks('Stop');
     const [hook] = stopHooks;
 
     expect(stopHooks).toHaveLength(1);
     expect(parseCliCall(hook?.command.split(' ') ?? [])).toMatchObject({ command: 'wait' });
     expect(hook?.asyncRewake).toBe(true);
+  });
+
+  // Without a matcher it runs on startup, resume and /clear, so every session id of a Claude
+  // process is recorded.
+  it('records which Claude process runs each session, whenever a session starts', () => {
+    const groups = readHookGroups('SessionStart');
+    const [hook] = readHooks('SessionStart');
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.matcher).toBeUndefined();
+    expect(parseCliCall(hook?.command.split(' ') ?? [])).toEqual({ command: 'session-start' });
   });
 
   it('has the commands the texts tell the user to run', () => {

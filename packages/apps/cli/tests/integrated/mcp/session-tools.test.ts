@@ -13,6 +13,8 @@ import {
 import { createTempFolder } from '../../support/helpers/test-project.js';
 
 const SESSION = Object.freeze({ sessionId: TEST_SESSION_ID, agentPid: null });
+const AGENT_PID = 4242;
+const CLEARED_SESSION = Object.freeze({ sessionId: 'session-after-clear', agentPid: AGENT_PID });
 
 // The branches the web app's test reviews compare.
 const WEB_BRANCHES = Object.freeze({ baseRef: 'main', headRef: 'feature' });
@@ -182,6 +184,29 @@ describe('start_review', () => {
     expect(answer).toMatchObject({ isError: true });
     expect(answer.text).toContain('cannot tell which agent session this is');
     expect(await findListenedReviewId(app)).toBeNull();
+  });
+
+  // Claude Code's /clear gives the session a new id, but the server keeps the one it started with.
+  it('records the agent of the session, so the review still reaches it under a new session id', async () => {
+    const findAgentPid = (sessionId: string): number | null =>
+      sessionId === TEST_SESSION_ID ? AGENT_PID : null;
+    const { app, client } = await startWithClient({ findAgentPid });
+
+    await startReview(app, client);
+
+    const listening = await openStorage(app).listenings.findActive(CLEARED_SESSION);
+    expect(listening?.reviewId).toBe(await findListenedReviewId(app));
+  });
+
+  it('looks up the agent when the review starts, since it may be recorded after the server started', async () => {
+    let recordedAgentPid: number | null = null;
+    const { app, client } = await startWithClient({ findAgentPid: () => recordedAgentPid });
+    recordedAgentPid = AGENT_PID;
+
+    await startReview(app, client);
+
+    const listening = await openStorage(app).listenings.findActive(SESSION);
+    expect(listening?.agentPid).toBe(AGENT_PID);
   });
 });
 

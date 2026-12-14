@@ -20,7 +20,7 @@ import { answer, answerError } from './tool-answers.js';
 
 export interface SessionToolDependencies {
   // Null when the agent did not say which session started the server.
-  readonly listener: Listener | null;
+  readonly findListener: () => Listener | null;
   readonly findRepoRoot: (folder: string) => Promise<Result<string, RepoNotFound>>;
   readonly startReviewSession: StartReviewSession;
   readonly endListenedReview: EndListenedReview;
@@ -130,7 +130,9 @@ async function startReview(
   tools: SessionToolDependencies,
   { folder, baseRef, headRef }: StartReviewInput,
 ): Promise<CallToolResult> {
-  if (tools.listener === null) return answerError(NO_SESSION_ID);
+  const listener = tools.findListener();
+
+  if (listener === null) return answerError(NO_SESSION_ID);
 
   if (!isAbsolute(folder)) return answerError(`Give an absolute path, not "${folder}".`);
 
@@ -142,7 +144,7 @@ async function startReview(
     repoPath: repoRoot.value,
     baseRef: baseRef ?? null,
     headRef: headRef ?? null,
-    listener: tools.listener,
+    listener,
   });
 
   if (!started.ok) return answerError(START_ERRORS[started.error]);
@@ -156,10 +158,12 @@ async function endReview(
   tools: SessionToolDependencies,
   { endAnyway = false }: EndReviewInput,
 ): Promise<CallToolResult> {
-  if (tools.listener === null) return answerError(NO_SESSION_ID);
+  const listener = tools.findListener();
+
+  if (listener === null) return answerError(NO_SESSION_ID);
 
   const allowUnsentComments = endAnyway || !tools.asksBeforeEndingWithUnsentComments();
-  const ended = await tools.endListenedReview({ listener: tools.listener, allowUnsentComments });
+  const ended = await tools.endListenedReview({ listener, allowUnsentComments });
 
   if (!ended.ok) return answerError(END_ERRORS[ended.error]);
 

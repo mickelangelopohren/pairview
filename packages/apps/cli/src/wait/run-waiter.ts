@@ -8,6 +8,7 @@ import {
 } from '@pairview/core';
 import { SqliteStorage } from '@pairview/storage-sqlite';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { isProcessRunning } from '../process-running.js';
 import { WaiterClaim } from './waiter-claim.js';
 import {
   waitForRound,
@@ -88,11 +89,5 @@ function findClaimKey({ sessionId, agentPid }: Listener): string {
 function isAlive(pid: number | null): boolean {
   if (pid === null) return true;
 
-  try {
-    process.kill(pid, 0);
-
-    return true;
-  } catch {
-    return false;
-  }
+  return isProcessRunning(pid);
 }

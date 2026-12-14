@@ -220,7 +220,9 @@ Claude Code starts `pairview mcp`, which speaks MCP over stdio and uses the same
 
 `start_review` then opens the review in the browser. It finds the web app through the address file the app writes in the config folder; when the app is not running, it starts it in the background, from the same script, and waits up to 10 seconds for its address. A web app started this way runs with `--for-review <id>`: it remembers that review and every review it opens later, checks the database every second, and stops once none of those reviews has been active for 5 seconds, however the last one ended. Active reviews it never opened do not keep it running. A web app the user started keeps running. It tries `$BROWSER`, then `wslview` and `xdg-open` (`open` on macOS, `rundll32 url.dll,FileProtocolHandler` on Windows); when none opens, its answer gives Claude the link for the user.
 
-`end_review` asks only when the setting "Ask before ending a review with unsent comments" is on. The server is not told its agent's pid, so `start_review` stores none; `pairview wait` records it.
+`end_review` asks only when the setting "Ask before ending a review with unsent comments" is on.
+
+The server is not told its agent's pid, and keeps the session id it was started with, even after `/clear` gives the session a new one. So the plugin's SessionStart hook runs `pairview session-start` on startup, resume and `/clear`: it records which Claude process (`CLAUDE_PID`) runs that session id, in a file in the config folder's `agent-sessions/`, and removes the files of Claude processes that have exited. `start_review` and `end_review` look up the pid for the server's session id at each call, so the waiter, which has the new session id, still finds the review by the pid. Without a recorded pid, `start_review` stores none, and `pairview wait` records it when the session ids still match.
 
 Expected failures, such as a folder outside any project or a round not sent yet, come back as tool errors that tell the agent what to do next.
 

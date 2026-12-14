@@ -7,6 +7,7 @@ const DEFAULT_IDLE_MINUTES = 60;
 
 const MCP_COMMAND = 'mcp';
 const WAIT_COMMAND = 'wait';
+const SESSION_START_COMMAND = 'session-start';
 
 export interface WebArguments {
   readonly command: 'web';
@@ -26,7 +27,12 @@ export interface WaitArguments {
   readonly idleMinutes: number;
 }
 
-export type CliArguments = WebArguments | McpArguments | WaitArguments;
+// Claude Code's SessionStart hook runs it, to record which Claude process runs the session.
+export interface SessionStartArguments {
+  readonly command: 'session-start';
+}
+
+export type CliArguments = WebArguments | McpArguments | WaitArguments | SessionStartArguments;
 
 interface OptionValues {
   readonly port?: string | undefined;
@@ -34,7 +40,7 @@ interface OptionValues {
   readonly 'for-review'?: string | undefined;
 }
 
-// A folder named mcp or wait can still be opened as ./mcp or ./wait.
+// A folder named like a command can still be opened as a path, such as ./mcp or ./wait.
 export function parseArguments(args: readonly string[]): CliArguments {
   const { positionals, values } = readArguments(args);
   const [first = null, ...others] = positionals;
@@ -42,6 +48,8 @@ export function parseArguments(args: readonly string[]): CliArguments {
   if (first === MCP_COMMAND) return parseMcpArguments(others, values);
 
   if (first === WAIT_COMMAND) return parseWaitArguments(others, values);
+
+  if (first === SESSION_START_COMMAND) return parseSessionStartArguments(others, values);
 
   if (others.length > 0) throw new UserError('Choose only one projects folder.');
 
@@ -58,11 +66,24 @@ export function parseArguments(args: readonly string[]): CliArguments {
 }
 
 function parseMcpArguments(others: readonly string[], values: OptionValues): McpArguments {
-  const hasExtras = others.length > 0 || Object.values(values).some(isGiven);
-
-  if (hasExtras) throw new UserError('pairview mcp takes no folder or options.');
+  refuseExtras(MCP_COMMAND, others, values);
 
   return { command: 'mcp' };
+}
+
+function parseSessionStartArguments(
+  others: readonly string[],
+  values: OptionValues,
+): SessionStartArguments {
+  refuseExtras(SESSION_START_COMMAND, others, values);
+
+  return { command: 'session-start' };
+}
+
+function refuseExtras(command: string, others: readonly string[], values: OptionValues): void {
+  const hasExtras = others.length > 0 || Object.values(values).some(isGiven);
+
+  if (hasExtras) throw new UserError(`pairview ${command} takes no folder or options.`);
 }
 
 function parseWaitArguments(others: readonly string[], values: OptionValues): WaitArguments {

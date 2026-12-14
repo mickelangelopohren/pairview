@@ -21,6 +21,8 @@ export interface McpServerOptions {
   readonly transport: Transport;
   // Null when the agent did not say which session started the server.
   readonly sessionId: string | null;
+  // Null when the agent's process is not known for the session.
+  readonly findAgentPid: (sessionId: string) => number | null;
   readonly userSettings: UserSettings;
   readonly openReview: OpenReview;
 }
@@ -31,7 +33,8 @@ export interface RunningMcpServer {
 
 // Shares the database with the web app, which may be running at the same time.
 export async function startMcpServer(options: McpServerOptions): Promise<RunningMcpServer> {
-  const { databasePath, version, transport, sessionId, userSettings, openReview } = options;
+  const { databasePath, version, transport, sessionId, findAgentPid, userSettings, openReview } =
+    options;
   const storage = new SqliteStorage(databasePath);
   const git = new GitCli();
   const server = new McpServer({ name: 'pairview', version });
@@ -46,7 +49,7 @@ export async function startMcpServer(options: McpServerOptions): Promise<Running
     exportForAgent: createExportForAgent({ reviews }),
   });
   registerSessionTools(server, {
-    listener: findListener(sessionId),
+    findListener: createFindListener(sessionId, findAgentPid),
     findRepoRoot,
     startReviewSession: createStartReviewSession({
       git,
@@ -68,7 +71,15 @@ export async function startMcpServer(options: McpServerOptions): Promise<Running
   return { close: () => server.close() };
 }
 
-// The MCP server is not told its agent's pid; the agent's Stop hook records it (pairview wait).
-function findListener(sessionId: string | null): Listener | null {
-  return sessionId === null ? null : { sessionId, agentPid: null };
+// The server is not told its agent's pid, and the agent's hook may record it only after the server
+// has started, so it is looked up at each call.
+function createFindListener(
+  sessionId: string | null,
+  findAgentPid: (sessionId: string) => number | null,
+): () => Listener | null {
+  return () => {
+    if (sessionId === null) return null;
+
+    return { sessionId, agentPid: findAgentPid(sessionId) };
+  };
 }
