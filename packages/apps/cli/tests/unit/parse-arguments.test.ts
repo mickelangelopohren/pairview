@@ -34,6 +34,19 @@ describe('parseArguments', () => {
     expect(() => parseArguments(['mcp', '--port', '5000'])).toThrow('takes no folder or options');
   });
 
+  it('reads the session-start command', () => {
+    expect(parseArguments(['session-start'])).toEqual({ command: 'session-start' });
+  });
+
+  it('refuses a folder or options after the session-start command', () => {
+    expect(() => parseArguments(['session-start', '~/projects'])).toThrow(
+      'pairview session-start takes no folder or options',
+    );
+    expect(() => parseArguments(['session-start', '--idle-minutes', '5'])).toThrow(
+      'pairview session-start takes no folder or options',
+    );
+  });
+
   it('refuses unknown options and extra folders', () => {
     expect(() => parseArguments(['--host'])).toThrow('--host');
     expect(() => parseArguments(['a', 'b'])).toThrow('only one');

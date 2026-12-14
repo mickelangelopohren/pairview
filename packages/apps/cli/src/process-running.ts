@@ -1,0 +1,10 @@
+// Signal 0 sends nothing; it only checks that the process exists.
+export function isProcessRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+
+    return true;
+  } catch {
+    return false;
+  }
+}

@@ -4,24 +4,28 @@ import { readFileSync } from 'node:fs';
 import { text as readStream } from 'node:stream/consumers';
 import { join } from 'node:path';
 import { findConfigFolder } from './config-folder.js';
+import { AgentSessions } from './hooks/agent-sessions.js';
+import { readAgentPid, readHookInput } from './hooks/hook-input.js';
+import { recordSessionStart } from './hooks/record-session-start.js';
 import { startMcpServer } from './mcp/start-mcp-server.js';
 import { AddressFile } from './page/address-file.js';
 import { listBrowserCommands } from './page/open-in-browser.js';
 import { createOpenReview } from './page/open-review.js';
 import { startPageProcess, type PageProcess } from './page/start-page-process.js';
 import { parseArguments, type WaitArguments, type WebArguments } from './parse-arguments.js';
+import { isProcessRunning } from './process-running.js';
 import { RootFolder } from './root-folder.js';
 import { SettingsFile } from './settings-file.js';
 import { startApp, type RunningApp, type StartedForReview } from './start-app.js';
 import { UserError } from './user-error.js';
 import { UserSettings } from './user-settings.js';
-import { readHookInput } from './wait/hook-input.js';
 import { runWaiter } from './wait/run-waiter.js';
 import { describeOutcome } from './wait/waiter-messages.js';
 
 const MS_PER_MINUTE = 60_000;
 const POLL_MS = 1000;
 const ADDRESS_FILE = 'address.json';
+const AGENT_SESSIONS_FOLDER = 'agent-sessions';
 // Long enough for the page to say it is closing.
 const REVIEWS_END_LIMITS = Object.freeze({ checkMs: 1000, graceMs: 5000 });
 
@@ -51,6 +55,12 @@ async function run(): Promise<void> {
     return;
   }
 
+  if (args.command === 'session-start') {
+    await runSessionStart(configFolder);
+
+    return;
+  }
+
   await runWebApp(args, configFolder, databasePath);
 }
 
@@ -61,6 +71,8 @@ async function runMcpServer(configFolder: string, databasePath: string): Promise
   const settingsFile = new SettingsFile(join(configFolder, 'settings.json'));
   const userSettings = new UserSettings(settingsFile);
   const sessionId = readSessionId(process.env.CLAUDE_CODE_SESSION_ID);
+  const agentSessions = openAgentSessions(configFolder);
+  const findAgentPid = (id: string): number | null => agentSessions.findAgentPid(id);
   const addressFile = new AddressFile(join(configFolder, ADDRESS_FILE), process.pid);
   const browserCommands = listBrowserCommands(process.env.BROWSER, process.platform);
   const startPage = (reviewId: string): void => {
@@ -68,7 +80,15 @@ async function runMcpServer(configFolder: string, databasePath: string): Promise
   };
   const openReview = createOpenReview({ addressFile, browserCommands, startPage });
 
-  await startMcpServer({ databasePath, version, transport, sessionId, userSettings, openReview });
+  await startMcpServer({
+    databasePath,
+    version,
+    transport,
+    sessionId,
+    findAgentPid,
+    userSettings,
+    openReview,
+  });
 }
 
 // The page runs from this same script, so it is always the same version as this server. It stops
@@ -120,7 +140,10 @@ async function runWait(
   databasePath: string,
 ): Promise<void> {
   const hookText = await readStream(process.stdin);
-  const { sessionId } = readHookInput(hookText);
+  const { sessionId } = readHookInput(
+    hookText,
+    'pairview wait needs the Stop hook input on stdin.',
+  );
   const agentPid = readAgentPid(process.env.CLAUDE_PID);
   const outcome = await runWaiter({
     databasePath,
@@ -135,10 +158,17 @@ async function runWait(
   process.exitCode = exitCode;
 }
 
-function readAgentPid(value: string | undefined): number | null {
-  const pid = Number(value);
+// Claude Code's SessionStart hook runs this. It prints nothing, since Claude would read that output
+// as part of the session.
+async function runSessionStart(configFolder: string): Promise<void> {
+  const hookText = await readStream(process.stdin);
+  const hook = { hookText, agentPidText: process.env.CLAUDE_PID };
 
-  return Number.isInteger(pid) && pid > 0 ? pid : null;
+  recordSessionStart(hook, openAgentSessions(configFolder));
+}
+
+function openAgentSessions(configFolder: string): AgentSessions {
+  return new AgentSessions(join(configFolder, AGENT_SESSIONS_FOLDER), isProcessRunning);
 }
 
 function readVersion(): string {
