@@ -24,6 +24,7 @@ One entry per work session, newest first. Each entry says what was done, what is
 
 1. Install docs in the README: clone, build, `pnpm link --global`, add the marketplace, install the plugin, and how to update it (the `claude plugin` commands above). Name pnpm 10: pnpm 12 removed `pnpm link --global`.
 2. Reserve the `pairview` name on npm, with a small real early version (the user publishes it).
+3. Fix a flaky test: `write-ahead-log.test.ts` "keeps trying for the whole lock timeout" failed once (it stopped retrying after 50 ms of 300) and passed 8 reruns. Likely cause, a guess: `useWriteAheadLog` times its deadline with `Date.now()`, so a jump of the wall clock (WSL syncs it with Windows) ends the retries early. A steady clock (`performance.now()`) would fix the code, not only the test.
 
 **Open decisions**
 
