@@ -103,6 +103,10 @@ Pairview is built around one personal review workflow. If it doesn't fit yours, 
 | [linemark](https://github.com/gdaybrice/linemark)                                       | Claude Code command      | Opens a browser review from Claude Code, round after round                |
 | [VS Code agent review](https://code.visualstudio.com/docs/agents/run/review-code-edits) | Built into VS Code       | Inline feedback on agent edits, sent back to the agent                    |
 
+## License
+
+[MIT](LICENSE)
+
 ## Acknowledgments
 
 Built with the help of Claude (Anthropic).
