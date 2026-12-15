@@ -1,14 +1,14 @@
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { AddressFile } from '../../../src/page/address-file.js';
 import { createOpenReview, type OpenReviewDependencies } from '../../../src/page/open-review.js';
 import { MISSING_BROWSER, TestBrowser } from '../../support/helpers/test-browser.js';
 import { TestApp } from '../../support/helpers/test-app.js';
 import { createTempFolder } from '../../support/helpers/test-project.js';
+import { makeWallClockJump } from '../../support/helpers/wall-clock.js';
 
 const OTHER_PROCESS = 3001;
 const QUICK_LIMITS = Object.freeze({ startMs: 300, pollMs: 10 });
-const HOUR_MS = 3_600_000;
 
 function readsAddressAt(path: string): AddressFile {
   return new AddressFile(path, OTHER_PROCESS);
@@ -51,22 +51,7 @@ function createDependencies(
   };
 }
 
-// Each reading of the wall clock is an hour later than the one before.
-function makeWallClockJump(): void {
-  let now = Date.now();
-
-  vi.spyOn(Date, 'now').mockImplementation(() => {
-    now += HOUR_MS;
-
-    return now;
-  });
-}
-
 describe('openReview', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it('opens the review on the running page', async () => {
     const app = await TestApp.start();
     const browser = new TestBrowser();

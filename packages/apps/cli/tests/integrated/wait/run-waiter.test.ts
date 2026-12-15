@@ -1,10 +1,12 @@
 import { createEndReview, createStartListening, type Listener } from '@pairview/core';
 import { SqliteStorage } from '@pairview/storage-sqlite';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { runWaiter, type WaiterOptions } from '../../../src/wait/run-waiter.js';
 import { WaiterClaim } from '../../../src/wait/waiter-claim.js';
 import { TestApp } from '../../support/helpers/test-app.js';
 import { createTempFolder } from '../../support/helpers/test-project.js';
+import { makeWallClockJump } from '../../support/helpers/wall-clock.js';
 
 const POLL_MS = 20;
 const LONG_WAIT_MS = 60_000;
@@ -131,6 +133,20 @@ describe('runWaiter', () => {
 
     expect(outcome).toEqual({ kind: 'idle' });
     expect(await openStorage(app).listenings.findActive(SESSION)).toBeNull();
+  });
+
+  // The wall clock also jumps when the computer wakes, so time asleep must not count.
+  it('keeps waiting when the wall clock jumps ahead', async () => {
+    const app = await TestApp.start();
+    const loaded = await app.openReview();
+    await listen(app, loaded.review.id);
+    makeWallClockJump();
+
+    const waiting = waitIn(app);
+    await sleep(POLL_MS * 3);
+    await app.send(loaded);
+
+    expect(await waiting).toMatchObject({ kind: 'deliver' });
   });
 
   it('records the pid of the agent for its session', async () => {

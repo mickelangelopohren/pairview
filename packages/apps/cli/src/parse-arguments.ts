@@ -3,7 +3,8 @@ import { UserError } from './user-error.js';
 
 const DEFAULT_PORT = 4870;
 const MAX_PORT = 65535;
-const DEFAULT_IDLE_MINUTES = 60;
+// Long enough for a big review with breaks. The plugin's hook timeout must stay longer than this.
+const DEFAULT_IDLE_MINUTES = 480;
 
 const MCP_COMMAND = 'mcp';
 const WAIT_COMMAND = 'wait';

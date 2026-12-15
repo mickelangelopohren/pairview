@@ -52,8 +52,8 @@ describe('parseArguments', () => {
     expect(() => parseArguments(['a', 'b'])).toThrow('only one');
   });
 
-  it('reads the wait command, with an idle limit of an hour by default', () => {
-    expect(parseArguments(['wait'])).toEqual({ command: 'wait', idleMinutes: 60 });
+  it('reads the wait command, with an idle limit of 8 hours by default', () => {
+    expect(parseArguments(['wait'])).toEqual({ command: 'wait', idleMinutes: 480 });
     expect(parseArguments(['wait', '--idle-minutes', '90'])).toEqual({
       command: 'wait',
       idleMinutes: 90,
