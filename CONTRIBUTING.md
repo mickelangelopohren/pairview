@@ -16,6 +16,23 @@ pnpm check
 
 The second line downloads the browser that the web app's tests run in. On Linux it asks for your password, to install the system libraries that the browser needs.
 
+## Run your clone as the `pairview` command
+
+This replaces the npm install, so that the command and the Claude Code plugin run your own code. Use pnpm 10 exactly: pnpm 12 removed `pnpm link --global`. If you have never used pnpm for global commands, run `pnpm setup` first and open a new terminal.
+
+From the clone's folder:
+
+```bash
+pnpm build
+cd packages/apps/cli
+pnpm link --global
+cd ../../..
+claude plugin marketplace add ./
+claude plugin install pairview@pairview
+```
+
+Run `pnpm build` again after each change, and start a new Claude Code session.
+
 ## Scripts
 
 | Script            | What it does                                                                 |
