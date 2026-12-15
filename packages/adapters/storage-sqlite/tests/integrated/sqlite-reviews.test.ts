@@ -44,6 +44,17 @@ describe('findById', () => {
     expect(await reviews.findById('review-1')).toStrictEqual(aSentReview());
   });
 
+  it('reads a review saved before approvals existed as not approved', async () => {
+    const path = createDatabasePath();
+    const { reviews } = openStorage(path);
+    await reviews.findOrCreate(TARGET, anEndedReview);
+    const database = new DatabaseSync(path);
+    database.exec("UPDATE reviews SET data = json_remove(data, '$.approval')");
+    database.close();
+
+    expect(await reviews.findById('review-1')).toStrictEqual(anEndedReview());
+  });
+
   it('rejects when the database is closed', async () => {
     const storage = openStorage();
     storage.close();
@@ -175,6 +186,16 @@ describe('update', () => {
     await reviews.update('review-1', () => succeed(anEndedReview()));
 
     expect(await reviews.findById('review-1')).toStrictEqual(anEndedReview());
+  });
+
+  it('returns an approved review exactly as it was saved', async () => {
+    const { reviews } = openStorage();
+    const approvedReview = anEndedReview({ approval: { message: 'Open the PR' } });
+    await reviews.findOrCreate(TARGET, aReview);
+
+    await reviews.update('review-1', () => succeed(approvedReview));
+
+    expect(await reviews.findById('review-1')).toStrictEqual(approvedReview);
   });
 
   it('refuses a second active review of the same target', async () => {

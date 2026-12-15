@@ -4,6 +4,7 @@ import type { Review } from '../../../src/index.js';
 import {
   aReview,
   aReviewWithComment,
+  approved,
   ENDED_AT,
   ended,
   SENT_AT,
@@ -63,6 +64,7 @@ describe('listReviews', () => {
         headRef: 'feature/cart',
         status: 'active',
         endedAt: null,
+        approval: null,
         openRoundNumber: 2,
         sentRounds: [{ id: 'round-1', number: 1, sentAt: SENT_AT, commentCount: 1 }],
       },
@@ -75,6 +77,14 @@ describe('listReviews', () => {
     const [summary] = await app.listReviews(TARGET.repoPath);
 
     expect(summary).toMatchObject({ status: 'ended', endedAt: ENDED_AT });
+  });
+
+  it('says which reviews the user approved, and what they wrote', async () => {
+    const app = await appWith(approved(aReview(), 'Open the PR'));
+
+    const [summary] = await app.listReviews(TARGET.repoPath);
+
+    expect(summary).toMatchObject({ status: 'ended', approval: { message: 'Open the PR' } });
   });
 
   it('lists a review with no round sent yet', async () => {

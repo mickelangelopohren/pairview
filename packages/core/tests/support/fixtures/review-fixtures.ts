@@ -1,5 +1,6 @@
 import { addComment, type AddCommentInput } from '../../../src/domain/review-comments.js';
 import {
+  approveReview,
   endReview,
   sendReview,
   startReview,
@@ -62,6 +63,12 @@ export function sent(review: Review, overrides: Partial<SendReviewInput> = {}): 
 
 export function ended(review: Review): Review {
   return expectSuccess(endReview(review, { endedAt: ENDED_AT, allowUnsentComments: true }));
+}
+
+export function approved(review: Review, message = 'Open the PR'): Review {
+  const approval = { message, endedAt: ENDED_AT, allowUnsentComments: true };
+
+  return expectSuccess(approveReview(review, approval));
 }
 
 export function expectSuccess<Value>(result: Result<Value, string>): Value {

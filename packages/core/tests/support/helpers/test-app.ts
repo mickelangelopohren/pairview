@@ -1,10 +1,12 @@
 import {
   createAddComment,
+  createApproveReview,
   createDeleteComment,
   createEditComment,
   createEndListenedReview,
   createEndReview,
   createExportForAgent,
+  createFindLastApproval,
   createFindReview,
   createGetChangedFiles,
   createGetFileContent,
@@ -23,11 +25,13 @@ import {
   createStopListening,
   createTakeUndeliveredRound,
   type AddComment,
+  type ApproveReview,
   type DeleteComment,
   type EditComment,
   type EndListenedReview,
   type EndReview,
   type ExportForAgent,
+  type FindLastApproval,
   type FindReview,
   type GetChangedFiles,
   type GetFileContent,
@@ -72,6 +76,8 @@ export class TestApp {
   readonly setViewed: SetViewed = createSetViewed(this);
   readonly sendReview: SendReview = createSendReview(this);
   readonly endReview: EndReview = createEndReview(this);
+  readonly approveReview: ApproveReview = createApproveReview(this);
+  readonly findLastApproval: FindLastApproval = createFindLastApproval(this);
   readonly listProjects: ListProjects = createListProjects(this);
   readonly listRefs: ListRefs = createListRefs(this);
   readonly listReviews: ListReviews = createListReviews(this);

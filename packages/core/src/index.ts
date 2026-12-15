@@ -1,4 +1,5 @@
 export * from './application/add-comment.js';
+export * from './application/approve-review.js';
 export * from './application/delete-comment.js';
 export * from './application/edit-comment.js';
 export * from './application/end-listened-review.js';
@@ -6,6 +7,7 @@ export * from './application/end-review.js';
 export type { ComparisonMode } from './application/compare-files.js';
 export type { FindLoadedReviewError, LoadedReviewIds } from './application/find-loaded-review.js';
 export * from './application/export-for-agent.js';
+export * from './application/find-last-approval.js';
 export * from './application/find-review.js';
 export * from './application/get-changed-files.js';
 export * from './application/get-file-content.js';
@@ -43,6 +45,7 @@ export type {
 } from './domain/review-comments.js';
 export { REVIEW_STATUS } from './domain/review.js';
 export type {
+  Approval,
   EndReviewError,
   FindRoundError,
   ReadOnlyReview,
