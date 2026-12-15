@@ -68,5 +68,5 @@ Run `pnpm check` before every commit. It must pass with zero warnings.
 - Commit secrets, `.env` files, personal data, or code or names from the owner's employer.
 - Run git through a shell string; use `execFile` with an args array.
 - Bind the server to anything other than `127.0.0.1`.
-- Add a dependency to `core`, or to any other package without asking the owner first.
+- Add a dependency to `core`.
 - Change the reviewed project's git state, or store Pairview data inside the reviewed project.
