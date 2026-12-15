@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { watchReviewsEnd, type ReviewsEndWatch } from '../../../src/page/watch-reviews-end.js';
 
 const LIMITS = Object.freeze({ checkMs: 1000, graceMs: 5000 });
+const HOUR_MS = 3_600_000;
 
 // Stands in for the database: says whether a review is active, and counts the ends it saw.
 class TestReviews {
@@ -67,6 +68,18 @@ describe('watchReviewsEnd', () => {
     reviews.hasActive = false;
 
     await waitSeconds(5);
+
+    expect(reviews.ends).toBe(0);
+  });
+
+  it('waits out the grace time when the wall clock jumps ahead', async () => {
+    const reviews = new TestReviews();
+    reviews.watch();
+    reviews.hasActive = false;
+    await waitSeconds(2);
+
+    vi.setSystemTime(Date.now() + HOUR_MS);
+    await waitSeconds(3);
 
     expect(reviews.ends).toBe(0);
   });
