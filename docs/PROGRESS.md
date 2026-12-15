@@ -10,7 +10,8 @@ One entry per work session, newest first. Each entry says what was done, what is
 - #54: the same fix for two page timers: `start_review` waiting for the page it started, and the 5-second grace time before the page closes.
 - #53: install, use and update steps in the README, checked on a fresh clone (`pnpm setup` and a full review in a Claude session were not run there), and an updated CLAUDE.md.
 - #55: `pairview wait` listens for 8 hours, up from 60 minutes. Not tested yet in a real Claude session: a wait longer than 90 minutes, and one across a sleep.
-- The `pairview` npm package (0.1.0) and the MIT license. Packed, installed in a clean folder, and started and ended a review with it. Not tested yet: sending a review to Claude from the installed package, and adding the plugin from GitHub as its README says.
+- #57: the `pairview` npm package (0.1.0) and the MIT license. Packed, installed in a clean folder, and started and ended a review with it. Not tested yet: sending a review to Claude from the installed package, and adding the plugin from GitHub as its README says.
+- The release workflow: a version tag runs the checks, publishes to npm and creates the GitHub release. Its check, build, pack and start steps ran locally; publishing and creating the release need a real tag.
 
 **Decided**
 
@@ -21,8 +22,8 @@ One entry per work session, newest first. Each entry says what was done, what is
 
 **Next**
 
-1. The release workflow on GitHub: a version tag publishes to npm and creates the GitHub release.
-2. The user publishes 0.1.0 by hand (`npm view pairview` found no such package on 2026-12-15), then connects npm to the workflow. Then put the npm install in the main README.
+1. The user publishes 0.1.0 by hand (`npm view pairview` found no such package on 2026-12-15), then sets the workflow as the package's trusted publisher on npm. That setting expires unless it publishes something within 2 days.
+2. Release 0.1.1 with a tag, to test the workflow. Then put the npm install in the main README.
 3. The rest of v0.2 in the spec: replying to comments, resolving them, and comment status. Settle the behaviour before building.
 
 **Open decisions**
