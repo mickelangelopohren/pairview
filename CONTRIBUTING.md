@@ -52,3 +52,21 @@ The architecture is explained in [ADR-001](docs/adr/0001-hexagonal-architecture.
 - Keep commits small and focused.
 - `pnpm check` must pass before you open a pull request.
 - Describe what changed and why; link the issue if there is one.
+
+## Releasing
+
+For the maintainer. A version tag starts the [release workflow](.github/workflows/release.yml), which runs the checks, publishes the package to npm and creates the GitHub release.
+
+1. In a pull request, set the new `version` in `packages/apps/cli/package.json`, and merge it.
+2. Tag that commit on `main` and push the tag:
+
+   ```bash
+   git switch main
+   git pull
+   git tag v0.1.1
+   git push origin v0.1.1
+   ```
+
+The tag must match the package's version. If the workflow fails halfway, run it again: it skips a version that npm already has.
+
+npm accepts the workflow as a trusted publisher, so no npm token is stored on GitHub.
