@@ -4,7 +4,7 @@ A local, GitHub-style review tool for AI-assisted code.
 
 Review your agent's changes in **rounds**: leave inline comments, send the review, and the next round shows only what changed since the last one (or the full branch diff, with one toggle).
 
-> **Status:** early, but usable. Pairview is not on npm yet, so you run it from a clone. Tested on Linux and WSL; macOS and native Windows are untested.
+> **Status:** early, but usable. Tested on Linux and WSL; macOS and native Windows are untested.
 
 ## Features
 
@@ -24,39 +24,24 @@ Later: a VS Code extension on the same core.
 
 ## Install
 
-You need Git, [Node.js](https://nodejs.org) 26 or newer, and pnpm 10. Use pnpm 10 exactly: pnpm 12 removed the `pnpm link --global` command used below.
+You need Git and [Node.js](https://nodejs.org) 26 or newer.
 
-**1. Set up pnpm.** Skip this if you already use pnpm 10 for global commands.
+**1. Install the `pairview` command.**
 
 ```bash
-npm install -g pnpm@10
-pnpm setup
+npm install -g pairview
 ```
 
-Then open a new terminal, so that it finds the commands pnpm links.
-
-**2. Build Pairview and link the `pairview` command.**
+**2. Add the Claude Code plugin.** Skip this if you only want the web page.
 
 ```bash
-git clone https://github.com/mickelangelopohren/pairview.git
-cd pairview
-pnpm install
-pnpm build
-cd packages/apps/cli
-pnpm link --global
-cd ../../..
-```
-
-Keep the clone: the command runs from it.
-
-**3. Add the Claude Code plugin.** Skip this if you only want the web page. Still in the clone's folder:
-
-```bash
-claude plugin marketplace add ./
+claude plugin marketplace add mickelangelopohren/pairview
 claude plugin install pairview@pairview
 ```
 
 Then start a new Claude Code session. The plugin works in the terminal and in the VS Code extension.
+
+To run Pairview from a clone instead, see [CONTRIBUTING.md](CONTRIBUTING.md#run-your-clone-as-the-pairview-command).
 
 ## Use
 
@@ -79,12 +64,8 @@ Open the address it prints, then pick a project and two branches. After sending 
 
 ## Update
 
-In the clone's folder:
-
 ```bash
-git pull
-pnpm install
-pnpm build
+npm install -g pairview@latest
 claude plugin marketplace update pairview
 claude plugin update pairview@pairview
 ```
