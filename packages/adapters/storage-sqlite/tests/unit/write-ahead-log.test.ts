@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useWriteAheadLog, type SqlRunner } from '../../src/write-ahead-log.js';
 
 const LOCK_TIMEOUT_MS = 300;
@@ -42,7 +42,23 @@ function measureMs(work: () => void): number {
   return performance.now() - start;
 }
 
+// Each reading of the wall clock is an hour later than the one before.
+function makeWallClockJump(): void {
+  const HOUR_MS = 3_600_000;
+  let now = Date.now();
+
+  vi.spyOn(Date, 'now').mockImplementation(() => {
+    now += HOUR_MS;
+
+    return now;
+  });
+}
+
 describe('useWriteAheadLog', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('switches at once when nothing is in the way', () => {
     const database = createFakeDatabase(SQLITE_BUSY, 0);
 
@@ -84,6 +100,15 @@ describe('useWriteAheadLog', () => {
 
     expect(elapsedMs).toBeGreaterThanOrEqual(LOCK_TIMEOUT_MS);
     expect(elapsedMs).toBeLessThan(LOCK_TIMEOUT_MS * 2);
+  });
+
+  it('keeps trying when the wall clock jumps ahead', () => {
+    const database = createFakeDatabase(SQLITE_BUSY, 3);
+    makeWallClockJump();
+
+    useWriteAheadLog(database, LOCK_TIMEOUT_MS);
+
+    expect(database.calls).toBe(4);
   });
 
   it('does not try again after other errors', () => {

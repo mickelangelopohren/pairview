@@ -12,7 +12,8 @@ export type SqlRunner = Pick<DatabaseSync, 'exec'>;
 // Switching needs the file to itself for a moment, and SQLite does not wait for that as it does for
 // other locks. A process that loses the race waits and tries again, then finds WAL already on.
 export function useWriteAheadLog(database: SqlRunner, lockTimeoutMs: number): void {
-  const deadline = Date.now() + lockTimeoutMs;
+  // Not Date.now(): the system can move the wall clock while we wait, as WSL does to sync it.
+  const deadline = performance.now() + lockTimeoutMs;
 
   for (;;) {
     try {
@@ -20,7 +21,7 @@ export function useWriteAheadLog(database: SqlRunner, lockTimeoutMs: number): vo
 
       return;
     } catch (error) {
-      const canRetry = isBusy(error) && Date.now() < deadline;
+      const canRetry = isBusy(error) && performance.now() < deadline;
 
       if (!canRetry) throw error;
 
