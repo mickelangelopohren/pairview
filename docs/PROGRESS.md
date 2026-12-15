@@ -14,15 +14,18 @@ One entry per work session, newest first. Each entry says what was done, what is
 **Decided**
 
 - Time when the computer is asleep does not count towards the idle limit. On WSL, over a sleep of about 6.5 minutes, `Date.now()` counted all of it and `performance.now()` none.
+- License: MIT.
+- The `pairview` npm package lists its npm libraries as dependencies, so their fixes reach users without a new Pairview release; only the workspace packages are bundled into it. Bundling everything also worked in the spike (1 package instead of 141), so it can be switched to later.
+- Releases: pushing a version tag will make GitHub publish to npm and create the GitHub release. The user publishes the first version by hand.
 
 **Next**
 
-1. Prepare the `pairview` npm package, with a small real early version (the user publishes it). `npm view pairview` found no such package on 2026-12-15. The CLI is private, at version 0.0.0, and depends on workspace packages that are not on npm: spike how to bundle them.
-2. The rest of v0.2 in the spec: replying to comments, resolving them, and comment status. Settle the behaviour before building.
+1. Prepare the `pairview` npm package, with a small real early version (the user publishes it). `npm view pairview` found no such package on 2026-12-15. Vite, already used for the web app, can bundle the workspace packages.
+2. The release workflow on GitHub.
+3. The rest of v0.2 in the spec: replying to comments, resolving them, and comment status. Settle the behaviour before building.
 
 **Open decisions**
 
-- License: the repo has no `LICENSE` file. Choose one before publishing.
 - Native Windows: is it a target? The real `pairview` is not tested there.
 - macOS: not tested.
 
