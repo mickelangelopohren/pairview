@@ -9,6 +9,8 @@ export default defineConfig({
   build: {
     outDir: join(import.meta.dirname, 'dist/web'),
     emptyOutDir: true,
+    // The bundled libraries ask for their license texts to come with them.
+    license: { fileName: 'third-party-licenses.md' },
     // The app is read from this computer, so its size matters little.
     chunkSizeWarningLimit: 2000,
   },

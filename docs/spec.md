@@ -303,5 +303,5 @@ See the [README](../README.md#similar-projects).
 - [x] Where does the DB live? One global file in the user config folder.
 - [x] Agent export format? Markdown.
 - [x] Are uncommitted changes part of v0.1? Yes, when head is the current branch.
-- [ ] npm name: is `pairview` free, or publish as `@mickelangelopohren/pairview`?
-- [ ] License: MIT?
+- [x] npm name? `pairview`, not published yet. npm installs its libraries; only the workspace packages are bundled.
+- [x] License? MIT.

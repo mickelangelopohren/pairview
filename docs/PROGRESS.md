@@ -10,6 +10,7 @@ One entry per work session, newest first. Each entry says what was done, what is
 - #54: the same fix for two page timers: `start_review` waiting for the page it started, and the 5-second grace time before the page closes.
 - #53: install, use and update steps in the README, checked on a fresh clone (`pnpm setup` and a full review in a Claude session were not run there), and an updated CLAUDE.md.
 - #55: `pairview wait` listens for 8 hours, up from 60 minutes. Not tested yet in a real Claude session: a wait longer than 90 minutes, and one across a sleep.
+- The `pairview` npm package (0.1.0) and the MIT license. Packed, installed in a clean folder, and started and ended a review with it. Not tested yet: sending a review to Claude from the installed package, and adding the plugin from GitHub as its README says.
 
 **Decided**
 
@@ -20,8 +21,8 @@ One entry per work session, newest first. Each entry says what was done, what is
 
 **Next**
 
-1. Prepare the `pairview` npm package, with a small real early version (the user publishes it). `npm view pairview` found no such package on 2026-12-15. Vite, already used for the web app, can bundle the workspace packages.
-2. The release workflow on GitHub.
+1. The release workflow on GitHub: a version tag publishes to npm and creates the GitHub release.
+2. The user publishes 0.1.0 by hand (`npm view pairview` found no such package on 2026-12-15), then connects npm to the workflow. Then put the npm install in the main README.
 3. The rest of v0.2 in the spec: replying to comments, resolving them, and comment status. Settle the behaviour before building.
 
 **Open decisions**

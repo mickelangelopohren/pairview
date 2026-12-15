@@ -1,18 +1,41 @@
-# @pairview/cli
+# Pairview
 
-The local Pairview app. It wires the adapters into core's use cases and serves them as a JSON API, together with the web app. `web/` holds the page that starts the web app, which Vite builds into `dist/web`.
+A local, GitHub-style review tool for AI-assisted code. Review your agent's changes in **rounds**: leave inline comments, send the review, and the next round shows only what changed since the last one.
 
-## Usage
+Everything stays on your computer. Pairview only reads git, and keeps your reviews outside the project.
+
+## Install
+
+You need Git and [Node.js](https://nodejs.org) 26 or newer. Tested on Linux and WSL; macOS and native Windows are untested.
 
 ```bash
-pnpm start                              # from the repository root, builds and starts
-pnpm start ~/projects --port 5000
+npm install -g pairview
+```
+
+To let Claude Code receive your reviews, add the plugin, then start a new session:
+
+```bash
+claude plugin marketplace add mickelangelopohren/pairview
+claude plugin install pairview@pairview
+```
+
+## Use
+
+With Claude Code, run `/pairview:start-review` in a session opened in your project. Comment on the lines you want changed and send the review: Claude receives it and fixes the comments.
+
+Without an agent plugin:
+
+```bash
+pairview ~/projects --port 5000
 ```
 
 - The folder is searched for git projects. The last one you chose is remembered; until then, it is the current folder.
 - The port defaults to 4870.
+- After sending a review, use **Copy for agent** and paste it to your agent.
 
 The database and settings live in the user config folder: `~/.config/pairview` on Linux, `~/Library/Application Support/pairview` on macOS and `%APPDATA%\pairview` on Windows.
+
+See the [full README](https://github.com/mickelangelopohren/pairview#readme) for more.
 
 ## Safety rules
 
@@ -22,10 +45,11 @@ The database and settings live in the user config folder: `~/.config/pairview` o
 - The web app's Content Security Policy allows only Pairview's own scripts, since the page shows code under review.
 - Clients choose a project by an id the server issued, never by a path.
 
-## Errors
+## For contributors
 
-Every error is `{ code, message, details? }`. Core's error codes are listed with their status in `src/server/use-case-errors.ts`.
+This package is the local Pairview app. It wires the adapters into core's use cases and serves them as a JSON API, together with the web app. `web/` holds the page that starts the web app.
 
-## May depend on
-
-`@pairview/core`, `@pairview/shared`, the adapters, the `ui` packages, `fastify`, `typebox` and Node built-ins.
+- **Build:** Vite bundles the command and the workspace packages into `dist/main.js`, and the web app into `dist/web`. The npm libraries the command uses are not bundled, so they must be listed in `dependencies`, including those that only a workspace package imports. A test checks the list.
+- **Run:** `pnpm start`, from the repository root, builds and starts it.
+- **Errors:** every error is `{ code, message, details? }`. Core's error codes are listed with their status in `src/server/use-case-errors.ts`.
+- **May depend on:** `@pairview/core`, `@pairview/shared`, the adapters, the `ui` packages, the libraries in `dependencies` and Node built-ins.
