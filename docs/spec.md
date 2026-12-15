@@ -291,7 +291,6 @@ Code is written for humans first: clear names, small units and consistent format
 
 - **AI attribution:** commits written with Claude end with a `Co-Authored-By: Claude` trailer; commits written by hand carry none. The README has one line under Acknowledgments: "Built with the help of Claude (Anthropic)."
 - **Saving progress:** every work session ends with its work committed and pushed. Unfinished work goes on a `wip/<topic>` branch, never only in a local stash.
-- **Progress log:** `docs/PROGRESS.md` records, per session, what was done, what is next, and open decisions, so any session (human or agent) can resume from it.
 
 ## Similar projects
 

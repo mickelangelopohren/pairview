@@ -4,9 +4,8 @@ Guidance for AI agents working in this repository. Humans: see [CONTRIBUTING.md]
 
 ## Start here
 
-1. Read [docs/PROGRESS.md](docs/PROGRESS.md) to see what was done last and what is next.
-2. Read [docs/spec.md](docs/spec.md) for scope, domain model, use cases and API.
-3. Check [docs/adr/](docs/adr/) before changing architecture.
+1. Read [docs/spec.md](docs/spec.md) for scope, domain model, use cases and API.
+2. Check [docs/adr/](docs/adr/) before changing architecture.
 
 ## What Pairview is
 
@@ -61,7 +60,6 @@ Run `pnpm check` before every commit. It must pass with zero warnings.
 - Commit author: the repo owner with their GitHub noreply email. Never a personal email.
 - Commits written with Claude end with a `Co-Authored-By: Claude` trailer.
 - Every session ends with work committed and pushed. Unfinished work goes on a `wip/<topic>` branch.
-- Update `docs/PROGRESS.md` at the end of each session.
 
 ## Never
 
