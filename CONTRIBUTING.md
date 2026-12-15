@@ -57,7 +57,6 @@ packages/
   apps/        shells: CLI, MCP server, VS Code extension
 docs/
   spec.md      what we are building
-  PROGRESS.md  session log: done, next, open decisions
   adr/         architecture decision records
 ```
 
