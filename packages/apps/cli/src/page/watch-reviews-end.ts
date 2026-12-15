@@ -72,9 +72,10 @@ class ReviewsEndWatcher implements ReviewsEndWatch {
       return false;
     }
 
-    this.noneActiveSince ??= Date.now();
+    // Not Date.now(): the system can move the wall clock meanwhile.
+    this.noneActiveSince ??= performance.now();
 
-    const noneActiveMs = Date.now() - this.noneActiveSince;
+    const noneActiveMs = performance.now() - this.noneActiveSince;
 
     return noneActiveMs >= this.limits.graceMs;
   }

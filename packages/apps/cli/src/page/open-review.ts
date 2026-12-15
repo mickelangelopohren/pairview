@@ -56,9 +56,10 @@ async function waitForPage(
   addressFile: AddressFile,
   { startMs, pollMs }: PageStartLimits,
 ): Promise<PageAddress | null> {
-  const deadline = Date.now() + startMs;
+  // Not Date.now(): the system can move the wall clock meanwhile.
+  const deadline = performance.now() + startMs;
 
-  while (Date.now() < deadline) {
+  while (performance.now() < deadline) {
     await sleep(pollMs);
 
     const page = await findRunningPage(addressFile);
