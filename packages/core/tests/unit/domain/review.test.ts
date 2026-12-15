@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endReview, sendReview } from '../../../src/domain/review.js';
+import { approveReview, endReview, sendReview } from '../../../src/domain/review.js';
 import {
   aReview,
   aReviewWithComment,
@@ -26,7 +26,7 @@ describe('startReview', () => {
   });
 
   it('starts active', () => {
-    expect(aReview()).toMatchObject({ status: 'active', endedAt: null });
+    expect(aReview()).toMatchObject({ status: 'active', endedAt: null, approval: null });
   });
 });
 
@@ -101,7 +101,7 @@ describe('endReview', () => {
       endReview(aReview(), { endedAt: ENDED_AT, allowUnsentComments: false }),
     );
 
-    expect(review).toMatchObject({ status: 'ended', endedAt: ENDED_AT });
+    expect(review).toMatchObject({ status: 'ended', endedAt: ENDED_AT, approval: null });
   });
 
   it('asks for confirmation when the open round has unsent comments', () => {
@@ -135,6 +135,56 @@ describe('endReview', () => {
 
   it('rejects a review that has already ended', () => {
     const result = endReview(ended(aReview()), { endedAt: ENDED_AT, allowUnsentComments: true });
+
+    expect(result).toEqual({ ok: false, error: 'review-ended' });
+  });
+});
+
+describe('approveReview', () => {
+  const approval = { message: 'Open the PR', endedAt: ENDED_AT, allowUnsentComments: false };
+
+  it('ends the review and keeps what the user wrote', () => {
+    const review = expectSuccess(approveReview(aReview(), approval));
+
+    expect(review).toMatchObject({
+      status: 'ended',
+      endedAt: ENDED_AT,
+      approval: { message: 'Open the PR' },
+    });
+  });
+
+  it('drops the blank space around the message', () => {
+    const review = expectSuccess(
+      approveReview(aReview(), { ...approval, message: ' Open the PR\n' }),
+    );
+
+    expect(review.approval).toEqual({ message: 'Open the PR' });
+  });
+
+  it('needs no message', () => {
+    const review = expectSuccess(approveReview(aReview(), { ...approval, message: ' ' }));
+
+    expect(review.approval).toEqual({ message: '' });
+  });
+
+  it('asks for confirmation when the open round has unsent comments', () => {
+    const result = approveReview(aReviewWithComment(), approval);
+
+    expect(result).toEqual({ ok: false, error: 'unsent-comments' });
+  });
+
+  it('keeps the unsent comments once the user confirms', () => {
+    const review = aReviewWithComment();
+
+    const approvedReview = expectSuccess(
+      approveReview(review, { ...approval, allowUnsentComments: true }),
+    );
+
+    expect(approvedReview.openRound).toEqual(review.openRound);
+  });
+
+  it('rejects a review that has already ended', () => {
+    const result = approveReview(ended(aReview()), approval);
 
     expect(result).toEqual({ ok: false, error: 'review-ended' });
   });

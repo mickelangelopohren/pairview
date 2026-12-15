@@ -13,6 +13,7 @@ export function createReview(changes: Partial<ReviewResponse> = {}): ReviewRespo
     createdAt: DATE,
     status: 'active',
     endedAt: null,
+    approval: null,
     openRound: {
       status: 'open',
       id: 'round-1',

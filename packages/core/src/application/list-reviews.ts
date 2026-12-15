@@ -1,4 +1,4 @@
-import type { Review, ReviewStatus } from '../domain/review.js';
+import type { Approval, Review, ReviewStatus } from '../domain/review.js';
 import type { SentRound } from '../domain/round.js';
 import type { ReviewRepository } from '../ports/review-repository.js';
 
@@ -13,6 +13,7 @@ export interface ReviewSummary {
   // Ended reviews are listed too (ADR-004), so an agent can tell which one is still going.
   readonly status: ReviewStatus;
   readonly endedAt: Date | null;
+  readonly approval: Approval | null;
   readonly openRoundNumber: number;
   readonly sentRounds: readonly SentRoundSummary[];
 }
@@ -43,6 +44,7 @@ function summarizeReview(review: Review): ReviewSummary {
     headRef: review.headRef,
     status: review.status,
     endedAt: review.endedAt,
+    approval: review.approval,
     openRoundNumber: review.openRound.number,
     sentRounds: review.sentRounds.map(summarizeRound),
   };

@@ -12,6 +12,11 @@ export const REVIEW_STATUS = Object.freeze({ active: 'active', ended: 'ended' })
 
 export type ReviewStatus = (typeof REVIEW_STATUS)[keyof typeof REVIEW_STATUS];
 
+// What the user wrote for the agent when approving; empty when they wrote nothing.
+export interface Approval {
+  readonly message: string;
+}
+
 // An ended review is over: it is read-only and never reopened (ADR-004). Its open round keeps
 // any unsent comments, but it is never sent.
 export interface Review extends ReviewTarget {
@@ -19,6 +24,8 @@ export interface Review extends ReviewTarget {
   readonly createdAt: Date;
   readonly status: ReviewStatus;
   readonly endedAt: Date | null;
+  // Null while the review is active, and when it ended without an approval (ADR-006).
+  readonly approval: Approval | null;
   readonly openRound: OpenRound;
   readonly sentRounds: readonly SentRound[];
   readonly viewedFiles: readonly FileState[];
@@ -42,6 +49,10 @@ export interface EndReviewInput {
   readonly allowUnsentComments: boolean;
 }
 
+export interface ApproveReviewInput extends EndReviewInput {
+  readonly message: string;
+}
+
 export type FindRoundError = 'round-already-sent' | 'round-not-found';
 export type ReviewEnded = 'review-ended';
 export type ReadOnlyReview = ReviewEnded;
@@ -58,6 +69,7 @@ export function startReview(input: StartReviewInput): Review {
     createdAt: input.startedAt,
     status: REVIEW_STATUS.active,
     endedAt: null,
+    approval: null,
     openRound: {
       status: 'open',
       id: input.firstRoundId,
@@ -121,6 +133,19 @@ function markEnded(review: Review, input: EndReviewInput): Result<Review, Unsent
   if (needsConfirmation) return fail('unsent-comments');
 
   return succeed({ ...review, status: REVIEW_STATUS.ended, endedAt: input.endedAt });
+}
+
+// Approving is the other way to end a review: it also says that the user accepts the changes.
+export function approveReview(
+  review: Review,
+  input: ApproveReviewInput,
+): Result<Review, EndReviewError> {
+  const ended = endReview(review, input);
+  if (!ended.ok) return ended;
+
+  const approval = { message: input.message.trim() };
+
+  return succeed({ ...ended.value, approval });
 }
 
 export function isEnded(review: Review): boolean {

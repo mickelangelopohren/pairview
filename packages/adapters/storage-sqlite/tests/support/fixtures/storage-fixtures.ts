@@ -17,6 +17,7 @@ export function aReview(overrides: Partial<Review> = {}): Review {
     createdAt: STARTED_AT,
     status: 'active',
     endedAt: null,
+    approval: null,
     openRound: {
       status: 'open',
       id: 'round-1',
