@@ -10,15 +10,19 @@ Guidance for AI agents working in this repository. Humans: see [CONTRIBUTING.md]
 
 ## What Pairview is
 
-A local, GitHub-style review tool for AI-assisted code, with review rounds. TypeScript pnpm monorepo, hexagonal architecture: one `core`, adapters that implement its ports, and thin shells (CLI, MCP server, VS Code extension).
+A local, GitHub-style review tool for AI-assisted code, with review rounds. TypeScript pnpm monorepo, hexagonal architecture: one `core`, adapters that implement its ports, and thin shells. Today the only shell is the CLI, which also holds the MCP server ([ADR-003](docs/adr/0003-mcp-server-in-the-cli.md)). The Claude Code plugin in `plugins/claude-code` runs the CLI's commands. A VS Code extension comes later.
 
 ## Architecture rules (enforced in CI)
 
 - `packages/core` imports **nothing** outside itself: no Node built-ins, no npm packages, no other workspace packages.
+- `packages/shared`, the API contract, imports only from `core`.
 - Adapters (`packages/adapters/*`) implement core ports. They never import from `packages/apps` or `packages/ui`.
 - Shells (`packages/apps/*`) are composition roots: they wire adapters into core use cases and hold no business rules.
 - The React app (`packages/ui/web`) talks to the backend only through the `ReviewClient` interface.
+- Web clients (`packages/ui/client-*`) implement `ReviewClient`. They import only from `packages/ui` and `packages/shared`.
 - No circular imports.
+
+Not checked by CI, so take care: core, storage and the HTTP API never name a specific agent ([ADR-005](docs/adr/0005-agent-neutral-review-sessions.md)). What is specific to Claude Code belongs in the CLI or the plugin.
 
 If a change seems to need breaking a rule, stop and propose an ADR instead.
 
@@ -33,21 +37,27 @@ If a change seems to need breaking a rule, stop and propose an ADR instead.
 - Test paths mirror `src/`: `src/domain/round.ts` is tested by `tests/unit/domain/round.test.ts`.
 - Tests are named by behaviour: `it('sends the review and opens the next round')`.
 - Core use cases are tested with in-memory fakes of the ports.
+- After new tests pass, break the code to prove they can fail, then undo it.
 
 ## Commands
 
 ```bash
 pnpm install       # install dependencies
+pnpm build         # build all packages
+pnpm start         # build, then start the local server
 pnpm check         # format check, lint, typecheck, tests, architecture rules
 pnpm format        # format all files
 pnpm test          # run all tests
 ```
 
+The web app's tests need a browser, installed once: see [CONTRIBUTING.md](CONTRIBUTING.md#setup).
+
 Run `pnpm check` before every commit. It must pass with zero warnings.
 
 ## Git
 
-- Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`.
+- Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`. PR titles too: they become the squash commit on `main`.
+- Keep PRs small. Split large work before coding.
 - Commit author: the repo owner with their GitHub noreply email. Never a personal email.
 - Commits written with Claude end with a `Co-Authored-By: Claude` trailer.
 - Every session ends with work committed and pushed. Unfinished work goes on a `wip/<topic>` branch.
