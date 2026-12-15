@@ -5,6 +5,7 @@ import type { WaitOutcome } from './wait-for-round.js';
 // message. Any other way out ends quietly.
 const WAKE_CLAUDE = 2;
 const END_QUIETLY = 0;
+const MINUTES_PER_HOUR = 60;
 
 export interface WaiterAnswer {
   readonly exitCode: number;
@@ -35,11 +36,23 @@ function describeRound(markdown: string): string {
 }
 
 function describeIdleLimit(idleMinutes: number): string {
-  const duration = idleMinutes === 1 ? '1 minute' : `${String(idleMinutes)} minutes`;
+  const duration = describeDuration(idleMinutes);
 
   return [
     `Pairview stopped listening for reviews after ${duration} with no review.`,
     `Tell the user in one sentence that they can run ${START_REVIEW_COMMAND} to listen again.`,
     'Do nothing else.',
   ].join(' ');
+}
+
+function describeDuration(minutes: number): string {
+  const isWholeHours = minutes % MINUTES_PER_HOUR === 0;
+
+  if (isWholeHours) return describeCount(minutes / MINUTES_PER_HOUR, 'hour');
+
+  return describeCount(minutes, 'minute');
+}
+
+function describeCount(count: number, unit: string): string {
+  return count === 1 ? `1 ${unit}` : `${String(count)} ${unit}s`;
 }

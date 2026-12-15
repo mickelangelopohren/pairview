@@ -67,7 +67,7 @@ Then start a new Claude Code session. The plugin works in the terminal and in th
 3. Check the next round, which shows only what changed since the last one. Repeat as needed.
 4. End the review in the page, or with `/pairview:end-review`.
 
-Claude stops listening after 60 minutes without a review. Run `/pairview:start-review` again to continue.
+Claude stops listening after 8 hours without a review, not counting time when the computer is asleep. Run `/pairview:start-review` again to continue.
 
 ### Without an agent plugin
 

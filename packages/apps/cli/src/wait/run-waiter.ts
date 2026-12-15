@@ -67,7 +67,8 @@ async function waitWithStorage(
     stopListening: stopListeningForIdleness,
     isAgentAlive: () => isAlive(listener.agentPid),
     isStillWaiter: () => claim.isHeld(),
-    now: () => Date.now(),
+    // Not Date.now(): it also counts the time the computer sleeps, and can jump ahead.
+    now: () => performance.now(),
     sleep,
   };
 

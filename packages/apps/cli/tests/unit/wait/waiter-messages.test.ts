@@ -11,19 +11,25 @@ describe('describeOutcome', () => {
   });
 
   it('wakes Claude once at the idle limit, to tell the user how to listen again', () => {
-    const answer = describeOutcome({ kind: 'idle' }, 60);
+    const answer = describeOutcome({ kind: 'idle' }, 480);
 
     expect(answer).toEqual({
       exitCode: 2,
       message:
-        'Pairview stopped listening for reviews after 60 minutes with no review. ' +
+        'Pairview stopped listening for reviews after 8 hours with no review. ' +
         'Tell the user in one sentence that they can run /pairview:start-review to listen again. ' +
         'Do nothing else.',
     });
   });
 
-  it('says one minute in the singular', () => {
-    expect(describeOutcome({ kind: 'idle' }, 1).message).toContain('after 1 minute with');
+  it.each([
+    [1, '1 minute'],
+    [60, '1 hour'],
+    [90, '90 minutes'],
+  ])('tells an idle limit of %i minutes as "%s"', (idleMinutes, duration) => {
+    const { message } = describeOutcome({ kind: 'idle' }, idleMinutes);
+
+    expect(message).toContain(`after ${duration} with`);
   });
 
   it('ends quietly otherwise', () => {
