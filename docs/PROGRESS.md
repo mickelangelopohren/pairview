@@ -2,6 +2,30 @@
 
 One entry per work session, newest first. Each entry says what was done, what is next, and which decisions are open, so any session (human or agent) can resume from here.
 
+## 2026-12-15 — Session 11: steady timers, install docs, longer listening
+
+**Done**
+
+- #52: the retries for SQLite's lock time out on `performance.now()`, not `Date.now()`, so a jump of the system clock (WSL syncs it with Windows) no longer ends them early. This is the likely cause of the one-off failure of "keeps trying for the whole lock timeout"; that failure was not reproduced directly.
+- #54: the same fix for two page timers: `start_review` waiting for the page it started, and the 5-second grace time before the page closes.
+- #53: install, use and update steps in the README, checked on a fresh clone (`pnpm setup` and a full review in a Claude session were not run there), and an updated CLAUDE.md.
+- #55: `pairview wait` listens for 8 hours, up from 60 minutes. Not tested yet in a real Claude session: a wait longer than 90 minutes, and one across a sleep.
+
+**Decided**
+
+- Time when the computer is asleep does not count towards the idle limit. On WSL, over a sleep of about 6.5 minutes, `Date.now()` counted all of it and `performance.now()` none.
+
+**Next**
+
+1. Prepare the `pairview` npm package, with a small real early version (the user publishes it). `npm view pairview` found no such package on 2026-12-15. The CLI is private, at version 0.0.0, and depends on workspace packages that are not on npm: spike how to bundle them.
+2. The rest of v0.2 in the spec: replying to comments, resolving them, and comment status. Settle the behaviour before building.
+
+**Open decisions**
+
+- License: the repo has no `LICENSE` file. Choose one before publishing.
+- Native Windows: is it a target? The real `pairview` is not tested there.
+- macOS: not tested.
+
 ## 2026-12-14 — Session 10: reviews reach the session after /clear
 
 **Done**
