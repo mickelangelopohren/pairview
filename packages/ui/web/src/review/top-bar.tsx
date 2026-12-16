@@ -5,12 +5,14 @@ import { SteadyLabel } from '../common/steady-label.js';
 import { SettingsMenu } from '../settings/settings-menu.js';
 import type { ChangeSettings, Settings } from '../settings/settings.js';
 import type { Target } from '../start/target.js';
+import { ApproveReview } from './approve-review.js';
 import { confirmLosingDraft } from './confirm-losing-draft.js';
 import { CopyForAgent } from './copy-for-agent.js';
 import { EndReview } from './end-review.js';
 import { findCurrentPath, jumpToFile } from './files-pane.js';
 import { findNextUnviewed } from './find-next-unviewed.js';
 import {
+  isApproved,
   isEnded,
   type Comparison,
   type EndingSettings,
@@ -24,6 +26,7 @@ interface TopBarProps {
   readonly loaded: LoadedReview;
   readonly busy: boolean;
   readonly endingSettings: EndingSettings;
+  readonly lastApprovalMessage: string;
   readonly allMode: FileMode;
   readonly settings: Settings;
   readonly onChangeSettings: ChangeSettings;
@@ -93,7 +96,7 @@ export function TopBar(props: TopBarProps): ReactElement {
         <code title={`Compare with: ${target.headRef}`}>{target.headRef}</code>
         {ended ? (
           <span className="pill ended" title={`Ended ${formatDate(review.endedAt)}`}>
-            Ended · read-only
+            {isApproved(review) ? 'Approved' : 'Ended'} · read-only
           </span>
         ) : (
           <span className="pill">Round {review.openRound.number}</span>
@@ -152,6 +155,7 @@ export function TopBar(props: TopBarProps): ReactElement {
         {!ended && (
           <>
             <EndReview review={review} busy={busy} endingSettings={endingSettings} />
+            <ApproveReview review={review} busy={busy} lastMessage={props.lastApprovalMessage} />
             <SendReview review={review} busy={busy} />
           </>
         )}

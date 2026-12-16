@@ -4,7 +4,7 @@ import type { ChangeSettings, Settings } from '../settings/settings.js';
 import type { Target } from '../start/target.js';
 import { ClosingPage } from './closing-page.js';
 import { LoadedReviewPage } from './loaded-review-page.js';
-import { ReviewSession } from './review-session.js';
+import { isApproved, ReviewSession } from './review-session.js';
 import { SessionContext } from './session-context.js';
 
 interface ReviewPageProps {
@@ -18,16 +18,12 @@ export function ReviewPage(props: ReviewPageProps): ReactElement {
   const { target, onLeave } = props;
   const client = useClient();
   const [session] = useState(() => new ReviewSession(client, localStorage));
-  const { loaded, error, busy, endingSettings, closing } = useSyncExternalStore(
-    session.subscribe,
-    session.getState,
-  );
+  const state = useSyncExternalStore(session.subscribe, session.getState);
+  const { loaded, error, busy, endingSettings, lastApprovalMessage, closing } = state;
 
   useEffect(() => {
     void session.open(target);
   }, [session, target]);
-
-  if (closing) return <ClosingPage />;
 
   if (loaded === null) {
     return (
@@ -42,9 +38,17 @@ export function ReviewPage(props: ReviewPageProps): ReactElement {
     );
   }
 
+  if (closing) return <ClosingPage approved={isApproved(loaded.review)} />;
+
   return (
     <SessionContext value={session}>
-      <LoadedReviewPage {...props} loaded={loaded} busy={busy} endingSettings={endingSettings} />
+      <LoadedReviewPage
+        {...props}
+        loaded={loaded}
+        busy={busy}
+        endingSettings={endingSettings}
+        lastApprovalMessage={lastApprovalMessage}
+      />
       {error !== null && (
         <div className="toast" role="alert">
           {error}

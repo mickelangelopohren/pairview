@@ -50,7 +50,8 @@ To run Pairview from a clone instead, see [CONTRIBUTING.md](CONTRIBUTING.md#run-
 1. In a session opened in your project, run `/pairview:start-review`. Pairview opens in your browser, comparing the current branch with the default branch.
 2. Comment on the lines you want changed, then send the review. Claude receives it in the same session and fixes the comments.
 3. Check the next round, which shows only what changed since the last one. Repeat as needed.
-4. End the review in the page, or with `/pairview:end-review`.
+4. When you are happy with the changes, approve them in the page. You can write what Claude does next, such as "commit and open the PR".
+5. To stop without approving, end the review in the page, or with `/pairview:end-review`.
 
 Claude stops listening after 8 hours without a review, not counting time when the computer is asleep. Run `/pairview:start-review` again to continue.
 

@@ -1,5 +1,6 @@
 import type {
   AddCommentBody,
+  ApproveReviewBody,
   ChangedFilesQuery,
   ChangeSettingsBody,
   ChangedFilesResponse,
@@ -8,6 +9,7 @@ import type {
   ExportResponse,
   FileDiffQuery,
   FileDiffResponse,
+  LastApprovalResponse,
   LoadedReviewResponse,
   OpenReviewBody,
   ProjectsFolderResponse,
@@ -59,6 +61,10 @@ export class HttpReviewClient implements ReviewClient {
     return this.read(`/projects/${encodeURIComponent(repoId)}/refs`);
   }
 
+  findLastApproval(repoId: string): Promise<LastApprovalResponse> {
+    return this.read(`/projects/${encodeURIComponent(repoId)}/last-approval`);
+  }
+
   findReviewTarget(reviewId: string): Promise<ReviewTargetResponse> {
     return this.read(createAddress(reviewId, 'target'));
   }
@@ -101,6 +107,10 @@ export class HttpReviewClient implements ReviewClient {
 
   endReview(reviewId: string, ending: EndReviewBody): Promise<ReviewResponse> {
     return this.write('POST', createAddress(reviewId, 'end'), ending);
+  }
+
+  approveReview(reviewId: string, approval: ApproveReviewBody): Promise<ReviewResponse> {
+    return this.write('POST', createAddress(reviewId, 'approve'), approval);
   }
 
   async exportForAgent(reviewId: string): Promise<string> {
