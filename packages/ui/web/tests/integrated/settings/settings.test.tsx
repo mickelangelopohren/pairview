@@ -5,6 +5,7 @@ import { getCodeTheme, useSettings, type Settings } from '../../../src/settings/
 const DEFAULTS: Settings = Object.freeze({
   theme: 'dark',
   codeTheme: 'match',
+  allFilesMode: 'diff',
   compactDiff: false,
   compactFile: true,
 });

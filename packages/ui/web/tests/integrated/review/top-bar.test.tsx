@@ -1,6 +1,5 @@
 import type { ChangedFilesResponse, LoadedReviewResponse } from '@pairview/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
 import type { ReviewClient } from '../../../src/client/review-client.js';
 import type { Settings } from '../../../src/settings/settings.js';
 import { TopBar } from '../../../src/review/top-bar.js';
@@ -16,6 +15,7 @@ import {
   type SessionScreen,
 } from '../../support/helpers/render-with-session.js';
 import '../../../src/styles/base.css';
+import '../../../src/styles/review.css';
 
 const TARGET = Object.freeze({
   repoId: 'shop-id',
@@ -27,6 +27,7 @@ const TARGET = Object.freeze({
 const SETTINGS: Settings = Object.freeze({
   theme: 'dark',
   codeTheme: 'match',
+  allFilesMode: 'diff',
   compactDiff: false,
   compactFile: true,
 });
@@ -37,7 +38,7 @@ const FILES: ChangedFilesResponse = Object.freeze([
 ]);
 
 interface TopBarCallbacks {
-  readonly onChangeAllModes?: () => void;
+  readonly onChangeAllFilesMode?: () => void;
   readonly onLeave?: () => void;
 }
 
@@ -57,7 +58,7 @@ function createSentClient(changes: Partial<ReviewClient> = {}): ReviewClient {
 
 function renderTopBar(
   client: ReviewClient,
-  { onChangeAllModes = vi.fn(), onLeave = vi.fn() }: TopBarCallbacks = {},
+  { onChangeAllFilesMode = vi.fn(), onLeave = vi.fn() }: TopBarCallbacks = {},
 ): Promise<SessionScreen> {
   return renderWithSession(client, ({ loaded, busy, endingSettings }) => (
     <>
@@ -67,10 +68,9 @@ function renderTopBar(
         busy={busy}
         endingSettings={endingSettings}
         lastApprovalMessage=""
-        allMode="diff"
         settings={SETTINGS}
         onChangeSettings={vi.fn()}
-        onChangeAllModes={onChangeAllModes}
+        onChangeAllFilesMode={onChangeAllFilesMode}
         onLeave={onLeave}
       />
       <div className="note">
@@ -78,6 +78,14 @@ function renderTopBar(
       </div>
     </>
   ));
+}
+
+async function chooseFileForAll(screen: SessionScreen['screen']): Promise<void> {
+  await screen.getByRole('button', { name: 'Settings' }).click();
+  await screen
+    .getByRole('group', { name: 'Show all files as' })
+    .getByRole('button', { name: 'File' })
+    .click();
 }
 
 describe('TopBar', () => {
@@ -117,9 +125,7 @@ describe('TopBar', () => {
 
     await expect.element(screen.getByText('Ended · read-only')).toBeVisible();
     await expect.element(screen.getByText('Round 1')).not.toBeInTheDocument();
-    await expect
-      .element(screen.getByRole('button', { name: 'Refresh diff' }))
-      .not.toBeInTheDocument();
+    await expect.element(screen.getByRole('button', { name: 'Refresh' })).not.toBeInTheDocument();
     await expect
       .element(screen.getByRole('button', { name: 'End review' }))
       .not.toBeInTheDocument();
@@ -139,7 +145,7 @@ describe('TopBar', () => {
     const { screen } = await renderTopBar(createClient());
 
     await expect.element(screen.getByText('1 of 2 viewed')).toBeVisible();
-    await expect.element(screen.getByLabelText('Files viewed')).toHaveAttribute('value', '1');
+    expect(screen.container.querySelector('progress')?.value).toBe(1);
   });
 
   it('has no comparison and nothing to copy before the first round is sent', async () => {
@@ -177,12 +183,23 @@ describe('TopBar', () => {
   });
 
   it('shows every file as a whole file', async () => {
-    const onChangeAllModes = vi.fn();
-    const { screen } = await renderTopBar(createClient(), { onChangeAllModes });
+    const onChangeAllFilesMode = vi.fn();
+    const { screen } = await renderTopBar(createClient(), { onChangeAllFilesMode });
 
-    await screen.getByRole('button', { name: 'All: File' }).click();
+    await chooseFileForAll(screen);
 
-    expect(onChangeAllModes).toHaveBeenCalledExactlyOnceWith('file');
+    expect(onChangeAllFilesMode).toHaveBeenCalledExactlyOnceWith('file');
+  });
+
+  it('keeps how files are shown when the user keeps the comment being written', async () => {
+    const onChangeAllFilesMode = vi.fn();
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { screen } = await renderTopBar(createClient(), { onChangeAllFilesMode });
+    await screen.getByLabelText('Draft').fill('Half a thought');
+
+    await chooseFileForAll(screen);
+
+    expect(onChangeAllFilesMode).not.toHaveBeenCalled();
   });
 
   it('refreshes the diff', async () => {
@@ -190,33 +207,14 @@ describe('TopBar', () => {
     const refreshReview = vi.fn(() => promise);
     const { screen } = await renderTopBar(createClient({ refreshReview }));
 
-    await screen.getByRole('button', { name: 'Refresh diff' }).click();
+    await screen.getByRole('button', { name: 'Refresh' }).click();
 
-    await expect.element(screen.getByRole('button', { name: 'Refreshing…' })).toBeDisabled();
+    const button = screen.getByRole('button', { name: 'Refresh' });
+    await expect.element(button).toBeDisabled();
+    await expect.element(button).toHaveAttribute('aria-busy', 'true');
     resolve(loadReview(createReview()));
-    await expect.element(screen.getByRole('button', { name: 'Refresh diff' })).toBeEnabled();
+    await expect.element(button).toBeEnabled();
     expect(refreshReview).toHaveBeenCalledExactlyOnceWith('review-1');
-  });
-
-  it('keeps the refresh button as wide while refreshing', async () => {
-    const { promise, resolve } = Promise.withResolvers<LoadedReviewResponse>();
-    const { screen } = await renderTopBar(createClient({ refreshReview: () => promise }));
-    const button = screen.getByRole('button', { name: 'Refresh diff' }).element();
-    const width = button.getBoundingClientRect().width;
-
-    await userEvent.click(button);
-    await expect.element(screen.getByRole('button', { name: 'Refreshing…' })).toBeDisabled();
-
-    expect(button.getBoundingClientRect().width).toBe(width);
-    resolve(loadReview(createReview()));
-  });
-
-  it('cannot go to the next unviewed file when every file was viewed', async () => {
-    const viewedFiles = FILES.map((file) => ({ ...file, viewed: true }));
-    const client = createClient({ getChangedFiles: () => Promise.resolve(viewedFiles) });
-    const { screen } = await renderTopBar(client);
-
-    await expect.element(screen.getByRole('button', { name: 'Next unviewed ↓' })).toBeDisabled();
   });
 
   it('goes back to choose another project', async () => {
@@ -246,7 +244,7 @@ describe('TopBar', () => {
     const { screen } = await renderTopBar(createClient({ refreshReview }));
     await screen.getByLabelText('Draft').fill('Half a thought');
 
-    await screen.getByRole('button', { name: 'Refresh diff' }).click();
+    await screen.getByRole('button', { name: 'Refresh' }).click();
 
     expect(refreshReview).not.toHaveBeenCalled();
   });

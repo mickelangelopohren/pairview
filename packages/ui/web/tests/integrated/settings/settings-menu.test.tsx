@@ -9,6 +9,7 @@ import '../../../src/styles/review.css';
 const SETTINGS: Settings = Object.freeze({
   theme: 'dark',
   codeTheme: 'match',
+  allFilesMode: 'diff',
   compactDiff: false,
   compactFile: true,
 });
@@ -20,17 +21,23 @@ const ENDING_SETTINGS = Object.freeze({
 
 interface MenuCallbacks {
   readonly onChange?: () => void;
+  readonly onChangeAllFilesMode?: () => void;
   readonly onChangeEndingSettings?: () => void;
 }
 
 function Menu(callbacks: MenuCallbacks): ReactElement {
-  const { onChange = vi.fn(), onChangeEndingSettings = vi.fn() } = callbacks;
+  const {
+    onChange = vi.fn(),
+    onChangeAllFilesMode = vi.fn(),
+    onChangeEndingSettings = vi.fn(),
+  } = callbacks;
 
   return (
     <SettingsMenu
       settings={SETTINGS}
       endingSettings={ENDING_SETTINGS}
       onChange={onChange}
+      onChangeAllFilesMode={onChangeAllFilesMode}
       onChangeEndingSettings={onChangeEndingSettings}
     />
   );
@@ -105,6 +112,19 @@ describe('SettingsMenu', () => {
     await expect
       .element(screen.getByLabelText('Ask before ending a review with unsent comments'))
       .not.toBeChecked();
+  });
+
+  it('shows every file as a diff or as a whole file', async () => {
+    const onChangeAllFilesMode = vi.fn();
+    const screen = await openMenu({ onChangeAllFilesMode });
+    const modes = screen.getByRole('group', { name: 'Show all files as' });
+    await expect
+      .element(modes.getByRole('button', { name: 'Diff' }))
+      .toHaveAttribute('aria-pressed', 'true');
+
+    await modes.getByRole('button', { name: 'File' }).click();
+
+    expect(onChangeAllFilesMode).toHaveBeenCalledExactlyOnceWith('file');
   });
 
   it('changes the theme', async () => {

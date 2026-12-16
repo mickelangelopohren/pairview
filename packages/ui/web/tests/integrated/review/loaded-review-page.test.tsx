@@ -49,6 +49,15 @@ function getReviewLayout(): HTMLElement {
   return layout;
 }
 
+async function showAllFilesAs(screen: RenderResult, mode: 'Diff' | 'File'): Promise<void> {
+  await screen.getByRole('button', { name: 'Settings' }).click();
+  await screen
+    .getByRole('group', { name: 'Show all files as' })
+    .getByRole('button', { name: mode })
+    .click();
+  await userEvent.keyboard('{Escape}');
+}
+
 describe('LoadedReviewPage', () => {
   it('says when there are no changes', async () => {
     const screen = await renderReviewPage(createFakeBackend([]).client);
@@ -66,7 +75,7 @@ describe('LoadedReviewPage', () => {
     await expect
       .element(
         screen.getByText(
-          'Nothing changed since the last round. When the code changes, click Refresh diff.',
+          'Nothing changed since the last round. When the code changes, click Refresh.',
         ),
       )
       .toBeVisible();
@@ -92,14 +101,22 @@ describe('LoadedReviewPage', () => {
   it('shows every file whole', async () => {
     const screen = await renderFiles();
 
-    await screen.getByRole('button', { name: 'All: File' }).click();
+    await showAllFilesAs(screen, 'File');
+
+    expect(readModes()).toEqual(['file', 'file', 'file', 'file']);
+  });
+
+  it('starts with the mode chosen in an earlier review', async () => {
+    const settings = { ...SETTINGS, allFilesMode: 'file' } as const;
+    const screen = await renderReviewPage(createFakeBackend(createFiles()).client, { settings });
+    await expect.element(screen.getByRole('heading', { name: 'src/a.ts' })).toBeVisible();
 
     expect(readModes()).toEqual(['file', 'file', 'file', 'file']);
   });
 
   it('lets one file differ from the others', async () => {
     const screen = await renderFiles();
-    await screen.getByRole('button', { name: 'All: File' }).click();
+    await showAllFilesAs(screen, 'File');
 
     const firstCard = screen.getByRole('group', { name: 'Show as' }).first();
     await firstCard.getByRole('button', { name: 'Diff' }).click();
@@ -115,8 +132,8 @@ describe('LoadedReviewPage', () => {
       .getByRole('button', { name: 'File' })
       .click();
 
-    await screen.getByRole('button', { name: 'All: File' }).click();
-    await screen.getByRole('button', { name: 'All: Diff' }).click();
+    await showAllFilesAs(screen, 'File');
+    await showAllFilesAs(screen, 'Diff');
 
     expect(readModes()).toEqual(['diff', 'diff', 'diff', 'diff']);
   });
@@ -128,7 +145,7 @@ describe('LoadedReviewPage', () => {
     ];
     const screen = await renderFiles(createFakeBackend(files).client);
 
-    await screen.getByRole('button', { name: 'All: File' }).click();
+    await showAllFilesAs(screen, 'File');
 
     expect(readMode('src/a.ts')).toBe('file');
     expect(readMode('src/old.ts')).toBe('diff');
@@ -161,7 +178,7 @@ describe('LoadedReviewPage', () => {
     });
     const screen = await renderFiles(backend.client);
 
-    await screen.getByRole('button', { name: 'Next unviewed ↓' }).click();
+    await screen.getByRole('button', { name: /Next/ }).click();
 
     await expect.poll(() => measureFromTop('src/c.ts')).toBeCloseTo(0, 0);
   });

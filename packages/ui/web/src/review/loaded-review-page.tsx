@@ -34,7 +34,6 @@ export function LoadedReviewPage(props: LoadedReviewPageProps): ReactElement {
   const { target, loaded, busy, settings, onChangeSettings, onLeave } = props;
   const { review, snapshotId, comparison, files } = loaded;
   const [treeWidth, resizeTree] = useTreeWidth();
-  const [allMode, setAllMode] = useState<FileMode>('diff');
   const [modes, setModes] = useState<ModesByPath>({});
   const currentPath = useCurrentPath(files);
   const codeTheme = getCodeTheme(settings);
@@ -48,8 +47,8 @@ export function LoadedReviewPage(props: LoadedReviewPageProps): ReactElement {
     setModes((oldModes) => ({ ...oldModes, [path]: mode }));
   }, []);
 
-  function changeAllModes(mode: FileMode): void {
-    setAllMode(mode);
+  function changeAllFilesMode(mode: FileMode): void {
+    onChangeSettings({ allFilesMode: mode });
     setModes({});
   }
 
@@ -67,9 +66,8 @@ export function LoadedReviewPage(props: LoadedReviewPageProps): ReactElement {
           busy={busy}
           endingSettings={props.endingSettings}
           lastApprovalMessage={props.lastApprovalMessage}
-          allMode={allMode}
           settings={settings}
-          onChangeAllModes={changeAllModes}
+          onChangeAllFilesMode={changeAllFilesMode}
           onChangeSettings={onChangeSettings}
           onLeave={onLeave}
         />
@@ -84,7 +82,9 @@ export function LoadedReviewPage(props: LoadedReviewPageProps): ReactElement {
               key={file.path}
               file={file}
               source={source}
-              mode={file.status === 'deleted' ? 'diff' : (modes[file.path] ?? allMode)}
+              mode={
+                file.status === 'deleted' ? 'diff' : (modes[file.path] ?? settings.allFilesMode)
+              }
               theme={codeTheme === 'light' ? 'light' : 'dark'}
               commentsKey={getCommentsKey(review, file.path)}
               onChangeMode={changeMode}
@@ -108,7 +108,7 @@ function NoChanges({ comparison, ended }: NoChangesProps): ReactElement {
 
   return (
     <p className="no-changes">
-      Nothing changed since the last round. When the code changes, click Refresh diff.
+      Nothing changed since the last round. When the code changes, click Refresh.
     </p>
   );
 }
