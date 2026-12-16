@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GitCli } from '../../src/index.js';
@@ -56,6 +56,28 @@ describe('read-only access', () => {
     repo.git('config', 'filter.spy.clean', `touch '${marker}'; cat`);
     repo.write({ 'a.bin': 'new' });
     repo.touch('a.bin');
+
+    await git.findProjects(repo.path);
+
+    expect(existsSync(marker)).toBe(false);
+  });
+
+  it('never runs the signature program of a project to list it', async () => {
+    const folder = createTempFolder();
+    const marker = join(folder, 'marker');
+    const program = join(folder, 'sign');
+    const signature = '-----BEGIN PGP SIGNATURE-----\\nx\\n-----END PGP SIGNATURE-----\\n';
+    writeFileSync(
+      program,
+      `#!/bin/sh\ntouch '${marker}'\ncat > /dev/null\nprintf '\\n[GNUPG:] SIG_CREATED \\n' >&2\nprintf -- '${signature}'\n`,
+      { mode: 0o700 },
+    );
+    const repo = new TempRepo();
+    repo.git('config', 'gpg.program', program);
+    repo.git('config', 'commit.gpgSign', 'true');
+    repo.git('config', 'log.showSignature', 'true');
+    repo.commit({ 'a.ts': 'a' });
+    rmSync(marker);
 
     await git.findProjects(repo.path);
 
