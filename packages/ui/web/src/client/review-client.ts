@@ -1,11 +1,13 @@
 import type {
   AddCommentBody,
+  ApproveReviewBody,
   ChangedFilesQuery,
   ChangeSettingsBody,
   ChangedFilesResponse,
   EndReviewBody,
   FileDiffQuery,
   FileDiffResponse,
+  LastApprovalResponse,
   LoadedReviewResponse,
   OpenReviewBody,
   ProjectsFolderResponse,
@@ -28,6 +30,7 @@ export interface ReviewClient {
   getStatus(): Promise<StatusResponse>;
   listProjects(): Promise<ProjectsResponse>;
   listRefs(repoId: string): Promise<RefsResponse>;
+  findLastApproval(repoId: string): Promise<LastApprovalResponse>;
   findReviewTarget(reviewId: string): Promise<ReviewTargetResponse>;
   openReview(target: OpenReviewBody): Promise<LoadedReviewResponse>;
   refreshReview(reviewId: string): Promise<LoadedReviewResponse>;
@@ -39,5 +42,6 @@ export interface ReviewClient {
   deleteComment(reviewId: string, commentId: string): Promise<ReviewResponse>;
   sendReview(reviewId: string, round: SendReviewBody): Promise<ReviewResponse>;
   endReview(reviewId: string, ending: EndReviewBody): Promise<ReviewResponse>;
+  approveReview(reviewId: string, approval: ApproveReviewBody): Promise<ReviewResponse>;
   exportForAgent(reviewId: string): Promise<string>;
 }

@@ -29,6 +29,8 @@ export interface SessionState {
   readonly error: string | null;
   readonly busy: boolean;
   readonly endingSettings: EndingSettings;
+  // What the user wrote the last time they approved a review of this project.
+  readonly lastApprovalMessage: string;
   // Pairview stops in a few seconds, since the review that ended was the last one.
   readonly closing: boolean;
 }
@@ -44,6 +46,7 @@ export class ReviewSession {
     error: null,
     busy: false,
     endingSettings: { askBeforeEnding: true, askBeforeEndingWithUnsentComments: true },
+    lastApprovalMessage: '',
     closing: false,
   };
   private readonly listeners = new Set<() => void>();
@@ -71,8 +74,13 @@ export class ReviewSession {
     return this.runBusy(async () => {
       const opening = this.client.openReview({ repoId, baseRef, headRef });
       const reading = this.client.getSettings();
-      const [response, endingSettings] = await Promise.all([opening, reading]);
-      this.update({ endingSettings });
+      const finding = this.client.findLastApproval(repoId);
+      const [response, endingSettings, lastApproval] = await Promise.all([
+        opening,
+        reading,
+        finding,
+      ]);
+      this.update({ endingSettings, lastApprovalMessage: lastApproval.message });
       await this.load(response);
     });
   }
@@ -106,12 +114,13 @@ export class ReviewSession {
   }
 
   end(allowUnsentComments: boolean): Promise<boolean> {
-    return this.runBusy(async () => {
-      const { review } = this.getLoaded();
-      const ended = await this.client.endReview(review.id, { allowUnsentComments });
-      const closing = await this.readClosing();
-      this.update({ loaded: { ...this.getLoaded(), review: ended }, closing });
-    });
+    return this.finish(({ id }) => this.client.endReview(id, { allowUnsentComments }));
+  }
+
+  approve(message: string, allowUnsentComments: boolean): Promise<boolean> {
+    const approval = { message, allowUnsentComments };
+
+    return this.finish(({ id }) => this.client.approveReview(id, approval));
   }
 
   changeEndingSettings(changes: ChangeSettingsBody): Promise<boolean> {
@@ -154,6 +163,16 @@ export class ReviewSession {
       const { review } = this.getLoaded();
       const text = await this.client.exportForAgent(review.id);
       await copy(text);
+    });
+  }
+
+  private finish(
+    endOrApprove: (review: ReviewResponse) => Promise<ReviewResponse>,
+  ): Promise<boolean> {
+    return this.runBusy(async () => {
+      const ended = await endOrApprove(this.getLoaded().review);
+      const closing = await this.readClosing();
+      this.update({ loaded: { ...this.getLoaded(), review: ended }, closing });
     });
   }
 
@@ -248,6 +267,10 @@ export class ReviewSession {
 
 export function isEnded(review: ReviewResponse): boolean {
   return review.status === 'ended';
+}
+
+export function isApproved(review: ReviewResponse): boolean {
+  return review.approval !== null;
 }
 
 function getComparisonKey(review: ReviewResponse): string {

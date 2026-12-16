@@ -22,6 +22,7 @@ interface LoadedReviewPageProps {
   readonly loaded: LoadedReview;
   readonly busy: boolean;
   readonly endingSettings: EndingSettings;
+  readonly lastApprovalMessage: string;
   readonly settings: Settings;
   readonly onChangeSettings: ChangeSettings;
   readonly onLeave: () => void;
@@ -30,7 +31,7 @@ interface LoadedReviewPageProps {
 type ModesByPath = Readonly<Record<string, FileMode>>;
 
 export function LoadedReviewPage(props: LoadedReviewPageProps): ReactElement {
-  const { target, loaded, busy, endingSettings, settings, onChangeSettings, onLeave } = props;
+  const { target, loaded, busy, settings, onChangeSettings, onLeave } = props;
   const { review, snapshotId, comparison, files } = loaded;
   const [treeWidth, resizeTree] = useTreeWidth();
   const [allMode, setAllMode] = useState<FileMode>('diff');
@@ -64,7 +65,8 @@ export function LoadedReviewPage(props: LoadedReviewPageProps): ReactElement {
           target={target}
           loaded={loaded}
           busy={busy}
-          endingSettings={endingSettings}
+          endingSettings={props.endingSettings}
+          lastApprovalMessage={props.lastApprovalMessage}
           allMode={allMode}
           settings={settings}
           onChangeAllModes={changeAllModes}

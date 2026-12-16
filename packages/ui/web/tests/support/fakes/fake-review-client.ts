@@ -1,6 +1,11 @@
 import type { ChangedFilesResponse, LoadedReviewResponse, ReviewResponse } from '@pairview/shared';
 import type { ReviewClient } from '../../../src/client/review-client.js';
-import { createEndedReview, createFile, createReview } from '../fixtures/review-fixtures.js';
+import {
+  createApprovedReview,
+  createEndedReview,
+  createFile,
+  createReview,
+} from '../fixtures/review-fixtures.js';
 
 export const ASKS_ALWAYS = Object.freeze({
   askBeforeEnding: true,
@@ -26,6 +31,7 @@ export function createFakeClient(changes: Partial<ReviewClient> = {}): ReviewCli
     getStatus: () => Promise.resolve({ closing: false }),
     listProjects: unused,
     listRefs: unused,
+    findLastApproval: () => Promise.resolve({ message: '' }),
     findReviewTarget: unused,
     openReview: () => Promise.resolve(loadReview(createReview())),
     refreshReview: () => Promise.resolve(loadReview(createReview())),
@@ -37,6 +43,7 @@ export function createFakeClient(changes: Partial<ReviewClient> = {}): ReviewCli
     deleteComment: unused,
     sendReview: () => Promise.resolve(createReview()),
     endReview: () => Promise.resolve(createEndedReview()),
+    approveReview: () => Promise.resolve(createApprovedReview()),
     exportForAgent: () => Promise.resolve('# Review round 1'),
     ...changes,
   };

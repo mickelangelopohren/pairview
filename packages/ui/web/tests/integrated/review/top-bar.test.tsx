@@ -66,6 +66,7 @@ function renderTopBar(
         loaded={loaded}
         busy={busy}
         endingSettings={endingSettings}
+        lastApprovalMessage=""
         allMode="diff"
         settings={SETTINGS}
         onChangeSettings={vi.fn()}
@@ -96,6 +97,16 @@ describe('TopBar', () => {
     await screen.getByRole('dialog').getByRole('button', { name: 'End review' }).click();
 
     await expect.element(screen.getByText('Ended · read-only')).toBeVisible();
+  });
+
+  it('approves the review', async () => {
+    const { screen } = await renderTopBar(createClient());
+
+    await screen.getByRole('button', { name: 'Approve' }).click();
+    await screen.getByRole('dialog').getByRole('button', { name: 'Approve' }).click();
+
+    await expect.element(screen.getByText('Approved · read-only')).toBeVisible();
+    await expect.element(screen.getByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
   });
 
   it('shows an ended review without the tools that would change it', async () => {

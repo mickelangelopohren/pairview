@@ -67,6 +67,27 @@ describe('HttpReviewClient', () => {
     });
   });
 
+  it('approves a review', async () => {
+    answer({});
+
+    await client.approveReview('review', { message: 'Open the PR', allowUnsentComments: true });
+
+    expect(fetchFromServer).toHaveBeenCalledWith('/api/reviews/review/approve', {
+      method: 'POST',
+      headers: { authorization: 'Bearer secret', 'content-type': 'application/json' },
+      body: '{"message":"Open the PR","allowUnsentComments":true}',
+    });
+  });
+
+  it('finds the last approval of a project', async () => {
+    answer({ message: 'Open the PR' });
+
+    await expect(client.findLastApproval('a/b')).resolves.toEqual({ message: 'Open the PR' });
+
+    const headers = { authorization: 'Bearer secret' };
+    expect(fetchFromServer).toHaveBeenCalledWith('/api/projects/a%2Fb/last-approval', { headers });
+  });
+
   it('finds the target of a linked review', async () => {
     const target = { repoId: 'r', projectName: 'shop', baseRef: 'main', headRef: 'feature' };
     answer(target);

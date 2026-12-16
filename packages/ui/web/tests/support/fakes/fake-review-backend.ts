@@ -172,6 +172,11 @@ export function createFakeBackend(files: readonly FakeFile[]): FakeBackend {
 
       return answer();
     },
+    approveReview: (_, { message }) => {
+      review = { ...review, status: 'ended', endedAt: DATE, approval: { message } };
+
+      return answer();
+    },
     getSettings: () => Promise.resolve(settings),
     changeSettings: (changes) => {
       settings = { ...settings, ...changes };
