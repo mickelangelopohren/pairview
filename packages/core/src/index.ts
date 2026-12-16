@@ -24,6 +24,7 @@ export * from './application/set-viewed.js';
 export * from './application/start-listening.js';
 export * from './application/start-review-session.js';
 export * from './application/stop-listening.js';
+export * from './application/take-approval.js';
 export * from './application/take-undelivered-round.js';
 export type { LoadedReview, LoadReviewDependencies } from './application/take-snapshot.js';
 

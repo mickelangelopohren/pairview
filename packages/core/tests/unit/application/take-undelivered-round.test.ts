@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { succeed } from '../../../src/index.js';
 import { AGENT_PID, OTHER_SESSION, SESSION } from '../../support/fixtures/listening-fixtures.js';
-import { ended, expectSuccess } from '../../support/fixtures/review-fixtures.js';
+import { approved, ended, expectSuccess } from '../../support/fixtures/review-fixtures.js';
 import { appWithSentReview, sendNextRound } from '../../support/helpers/listening-app.js';
 
 async function appListening() {
@@ -59,6 +59,16 @@ describe('takeUndeliveredRound', () => {
       ok: false,
       error: 'not-listening',
     });
+  });
+
+  it('still gives a round sent before the review was approved', async () => {
+    const { app, review } = await appListening();
+    await sendNextRound(app, review.id);
+    await app.reviews.update(review.id, (current) => succeed(approved(current)));
+
+    const taken = expectSuccess(await app.takeUndeliveredRound(SESSION));
+
+    expect(taken?.round.id).toBe('round-2');
   });
 
   it('says when the review has ended', async () => {

@@ -1,9 +1,11 @@
 import {
   createAddComment,
+  createApproveReview,
   createDeleteComment,
   createEditComment,
   createEndReview,
   createExportForAgent,
+  createFindLastApproval,
   createFindReview,
   createGetChangedFiles,
   createGetFileContent,
@@ -16,10 +18,12 @@ import {
   createSendReview,
   createSetViewed,
   type AddComment,
+  type ApproveReview,
   type DeleteComment,
   type EditComment,
   type EndReview,
   type ExportForAgent,
+  type FindLastApproval,
   type FindReview,
   type GetChangedFiles,
   type GetFileContent,
@@ -55,6 +59,8 @@ export interface UseCases {
   readonly deleteComment: DeleteComment;
   readonly sendReview: SendReview;
   readonly endReview: EndReview;
+  readonly approveReview: ApproveReview;
+  readonly findLastApproval: FindLastApproval;
   readonly exportForAgent: ExportForAgent;
   readonly findReview: FindReview;
   readonly hasActiveReview: HasActiveReview;
@@ -75,6 +81,8 @@ export function createUseCases(dependencies: UseCaseDependencies): UseCases {
     deleteComment: createDeleteComment(dependencies),
     sendReview: createSendReview(dependencies),
     endReview: createEndReview(dependencies),
+    approveReview: createApproveReview(dependencies),
+    findLastApproval: createFindLastApproval(dependencies),
     exportForAgent: createExportForAgent(dependencies),
     findReview: createFindReview(dependencies),
     hasActiveReview: createHasActiveReview(dependencies),

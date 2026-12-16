@@ -23,6 +23,7 @@ import {
   createStartListening,
   createStartReviewSession,
   createStopListening,
+  createTakeApproval,
   createTakeUndeliveredRound,
   type AddComment,
   type ApproveReview,
@@ -48,6 +49,7 @@ import {
   type StartListening,
   type StartReviewSession,
   type StopListening,
+  type TakeApproval,
   type TakeUndeliveredRound,
 } from '../../../src/index.js';
 import { FakeClock } from '../fakes/fake-clock.js';
@@ -90,6 +92,7 @@ export class TestApp {
   readonly startListening: StartListening = createStartListening(this);
   readonly stopListening: StopListening = createStopListening(this);
   readonly recordAgentPid: RecordAgentPid = createRecordAgentPid(this);
+  readonly takeApproval: TakeApproval = createTakeApproval(this);
   readonly takeUndeliveredRound: TakeUndeliveredRound = createTakeUndeliveredRound(this);
   readonly startReviewSession: StartReviewSession = createStartReviewSession(this);
   readonly endListenedReview: EndListenedReview = createEndListenedReview(this);

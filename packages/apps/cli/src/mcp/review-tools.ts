@@ -42,8 +42,8 @@ export function registerReviewTools(server: McpServer, tools: ReviewToolDependen
       description:
         'Lists the Pairview reviews of the git project that contains a folder, the review whose ' +
         'round was sent last first. Each review shows the branches it compares, whether it is ' +
-        'active or ended, the round being written, and the sent rounds with their ids and ' +
-        'comment counts.',
+        'active or ended, what the user wrote if they approved it, the round being written, and ' +
+        'the sent rounds with their ids and comment counts.',
       inputSchema: {
         folder: z
           .string()

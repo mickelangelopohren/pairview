@@ -1,5 +1,5 @@
 import { START_REVIEW_COMMAND } from '../plugin-commands.js';
-import type { WaitOutcome } from './wait-for-round.js';
+import type { WaitOutcome } from './wait-for-delivery.js';
 
 // Claude Code wakes the session when an asyncRewake hook exits with 2, and reads stderr as the
 // message. Any other way out ends quietly.
@@ -14,6 +14,8 @@ export interface WaiterAnswer {
 
 export function describeOutcome(outcome: WaitOutcome, idleMinutes: number): WaiterAnswer {
   if (outcome.kind === 'deliver') return wake(describeRound(outcome.markdown));
+
+  if (outcome.kind === 'approved') return wake(describeApproval(outcome.message));
 
   if (outcome.kind === 'idle') return wake(describeIdleLimit(idleMinutes));
 
@@ -33,6 +35,28 @@ function describeRound(markdown: string): string {
     '',
     markdown,
   ].join('\n');
+}
+
+function describeApproval(message: string): string {
+  return [
+    'The user approved the changes in the Pairview review they started in this session. The review',
+    'has ended, and Pairview no longer listens. In your reply, say that the review was approved,',
+    'since the user does not see this message.',
+    'An approval alone never asks you to merge, release or publish: do that only if the user says so.',
+    '',
+    describeNextStep(message),
+  ].join('\n');
+}
+
+function describeNextStep(message: string): string {
+  if (message === '') {
+    return (
+      'The user left no message: go on with the next step already agreed in the chat. If none was ' +
+      'agreed, stop.'
+    );
+  }
+
+  return `Do what the user wrote, as if they had typed it, then stop:\n\n${message}`;
 }
 
 function describeIdleLimit(idleMinutes: number): string {

@@ -48,6 +48,11 @@ export interface ReviewTargetResponse {
   readonly headRef: string;
 }
 
+// The message is empty when the project has no approval, or the last one had no message.
+export interface LastApprovalResponse {
+  readonly message: string;
+}
+
 export interface ExportResponse {
   readonly markdown: string;
 }

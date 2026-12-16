@@ -10,6 +10,22 @@ describe('describeOutcome', () => {
     expect(answer.message.endsWith('\n\n# Round 2')).toBe(true);
   });
 
+  it('wakes Claude with what the user wrote when approving', () => {
+    const answer = describeOutcome({ kind: 'approved', message: 'Open the PR' }, 60);
+
+    expect(answer.exitCode).toBe(2);
+    expect(answer.message).toContain('The user approved the changes');
+    expect(answer.message).toContain('never asks you to merge, release or publish');
+    expect(answer.message.endsWith('\n\nOpen the PR')).toBe(true);
+  });
+
+  it('tells Claude to go on with what was agreed when the approval has no message', () => {
+    const { exitCode, message } = describeOutcome({ kind: 'approved', message: '' }, 60);
+
+    expect(exitCode).toBe(2);
+    expect(message).toContain('go on with the next step already agreed in the chat');
+  });
+
   it('wakes Claude once at the idle limit, to tell the user how to listen again', () => {
     const answer = describeOutcome({ kind: 'idle' }, 480);
 

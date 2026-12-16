@@ -70,6 +70,17 @@ export function deliverRound(
   return succeed({ ...listening, deliveredRoundIds: [...listening.deliveredRoundIds, round.id] });
 }
 
+// Nothing comes after an approval, so delivering it stops the listening. That also means only one
+// waiter delivers it.
+export function deliverApproval(
+  listening: Listening,
+  deliveredAt: Date,
+): Result<Listening, AlreadyDelivered> {
+  if (!isActive(listening)) return fail('already-delivered');
+
+  return succeed(stopListening(listening, deliveredAt));
+}
+
 export function isActive(listening: Listening): boolean {
   return listening.stoppedAt === null;
 }

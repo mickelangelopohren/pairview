@@ -111,6 +111,7 @@ The core exposes use cases to the shells and depends only on driven ports; every
 | recordAgentPid              | sessionId, agentPid                       | the Listening with the agent pid of its session                                                                               |
 | startReviewSession          | repoPath, baseRef?, headRef?, sessionId   | the active Review of the branches (or a new one) and its Listening; refs left out are the current branch and the default base |
 | endListenedReview           | sessionId, agentPid?, allowUnsentComments | endReview on the Review the session listens to, or `not-listening`                                                            |
+| takeApproval                | sessionId, agentPid?                      | the approval of the Review the session listens to, which stops the Listening, or none; a Round not delivered yet goes first   |
 | takeUndeliveredRound        | sessionId, agentPid?                      | the next sent Round the session has not had, marked delivered, or none                                                        |
 
 ### Driven ports (`core/ports`)
@@ -194,6 +195,7 @@ The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Ea
 | GET    | `/api/status`                                         | hasActiveReview: `closing` when started for reviews and none is active                       |
 | GET    | `/api/projects`                                       | listProjects                                                                                 |
 | GET    | `/api/projects/:repoId/refs`                          | listRefs                                                                                     |
+| GET    | `/api/projects/:repoId/last-approval`                 | findLastApproval: its message, empty when there is none                                      |
 | POST   | `/api/reviews`                                        | openReview (body: repoId, baseRef, headRef)                                                  |
 | GET    | `/api/reviews/:id/target`                             | findReview; what a link needs to open the review, also for a project outside the root folder |
 | POST   | `/api/reviews/:id/refresh`                            | refreshReview                                                                                |
@@ -206,9 +208,10 @@ The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Ea
 | DELETE | `/api/reviews/:id/comments/:commentId`                | deleteComment                                                                                |
 | POST   | `/api/reviews/:id/send`                               | sendReview (body: roundId, snapshotId)                                                       |
 | POST   | `/api/reviews/:id/end`                                | endReview (body: allowUnsentComments)                                                        |
+| POST   | `/api/reviews/:id/approve`                            | approveReview (body: message, allowUnsentComments)                                           |
 | GET    | `/api/reviews/:id/export?roundId=`                    | exportForAgent                                                                               |
 
-Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round or an ended review, or for ending a review with unsent comments before the user confirmed, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, or for the project of a linked review, so clients never choose a project by its path.
+Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round or an ended review, or for ending or approving a review with unsent comments before the user confirmed, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, or for the project of a linked review, so clients never choose a project by its path.
 
 ## MCP server (`pairview mcp`)
 

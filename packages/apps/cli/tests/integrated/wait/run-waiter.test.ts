@@ -55,6 +55,21 @@ describe('runWaiter', () => {
     expect(outcome.kind === 'deliver' && outcome.markdown).toContain('Rename 2 to two');
   });
 
+  it('delivers a sent round, then the approval, then stops listening', async () => {
+    const app = await TestApp.start();
+    const loaded = await app.openReview();
+    await listen(app, loaded.review.id);
+    await app.send(loaded);
+    await app.callOk('POST', `/reviews/${loaded.review.id}/approve`, {
+      message: 'Open the PR',
+      allowUnsentComments: false,
+    });
+
+    expect(await waitIn(app)).toMatchObject({ kind: 'deliver' });
+    expect(await waitIn(app)).toEqual({ kind: 'approved', message: 'Open the PR' });
+    expect(await waitIn(app)).toEqual({ kind: 'quit', reason: 'not-listening' });
+  });
+
   it('waits and delivers when the pid of the agent is not known', async () => {
     const app = await TestApp.start();
     const loaded = await app.openReview();
