@@ -123,6 +123,13 @@ describe('the Claude Code plugin', () => {
     expect(readAllowedTools(findCommandFile(END_REVIEW_COMMAND))).toBe(toolName('end_review'));
   });
 
+  // Claude Code may not have given Claude the tool's definition yet when the command runs.
+  it('names the argument start_review needs', () => {
+    const command = readFileSync(findCommandFile(START_REVIEW_COMMAND), 'utf8');
+
+    expect(command).toContain('`folder`');
+  });
+
   it('is listed in the marketplace of this repo', () => {
     const marketplacePath = join(REPO_ROOT, '.claude-plugin/marketplace.json');
     const marketplace = readJson(marketplacePath) as Marketplace;
