@@ -3,8 +3,8 @@ import { JsLineDiff } from '@pairview/line-diff';
 import { SqliteStorage } from '@pairview/storage-sqlite';
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
-import type { AddressFile } from './page/address-file.js';
 import { OpenedReviews, type HasOpenedReviewActive } from './page/opened-reviews.js';
+import type { PageAddresses } from './page/page-addresses.js';
 import {
   watchReviewsEnd,
   type ReviewsEndLimits,
@@ -26,7 +26,7 @@ export interface AppOptions {
   readonly databasePath: string;
   readonly port: number;
   readonly webFolder: string;
-  readonly addressFile: AddressFile;
+  readonly pageAddresses: PageAddresses;
   // Null for a page the user started, which runs until they stop it.
   readonly startedForReview: StartedForReview | null;
 }
@@ -43,8 +43,15 @@ export interface RunningApp {
 }
 
 export async function startApp(options: AppOptions): Promise<RunningApp> {
-  const { rootFolder, userSettings, databasePath, port, webFolder, addressFile, startedForReview } =
-    options;
+  const {
+    rootFolder,
+    userSettings,
+    databasePath,
+    port,
+    webFolder,
+    pageAddresses,
+    startedForReview,
+  } = options;
   const storage = new SqliteStorage(databasePath);
   const useCases = createUseCases({
     git: new GitCli(),
@@ -80,14 +87,14 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
 
   server.addHook('onClose', (_server, done) => {
     reviewsEndWatch?.stop();
-    addressFile.remove();
+    pageAddresses.remove();
     storage.close();
     done();
   });
 
   const address = await listen(server, port);
 
-  addressFile.write({ origin: address, token });
+  pageAddresses.write({ origin: address, token });
 
   // Browsers never send what comes after the #, so the token stays out of requests and logs.
   const url = `${address}/#token=${token}`;

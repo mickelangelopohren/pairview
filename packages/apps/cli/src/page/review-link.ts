@@ -1,4 +1,4 @@
-import type { PageAddress } from './address-file.js';
+import type { PageAddress } from './page-addresses.js';
 
 // The web app reads the part after the #, which browsers never send: #token=…&review=…
 export function createReviewLink({ origin, token }: PageAddress, reviewId: string): string {

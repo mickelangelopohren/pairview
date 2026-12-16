@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { AddressFile, PageAddress } from './address-file.js';
 import { findRunningPage } from './find-running-page.js';
 import { openInBrowser, type BrowserCommand } from './open-in-browser.js';
+import type { PageAddress, PageAddresses } from './page-addresses.js';
 import { createReviewLink } from './review-link.js';
 
 export type ReviewOpening =
@@ -17,7 +17,7 @@ export interface PageStartLimits {
 }
 
 export interface OpenReviewDependencies {
-  readonly addressFile: AddressFile;
+  readonly pageAddresses: PageAddresses;
   readonly browserCommands: readonly BrowserCommand[];
   // Given the review, so the page knows it is shown before the browser opens it.
   readonly startPage: (reviewId: string) => void;
@@ -40,20 +40,20 @@ export function createOpenReview(dependencies: OpenReviewDependencies): OpenRevi
 }
 
 async function findOrStartPage(
-  { addressFile, startPage, limits = DEFAULT_LIMITS }: OpenReviewDependencies,
+  { pageAddresses, startPage, limits = DEFAULT_LIMITS }: OpenReviewDependencies,
   reviewId: string,
 ): Promise<PageAddress | null> {
-  const running = await findRunningPage(addressFile);
+  const running = await findRunningPage(pageAddresses);
 
   if (running !== null) return running;
 
   startPage(reviewId);
 
-  return waitForPage(addressFile, limits);
+  return waitForPage(pageAddresses, limits);
 }
 
 async function waitForPage(
-  addressFile: AddressFile,
+  pageAddresses: PageAddresses,
   { startMs, pollMs }: PageStartLimits,
 ): Promise<PageAddress | null> {
   // Not Date.now(): the system can move the wall clock meanwhile.
@@ -62,7 +62,7 @@ async function waitForPage(
   while (performance.now() < deadline) {
     await sleep(pollMs);
 
-    const page = await findRunningPage(addressFile);
+    const page = await findRunningPage(pageAddresses);
 
     if (page !== null) return page;
   }

@@ -1,17 +1,17 @@
-import type { AddressFile, PageAddress } from './address-file.js';
+import type { PageAddress, PageAddresses } from './page-addresses.js';
 
 const ANSWER_TIMEOUT_MS = 2000;
 
-// A page killed without stopping leaves its file behind, so the address counts only if the page
-// answers there with the same token.
-export async function findRunningPage(addressFile: AddressFile): Promise<PageAddress | null> {
-  const address = addressFile.read();
+// The page started last. One killed without stopping leaves its file behind, so an address counts
+// only if the page answers there with the same token.
+export async function findRunningPage(pageAddresses: PageAddresses): Promise<PageAddress | null> {
+  for (const address of pageAddresses.list()) {
+    const answers = await answersWithToken(address);
 
-  if (address === null) return null;
+    if (answers) return address;
+  }
 
-  const answers = await answersWithToken(address);
-
-  return answers ? address : null;
+  return null;
 }
 
 async function answersWithToken({ origin, token }: PageAddress): Promise<boolean> {

@@ -2,11 +2,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
-import { AddressFile } from '../../src/page/address-file.js';
 import { RootFolder } from '../../src/root-folder.js';
 import { SettingsFile } from '../../src/settings-file.js';
 import { startApp, type AppOptions } from '../../src/start-app.js';
 import { UserSettings } from '../../src/user-settings.js';
+import { openPageAddresses } from '../support/helpers/open-page-addresses.js';
 import { TestApp } from '../support/helpers/test-app.js';
 import { createTempFolder } from '../support/helpers/test-project.js';
 
@@ -34,9 +34,13 @@ function createAppOptions(
     databasePath: join(rootDir, 'pairview.db'),
     port,
     webFolder: '/missing',
-    addressFile: new AddressFile(join(rootDir, 'address.json'), process.pid),
+    pageAddresses: openPageAddresses(join(rootDir, 'pages'), { ownPid: process.pid }),
     startedForReview,
   };
+}
+
+function findAddressFile(pagesFolder: string): string {
+  return join(pagesFolder, `${String(process.pid)}.json`);
 }
 
 describe('startApp', () => {
@@ -58,15 +62,15 @@ describe('startApp', () => {
   it('writes the address other Pairview processes find it by', async () => {
     const app = await TestApp.start();
 
-    const saved: unknown = JSON.parse(readFileSync(app.addressPath, 'utf8'));
+    const saved: unknown = JSON.parse(readFileSync(findAddressFile(app.pagesFolder), 'utf8'));
 
-    expect(saved).toEqual({ origin: app.origin, token: app.token, pid: process.pid });
+    expect(saved).toEqual({ origin: app.origin, token: app.token });
   });
 
   it('removes its address when it stops', async () => {
     const options = createAppOptions(ANY_FREE_PORT);
     const app = await startApp(options);
-    const addressPath = join(options.rootFolder.path, 'address.json');
+    const addressPath = findAddressFile(join(options.rootFolder.path, 'pages'));
 
     await app.close();
 
@@ -77,7 +81,7 @@ describe('startApp', () => {
     const startedForReview = { reviewId: 'missing', limits: QUICK_REVIEWS_END };
     const options = createAppOptions(ANY_FREE_PORT, startedForReview);
     const app = await startApp(options);
-    const addressPath = join(options.rootFolder.path, 'address.json');
+    const addressPath = findAddressFile(join(options.rootFolder.path, 'pages'));
 
     await waitUntilRemoved(addressPath);
 
@@ -94,7 +98,7 @@ describe('startApp', () => {
     const app = await TestApp.start({ startedForReview, databasePath });
     await sleep(QUICK_REVIEWS_END.graceMs * 3);
 
-    expect(existsSync(app.addressPath)).toBe(true);
+    expect(existsSync(findAddressFile(app.pagesFolder))).toBe(true);
   });
 
   it('keeps running with no active review, when the user started it', async () => {
@@ -102,6 +106,6 @@ describe('startApp', () => {
 
     await sleep(QUICK_REVIEWS_END.graceMs * 3);
 
-    expect(existsSync(app.addressPath)).toBe(true);
+    expect(existsSync(findAddressFile(app.pagesFolder))).toBe(true);
   });
 });
