@@ -41,7 +41,7 @@ See the [full README](https://github.com/mickelangelopohren/pairview#readme) for
 
 - Listens on `127.0.0.1` only.
 - Every `/api` call needs the session token, sent as `Authorization: Bearer <token>`. The token is in the printed URL, after `#`, so browsers never send it by themselves.
-- While the page runs, its address and token are in `address.json` in the config folder, so other Pairview processes can find it. Only you can read the file, and the page removes it when it stops.
+- While the page runs, its address and token are in a file in the `pages` folder of the config folder, so other Pairview processes can find it. Only you can read the file, and the page removes it when it stops.
 - The web app's Content Security Policy allows only Pairview's own scripts, since the page shows code under review.
 - Clients choose a project by an id the server issued, never by a path.
 

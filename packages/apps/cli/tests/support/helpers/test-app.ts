@@ -9,11 +9,11 @@ import type {
 import { SqliteStorage } from '@pairview/storage-sqlite';
 import { randomUUID } from 'node:crypto';
 import { expect, onTestFinished } from 'vitest';
-import { AddressFile } from '../../../src/page/address-file.js';
 import { RootFolder } from '../../../src/root-folder.js';
 import { SettingsFile } from '../../../src/settings-file.js';
 import { startApp, type AppOptions, type RunningApp } from '../../../src/start-app.js';
 import { UserSettings } from '../../../src/user-settings.js';
+import { openPageAddresses } from './open-page-addresses.js';
 import { createTempFolder, TestProject } from './test-project.js';
 
 const ANY_FREE_PORT = 0;
@@ -39,7 +39,7 @@ export class TestApp {
     readonly token: string,
     readonly project: TestProject,
     readonly databasePath: string,
-    readonly addressPath: string,
+    readonly pagesFolder: string,
     private readonly app: RunningApp,
   ) {}
 
@@ -53,14 +53,14 @@ export class TestApp {
     const rootDir = createTempFolder();
     const project = new TestProject(rootDir, 'shop');
     const settingsFile = new SettingsFile(`${configFolder}/settings.json`);
-    const addressPath = `${configFolder}/address.json`;
+    const pagesFolder = `${configFolder}/pages`;
     const app = await startApp({
       rootFolder: RootFolder.open(rootDir, settingsFile),
       userSettings: new UserSettings(settingsFile),
       databasePath,
       port: ANY_FREE_PORT,
       webFolder,
-      addressFile: new AddressFile(addressPath, process.pid),
+      pageAddresses: openPageAddresses(pagesFolder, { ownPid: process.pid }),
       startedForReview,
     });
 
@@ -69,7 +69,7 @@ export class TestApp {
     const { origin, hash } = new URL(app.url);
     const token = hash.replace('#token=', '');
 
-    return new TestApp(origin, token, project, databasePath, addressPath, app);
+    return new TestApp(origin, token, project, databasePath, pagesFolder, app);
   }
 
   stop(): Promise<void> {

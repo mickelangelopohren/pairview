@@ -8,9 +8,9 @@ import { AgentSessions } from './hooks/agent-sessions.js';
 import { readAgentPid, readHookInput } from './hooks/hook-input.js';
 import { recordSessionStart } from './hooks/record-session-start.js';
 import { startMcpServer } from './mcp/start-mcp-server.js';
-import { AddressFile } from './page/address-file.js';
 import { listBrowserCommands } from './page/open-in-browser.js';
 import { createOpenReview } from './page/open-review.js';
+import { PageAddresses } from './page/page-addresses.js';
 import { startPageProcess, type PageProcess } from './page/start-page-process.js';
 import { parseArguments, type WaitArguments, type WebArguments } from './parse-arguments.js';
 import { isProcessRunning } from './process-running.js';
@@ -24,7 +24,7 @@ import { describeOutcome } from './wait/waiter-messages.js';
 
 const MS_PER_MINUTE = 60_000;
 const POLL_MS = 1000;
-const ADDRESS_FILE = 'address.json';
+const PAGES_FOLDER = 'pages';
 const AGENT_SESSIONS_FOLDER = 'agent-sessions';
 // Long enough for the page to say it is closing.
 const REVIEWS_END_LIMITS = Object.freeze({ checkMs: 1000, graceMs: 5000 });
@@ -73,12 +73,12 @@ async function runMcpServer(configFolder: string, databasePath: string): Promise
   const sessionId = readSessionId(process.env.CLAUDE_CODE_SESSION_ID);
   const agentSessions = openAgentSessions(configFolder);
   const findAgentPid = (id: string): number | null => agentSessions.findAgentPid(id);
-  const addressFile = new AddressFile(join(configFolder, ADDRESS_FILE), process.pid);
+  const pageAddresses = openPageAddresses(configFolder);
   const browserCommands = listBrowserCommands(process.env.BROWSER, process.platform);
   const startPage = (reviewId: string): void => {
     startPageProcess(findOwnPageProcess(reviewId));
   };
-  const openReview = createOpenReview({ addressFile, browserCommands, startPage });
+  const openReview = createOpenReview({ pageAddresses, browserCommands, startPage });
 
   await startMcpServer({
     databasePath,
@@ -118,7 +118,7 @@ async function runWebApp(
     databasePath,
     port: args.port,
     webFolder: join(import.meta.dirname, 'web'),
-    addressFile: new AddressFile(join(configFolder, ADDRESS_FILE), process.pid),
+    pageAddresses: openPageAddresses(configFolder),
     startedForReview: findStartedForReview(args.forReviewId),
   });
 
@@ -169,6 +169,12 @@ async function runSessionStart(configFolder: string): Promise<void> {
 
 function openAgentSessions(configFolder: string): AgentSessions {
   return new AgentSessions(join(configFolder, AGENT_SESSIONS_FOLDER), isProcessRunning);
+}
+
+function openPageAddresses(configFolder: string): PageAddresses {
+  const folder = join(configFolder, PAGES_FOLDER);
+
+  return new PageAddresses({ folder, ownPid: process.pid, isRunning: isProcessRunning });
 }
 
 function readVersion(): string {
