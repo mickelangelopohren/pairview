@@ -90,7 +90,7 @@ The core exposes use cases to the shells and depends only on driven ports; every
 | Use case                    | Input                                     | Output                                                                                                                        |
 | --------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | listProjects                | rootDir                                   | repos found under rootDir                                                                                                     |
-| listRefs                    | repoPath                                  | local and remote branches, current branch, default base                                                                       |
+| listRefs                    | repoPath                                  | local and remote branches, current branch, default base (a local branch when there is no remote one)                          |
 | openReview                  | repoPath, baseRef, headRef                | the active Review (resumed, or created if there is none) + Snapshot of the files on screen                                    |
 | refreshReview               | reviewId                                  | Review + new Snapshot of the files on screen                                                                                  |
 | getChangedFiles             | reviewId, snapshotId, mode (round / full) | file summaries: status, viewed state, comment count, added and removed lines                                                  |

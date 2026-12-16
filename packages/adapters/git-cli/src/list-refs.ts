@@ -4,7 +4,8 @@ import { runGitText, tryGitText } from './run-git.js';
 
 const LOCAL_PREFIX = 'refs/heads/';
 const REMOTE_PREFIX = 'refs/remotes/';
-const COMMON_BASES = Object.freeze(['origin/main', 'origin/master', 'origin/develop']);
+const COMMON_BASES = Object.freeze(['main', 'master', 'develop']);
+const COMMON_REMOTE_BASES = Object.freeze(COMMON_BASES.map((branch) => `origin/${branch}`));
 
 export async function listRefs(repoPath: string): Promise<Result<ProjectRefs, RepoNotFound>> {
   const exists = await isRepository(repoPath);
@@ -14,7 +15,7 @@ export async function listRefs(repoPath: string): Promise<Result<ProjectRefs, Re
   const localBranches = await listBranches(repoPath, LOCAL_PREFIX);
   const remoteBranches = await listBranches(repoPath, REMOTE_PREFIX);
   const currentBranch = await findCurrentBranch(repoPath);
-  const defaultBase = await findDefaultBase(repoPath, remoteBranches);
+  const defaultBase = await findDefaultBase(repoPath, remoteBranches, localBranches);
 
   return succeed({ localBranches, remoteBranches, currentBranch, defaultBase });
 }
@@ -30,6 +31,7 @@ async function listBranches(repoPath: string, prefix: string): Promise<readonly 
 async function findDefaultBase(
   repoPath: string,
   remoteBranches: readonly string[],
+  localBranches: readonly string[],
 ): Promise<string | null> {
   const originHead = await tryGitText(repoPath, [
     'symbolic-ref',
@@ -37,7 +39,9 @@ async function findDefaultBase(
     'refs/remotes/origin/HEAD',
   ]);
   const originBranch = originHead?.slice(REMOTE_PREFIX.length) ?? '';
-  const candidates = [originBranch, ...COMMON_BASES];
+  const remoteCandidates = [originBranch, ...COMMON_REMOTE_BASES];
+  const remoteBase = remoteCandidates.find((candidate) => remoteBranches.includes(candidate));
+  const localBase = COMMON_BASES.find((candidate) => localBranches.includes(candidate));
 
-  return candidates.find((candidate) => remoteBranches.includes(candidate)) ?? null;
+  return remoteBase ?? localBase ?? null;
 }

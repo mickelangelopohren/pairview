@@ -36,9 +36,18 @@ describe('listRefs', () => {
     expect(expectSuccess(await git.listRefs(repo.path)).defaultBase).toBe('origin/main');
   });
 
-  it('has no default base without remote branches', async () => {
+  it('falls back to a common local branch in a project without a remote', async () => {
     const repo = new TempRepo();
     repo.commit();
+    repo.git('switch', '--quiet', '--create', 'feature/cart');
+
+    expect(expectSuccess(await git.listRefs(repo.path)).defaultBase).toBe('main');
+  });
+
+  it('has no default base when no branch has a common name', async () => {
+    const repo = new TempRepo();
+    repo.commit();
+    repo.git('branch', '--move', 'feature/cart');
 
     expect(expectSuccess(await git.listRefs(repo.path)).defaultBase).toBeNull();
   });
