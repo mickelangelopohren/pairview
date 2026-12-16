@@ -32,7 +32,7 @@ v0.1 is the local CLI shell, good enough for daily use. The other shells come af
 
 | Feature         | Behaviour                                                                                                                                                                                                     |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project picker  | Scan a root folder for git repos; pick one. The root is configurable and remembered. Projects with changes to review come first, then the last edited.                                                        |
+| Project picker  | Scan a root folder for git repos; pick one. The root is configurable and remembered. Projects with changes to review come first, then the last edited. Repeated names show their parent folder.               |
 | Branch compare  | Pick "compare with" (head, default: current branch) and "compare to" (base, default: `origin/<default branch>`). Diff uses the merge base. When head is the current branch, uncommitted changes are included. |
 | File tree       | Folder tree of changed files with status A / M / D / R and a viewed counter ("0 of 118 viewed").                                                                                                              |
 | File view       | Per file: Diff or full File, plus "Show all files as" in settings, remembered. Unified view first; split view later.                                                                                          |
