@@ -1,6 +1,7 @@
 import type { ReviewResponse } from '@pairview/shared';
 import { useRef, useState, type ReactElement } from 'react';
 import { formatCount } from '../common/format.js';
+import { Icon } from '../common/icon.js';
 import { confirmLosingDraft } from './confirm-losing-draft.js';
 import type { EndingSettings } from './review-session.js';
 import { useSession } from './session-context.js';
@@ -44,7 +45,8 @@ export function EndReview({ review, busy, endingSettings }: EndReviewProps): Rea
 
   return (
     <>
-      <button type="button" disabled={busy} onClick={start}>
+      <button type="button" className="review-action end" disabled={busy} onClick={start}>
+        <Icon name="cross" />
         End review
       </button>
       <dialog ref={dialog} className="dialog" aria-labelledby="end-title">

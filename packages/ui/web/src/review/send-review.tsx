@@ -1,6 +1,7 @@
 import type { ReviewResponse } from '@pairview/shared';
 import { useRef, type ReactElement } from 'react';
 import { formatCount } from '../common/format.js';
+import { Icon } from '../common/icon.js';
 import { confirmLosingDraft } from './confirm-losing-draft.js';
 import { useSession } from './session-context.js';
 
@@ -33,7 +34,8 @@ export function SendReview({ review, busy }: SendReviewProps): ReactElement {
 
   return (
     <>
-      <button type="button" className="primary send" disabled={busy} onClick={open}>
+      <button type="button" className="review-action send" disabled={busy} onClick={open}>
+        <Icon name="arrow" />
         Send review
         {commentCount > 0 && <span className="badge">{commentCount}</span>}
       </button>
@@ -47,7 +49,7 @@ export function SendReview({ review, busy }: SendReviewProps): ReactElement {
         <div className="actions">
           <button
             type="button"
-            className="primary"
+            className="send"
             disabled={busy}
             onClick={() => {
               void send();

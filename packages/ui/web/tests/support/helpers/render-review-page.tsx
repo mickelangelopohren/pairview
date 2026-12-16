@@ -1,3 +1,4 @@
+import { useState, type ReactElement } from 'react';
 import { render, type RenderResult } from 'vitest-browser-react';
 import { ClientContext } from '../../../src/client/client-context.js';
 import type { ReviewClient } from '../../../src/client/review-client.js';
@@ -20,6 +21,7 @@ export const TARGET = Object.freeze({
 export const SETTINGS: Settings = Object.freeze({
   theme: 'dark',
   codeTheme: 'match',
+  allFilesMode: 'diff',
   compactDiff: false,
   compactFile: true,
 });
@@ -39,14 +41,26 @@ export function renderReviewPage(
   return render(
     <ClientContext value={client}>
       <div style={{ height: PAGE_HEIGHT }}>
-        <ReviewPage
-          target={TARGET}
-          settings={settings}
-          onChangeSettings={() => undefined}
-          onLeave={onLeave}
-        />
+        <PageWithSettings settings={settings} onLeave={onLeave} />
       </div>
     </ClientContext>,
+  );
+}
+
+function PageWithSettings(props: Required<ReviewPageOptions>): ReactElement {
+  const [settings, setSettings] = useState(props.settings);
+
+  function changeSettings(changes: Partial<Settings>): void {
+    setSettings((oldSettings) => ({ ...oldSettings, ...changes }));
+  }
+
+  return (
+    <ReviewPage
+      target={TARGET}
+      settings={settings}
+      onChangeSettings={changeSettings}
+      onLeave={props.onLeave}
+    />
   );
 }
 

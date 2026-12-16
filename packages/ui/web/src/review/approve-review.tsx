@@ -1,6 +1,7 @@
 import type { ReviewResponse } from '@pairview/shared';
 import { useRef, useState, type ReactElement } from 'react';
 import { formatCount } from '../common/format.js';
+import { Icon } from '../common/icon.js';
 import { confirmLosingDraft } from './confirm-losing-draft.js';
 import { useSession } from './session-context.js';
 
@@ -34,7 +35,8 @@ export function ApproveReview({ review, busy, lastMessage }: ApproveReviewProps)
 
   return (
     <>
-      <button type="button" disabled={busy} onClick={open}>
+      <button type="button" className="review-action approve" disabled={busy} onClick={open}>
+        <Icon name="check" />
         Approve
       </button>
       <dialog ref={dialog} className="dialog" aria-labelledby="approve-title">

@@ -67,7 +67,7 @@ describe('ReviewPage', () => {
     client.refreshReview = (): Promise<never> => Promise.reject(new ClientError('Refused.'));
     const screen = await renderReviewPage(client);
 
-    await screen.getByRole('button', { name: 'Refresh diff' }).click();
+    await screen.getByRole('button', { name: 'Refresh' }).click();
 
     await expect.element(screen.getByRole('alert')).toBeVisible();
     expect(screen.getByRole('alert').element().textContent).toContain('Refused.');
@@ -89,7 +89,7 @@ describe('ReviewPage', () => {
     await expect.element(screen.getByText('1 comment')).toBeVisible();
 
     await screen.getByLabelText('Viewed').click();
-    await expect.element(screen.getByText('1 of 1 viewed')).toBeVisible();
+    await expect.element(screen.getByText('All 1 viewed')).toBeVisible();
 
     await screen.getByRole('button', { name: /^Send review/ }).click();
     await screen.getByRole('button', { name: 'Send round 1' }).click();

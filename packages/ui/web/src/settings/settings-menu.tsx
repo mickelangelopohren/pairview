@@ -1,15 +1,22 @@
 import { useRef, type ReactElement, type ToggleEvent } from 'react';
 import { Icon } from '../common/icon.js';
+import { Segmented } from '../common/segmented.js';
+import type { FileMode } from '../file/file-source.js';
 import type { EndingSettings } from '../review/review-session.js';
 import type { ChangeSettings, Settings, Theme } from './settings.js';
 
 const MENU_ID = 'settings-menu';
 const MENU_GAP = 6;
+const MODE_OPTIONS = Object.freeze([
+  { value: 'diff', label: 'Diff' },
+  { value: 'file', label: 'File' },
+] as const);
 
 interface SettingsMenuProps {
   readonly settings: Settings;
   readonly endingSettings: EndingSettings;
   readonly onChange: ChangeSettings;
+  readonly onChangeAllFilesMode: (mode: FileMode) => void;
   readonly onChangeEndingSettings: (changes: Partial<EndingSettings>) => void;
 }
 
@@ -39,6 +46,15 @@ export function SettingsMenu(props: SettingsMenuProps): ReactElement {
         <Icon name="settings" />
       </button>
       <div id={MENU_ID} popover="auto" className="menu" onBeforeToggle={placeUnderButton}>
+        <div className="menu-row">
+          Show all files as
+          <Segmented
+            label="Show all files as"
+            value={settings.allFilesMode}
+            options={MODE_OPTIONS}
+            onChange={props.onChangeAllFilesMode}
+          />
+        </div>
         <label>
           Theme
           <select
