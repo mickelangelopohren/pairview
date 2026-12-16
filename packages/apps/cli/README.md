@@ -30,6 +30,7 @@ pairview ~/projects --port 5000
 ```
 
 - The folder is searched for git projects. The last one you chose is remembered; until then, it is the current folder.
+- The page opens in your browser. With `--no-open`, Pairview only prints its address.
 - The port defaults to 4870.
 - After sending a review, use **Copy for agent** and paste it to your agent.
 
