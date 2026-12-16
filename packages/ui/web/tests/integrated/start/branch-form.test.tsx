@@ -60,6 +60,18 @@ describe('BranchForm', () => {
       .toHaveValue('draft');
   });
 
+  it('shows the parent folder of projects with the same name', async () => {
+    const [shop, blog] = PROJECTS;
+    const projects = [
+      { ...shop, name: 'api', path: '/projects/shop/api' },
+      { ...blog, name: 'api', path: '/projects/blog/api' },
+    ];
+    const screen = await renderForm(listRefs, vi.fn(), projects);
+
+    await expect.element(screen.getByRole('option', { name: 'shop/api' })).toBeInTheDocument();
+    await expect.element(screen.getByRole('option', { name: 'blog/api' })).toBeInTheDocument();
+  });
+
   it('starts the review that was chosen', async () => {
     const onStart = vi.fn();
     const screen = await renderForm(listRefs, onStart);

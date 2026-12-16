@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactElement, type SyntheticEvent } from 'rea
 import { useClient } from '../client/client-context.js';
 import { describeError } from '../common/describe-error.js';
 import { listBranchOptions, type BranchOptions } from './branch-options.js';
+import { labelProject } from './label-project.js';
 import { SelectField } from './select-field.js';
 import { sortProjects } from './sort-projects.js';
 import type { Target } from './target.js';
@@ -62,7 +63,10 @@ export function BranchForm({ projects, onStart }: BranchFormProps): ReactElement
       <SelectField
         label="Project"
         value={repoId}
-        options={sortedProjects.map((project) => ({ value: project.repoId, label: project.name }))}
+        options={sortedProjects.map((project) => ({
+          value: project.repoId,
+          label: labelProject(project, projects),
+        }))}
         onChange={setRepoId}
       />
       <SelectField
