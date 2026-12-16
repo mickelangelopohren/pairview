@@ -7,6 +7,7 @@ describe('parseArguments', () => {
       command: 'web',
       rootDir: null,
       port: 4870,
+      opensBrowser: true,
       forReviewId: null,
     });
   });
@@ -19,6 +20,19 @@ describe('parseArguments', () => {
 
   it.each(['0', '65536', 'abc', '1e3', ''])('refuses the port "%s"', (port) => {
     expect(() => parseArguments([`--port=${port}`])).toThrow('The port must be');
+  });
+
+  it('does not open the browser when asked not to', () => {
+    expect(parseArguments(['--no-open'])).toMatchObject({ command: 'web', opensBrowser: false });
+  });
+
+  it('leaves opening the browser to start_review for a page it started', () => {
+    expect(parseArguments(['--for-review', 'review-1'])).toMatchObject({ opensBrowser: false });
+  });
+
+  it('keeps --no-open to the page', () => {
+    expect(() => parseArguments(['mcp', '--no-open'])).toThrow('takes no folder or options');
+    expect(() => parseArguments(['wait', '--no-open'])).toThrow('pairview wait takes no folder');
   });
 
   it('reads the mcp command', () => {

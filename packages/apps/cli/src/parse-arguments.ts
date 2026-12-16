@@ -14,6 +14,7 @@ export interface WebArguments {
   readonly command: 'web';
   readonly rootDir: string | null;
   readonly port: number;
+  readonly opensBrowser: boolean;
   // Set when start_review starts the page for a review: it stops once the reviews it has shown
   // have ended.
   readonly forReviewId: string | null;
@@ -39,6 +40,7 @@ interface OptionValues {
   readonly port?: string | undefined;
   readonly 'idle-minutes'?: string | undefined;
   readonly 'for-review'?: string | undefined;
+  readonly 'no-open'?: boolean | undefined;
 }
 
 // A folder named like a command can still be opened as a path, such as ./mcp or ./wait.
@@ -58,11 +60,16 @@ export function parseArguments(args: readonly string[]): CliArguments {
     throw new UserError('--idle-minutes is an option of pairview wait.');
   }
 
+  const forReviewId = parseReviewId(values['for-review']);
+  // start_review opens the review itself, so its page must not open a second tab.
+  const opensBrowser = forReviewId === null && values['no-open'] !== true;
+
   return {
     command: 'web',
     rootDir: first,
     port: parsePort(values.port),
-    forReviewId: parseReviewId(values['for-review']),
+    opensBrowser,
+    forReviewId,
   };
 }
 
@@ -88,12 +95,12 @@ function refuseExtras(command: string, others: readonly string[], values: Option
 }
 
 function parseWaitArguments(others: readonly string[], values: OptionValues): WaitArguments {
-  const hasExtras =
-    others.length > 0 || values.port !== undefined || values['for-review'] !== undefined;
+  const { 'idle-minutes': idleMinutes, ...otherValues } = values;
+  const hasExtras = others.length > 0 || Object.values(otherValues).some(isGiven);
 
   if (hasExtras) throw new UserError('pairview wait takes no folder, and only --idle-minutes.');
 
-  return { command: 'wait', idleMinutes: parseIdleMinutes(values['idle-minutes']) };
+  return { command: 'wait', idleMinutes: parseIdleMinutes(idleMinutes) };
 }
 
 function isGiven(value: string | boolean | undefined): boolean {
@@ -112,6 +119,7 @@ function readArguments(args: readonly string[]): {
         port: { type: 'string' },
         'idle-minutes': { type: 'string' },
         'for-review': { type: 'string' },
+        'no-open': { type: 'boolean' },
       },
     });
   } catch (error) {

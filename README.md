@@ -61,7 +61,7 @@ Claude stops listening after 8 hours without a review, not counting time when th
 pairview ~/projects
 ```
 
-Open the address it prints, then pick a project and two branches. After sending a review, use **Copy for agent** and paste it to your agent. Pairview remembers the folder, so next time `pairview` is enough.
+The page opens in your browser (`--no-open` only prints its address). Pick a project and two branches. After sending a review, use **Copy for agent** and paste it to your agent. Pairview remembers the folder, so next time `pairview` is enough.
 
 ## Update
 

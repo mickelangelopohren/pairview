@@ -11,6 +11,7 @@ import { startMcpServer } from './mcp/start-mcp-server.js';
 import { listBrowserCommands } from './page/open-in-browser.js';
 import { createOpenReview } from './page/open-review.js';
 import { PageAddresses } from './page/page-addresses.js';
+import { presentPage } from './page/present-page.js';
 import { startPageProcess, type PageProcess } from './page/start-page-process.js';
 import { parseArguments, type WaitArguments, type WebArguments } from './parse-arguments.js';
 import { isProcessRunning } from './process-running.js';
@@ -124,7 +125,14 @@ async function runWebApp(
 
   closeOnExit(app);
   console.log(`Projects folder: ${rootFolder.path}`);
-  console.log(`Pairview is running at ${app.url}`);
+  await presentPage({
+    url: app.url,
+    opensBrowser: args.opensBrowser,
+    browserCommands: listBrowserCommands(process.env.BROWSER, process.platform),
+    print: (line) => {
+      console.log(line);
+    },
+  });
 }
 
 function findStartedForReview(reviewId: string | null): StartedForReview | null {
