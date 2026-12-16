@@ -3,8 +3,11 @@ import type { Dirent } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { isAccessDenied, isMissingFile } from './errors.js';
+import { readProjectActivity } from './read-project-activity.js';
 
 const MAX_DEPTH = 4;
+// Each project starts a few git processes, so a folder with many must not start them all at once.
+const PROJECTS_AT_ONCE = 8;
 const SKIPPED_FOLDERS = new Set(['node_modules']);
 
 export async function findProjects(
@@ -15,33 +18,52 @@ export async function findProjects(
 
   if (entries === null) return fail('root-not-found');
 
-  const projects = await findProjectsIn(rootPath, entries, MAX_DEPTH);
+  const paths = await findProjectPaths(rootPath, entries, MAX_DEPTH);
+  const projects = await describeProjects(paths);
 
   return succeed(projects);
 }
 
-async function findProjectsIn(
+async function describeProjects(paths: readonly string[]): Promise<readonly Project[]> {
+  const projects: Project[] = [];
+
+  for (let start = 0; start < paths.length; start += PROJECTS_AT_ONCE) {
+    const batch = paths.slice(start, start + PROJECTS_AT_ONCE);
+    const described = await Promise.all(batch.map(describeProject));
+    projects.push(...described);
+  }
+
+  return projects;
+}
+
+async function describeProject(path: string): Promise<Project> {
+  const activity = await readProjectActivity(path);
+
+  return { name: basename(path), path, ...activity };
+}
+
+async function findProjectPaths(
   path: string,
   entries: readonly Dirent[],
   remainingDepth: number,
-): Promise<readonly Project[]> {
+): Promise<readonly string[]> {
   const isProject = entries.some((entry) => entry.name === '.git');
 
-  if (isProject) return [{ name: basename(path), path }];
+  if (isProject) return [path];
   if (remainingDepth === 0) return [];
 
   const folders = entries.filter(isSearchable).map((entry) => join(path, entry.name));
   folders.sort();
 
-  const projects: Project[] = [];
+  const paths: string[] = [];
 
   for (const folder of folders) {
     const folderEntries = (await listEntries(folder)) ?? [];
-    const folderProjects = await findProjectsIn(folder, folderEntries, remainingDepth - 1);
-    projects.push(...folderProjects);
+    const folderPaths = await findProjectPaths(folder, folderEntries, remainingDepth - 1);
+    paths.push(...folderPaths);
   }
 
-  return projects;
+  return paths;
 }
 
 function isSearchable(entry: Dirent): boolean {

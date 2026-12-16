@@ -1,4 +1,4 @@
-import type { RefsResponse } from '@pairview/shared';
+import type { ProjectsResponse, RefsResponse } from '@pairview/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { RenderResult } from 'vitest-browser-react';
 import { ClientError } from '../../../src/client/client-error.js';
@@ -22,10 +22,11 @@ const listRefs: ListRefs = (repoId) => {
 function renderForm(
   list: ListRefs = listRefs,
   onStart: (target: Target) => void = vi.fn(),
+  projects: ProjectsResponse = PROJECTS,
 ): Promise<RenderResult> {
   const client = createFakeClient({ listRefs: list });
 
-  return renderWithClient(<BranchForm projects={PROJECTS} onStart={onStart} />, client);
+  return renderWithClient(<BranchForm projects={projects} onStart={onStart} />, client);
 }
 
 describe('BranchForm', () => {
@@ -44,6 +45,19 @@ describe('BranchForm', () => {
     await expect
       .element(screen.getByRole('option', { name: 'feature/cart (current)' }))
       .toBeInTheDocument();
+  });
+
+  it('lists the project most likely being worked on first, and suggests it', async () => {
+    const [shop, blog] = PROJECTS;
+    const projects = [shop, { ...blog, hasChanges: true }];
+    const screen = await renderForm(listRefs, vi.fn(), projects);
+
+    const select = screen.getByRole('combobox', { name: 'Project', exact: true });
+    await expect.element(select).toHaveValue('blog-id');
+    await expect.element(select).toHaveTextContent('blogshop');
+    await expect
+      .element(screen.getByRole('combobox', { name: 'Compare with', exact: true }))
+      .toHaveValue('draft');
   });
 
   it('starts the review that was chosen', async () => {

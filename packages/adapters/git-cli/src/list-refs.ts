@@ -1,11 +1,10 @@
 import { fail, succeed, type ProjectRefs, type RepoNotFound, type Result } from '@pairview/core';
+import { findDefaultBase } from './find-default-base.js';
 import { findCurrentBranch, isRepository } from './repository.js';
-import { runGitText, tryGitText } from './run-git.js';
+import { runGitText } from './run-git.js';
 
 const LOCAL_PREFIX = 'refs/heads/';
 const REMOTE_PREFIX = 'refs/remotes/';
-const COMMON_BASES = Object.freeze(['main', 'master', 'develop']);
-const COMMON_REMOTE_BASES = Object.freeze(COMMON_BASES.map((branch) => `origin/${branch}`));
 
 export async function listRefs(repoPath: string): Promise<Result<ProjectRefs, RepoNotFound>> {
   const exists = await isRepository(repoPath);
@@ -15,9 +14,14 @@ export async function listRefs(repoPath: string): Promise<Result<ProjectRefs, Re
   const localBranches = await listBranches(repoPath, LOCAL_PREFIX);
   const remoteBranches = await listBranches(repoPath, REMOTE_PREFIX);
   const currentBranch = await findCurrentBranch(repoPath);
-  const defaultBase = await findDefaultBase(repoPath, remoteBranches, localBranches);
+  const defaultBase = await findDefaultBase(repoPath);
 
-  return succeed({ localBranches, remoteBranches, currentBranch, defaultBase });
+  return succeed({
+    localBranches,
+    remoteBranches,
+    currentBranch,
+    defaultBase: defaultBase?.name ?? null,
+  });
 }
 
 async function listBranches(repoPath: string, prefix: string): Promise<readonly string[]> {
@@ -26,22 +30,4 @@ async function listBranches(repoPath: string, prefix: string): Promise<readonly 
   const refNames = output.split('\n').filter((refName) => refName !== '');
 
   return refNames.map((refName) => refName.slice(prefix.length));
-}
-
-async function findDefaultBase(
-  repoPath: string,
-  remoteBranches: readonly string[],
-  localBranches: readonly string[],
-): Promise<string | null> {
-  const originHead = await tryGitText(repoPath, [
-    'symbolic-ref',
-    '--quiet',
-    'refs/remotes/origin/HEAD',
-  ]);
-  const originBranch = originHead?.slice(REMOTE_PREFIX.length) ?? '';
-  const remoteCandidates = [originBranch, ...COMMON_REMOTE_BASES];
-  const remoteBase = remoteCandidates.find((candidate) => remoteBranches.includes(candidate));
-  const localBase = COMMON_BASES.find((candidate) => localBranches.includes(candidate));
-
-  return remoteBase ?? localBase ?? null;
 }
