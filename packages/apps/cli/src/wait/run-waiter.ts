@@ -2,6 +2,7 @@ import {
   createExportForAgent,
   createRecordAgentPid,
   createStopListening,
+  createTakeApproval,
   createTakeUndeliveredRound,
   type DeliveredRound,
   type Listener,
@@ -11,11 +12,11 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { isProcessRunning } from '../process-running.js';
 import { WaiterClaim } from './waiter-claim.js';
 import {
-  waitForRound,
+  waitForDelivery,
   type WaitDependencies,
   type WaitLimits,
   type WaitOutcome,
-} from './wait-for-round.js';
+} from './wait-for-delivery.js';
 
 export interface WaiterOptions {
   readonly databasePath: string;
@@ -24,7 +25,7 @@ export interface WaiterOptions {
   readonly limits: WaitLimits;
 }
 
-// Shares the database with the web app, which sends the rounds.
+// Shares the database with the web app, which sends the rounds and the approval.
 export async function runWaiter(options: WaiterOptions): Promise<WaitOutcome> {
   const storage = new SqliteStorage(options.databasePath);
 
@@ -46,6 +47,7 @@ async function waitWithStorage(
 
   const claim = new WaiterClaim(waitersFolder, findClaimKey(listener), process.pid);
   const takeUndeliveredRound = createTakeUndeliveredRound({ reviews, listenings });
+  const takeApproval = createTakeApproval({ reviews, listenings, clock });
   const exportForAgent = createExportForAgent({ reviews });
   const stopListening = createStopListening({ listenings, clock });
 
@@ -63,6 +65,7 @@ async function waitWithStorage(
 
   const dependencies: WaitDependencies = {
     takeUndeliveredRound: () => takeUndeliveredRound(listener),
+    takeApproval: () => takeApproval(listener),
     exportRound,
     stopListening: stopListeningForIdleness,
     isAgentAlive: () => isAlive(listener.agentPid),
@@ -75,7 +78,7 @@ async function waitWithStorage(
   claim.claim();
 
   try {
-    return await waitForRound(dependencies, limits);
+    return await waitForDelivery(dependencies, limits);
   } finally {
     claim.release();
   }

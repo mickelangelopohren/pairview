@@ -1,10 +1,10 @@
 import { fail, succeed, type DeliveredRound, type SentRound } from '@pairview/core';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  waitForRound,
+  waitForDelivery,
   type WaitDependencies,
   type WaitLimits,
-} from '../../../src/wait/wait-for-round.js';
+} from '../../../src/wait/wait-for-delivery.js';
 
 const LIMITS: WaitLimits = Object.freeze({ idleMs: 3000, pollMs: 1000 });
 const DELIVERED: DeliveredRound = Object.freeze({
@@ -18,6 +18,7 @@ function createDependencies(changes: Partial<WaitDependencies> = {}): WaitDepend
 
   return {
     takeUndeliveredRound: () => Promise.resolve(succeed(null)),
+    takeApproval: () => Promise.resolve(succeed(null)),
     exportRound: () => Promise.resolve('# Round 2'),
     stopListening: () => Promise.resolve(),
     isAgentAlive: () => true,
@@ -32,7 +33,7 @@ function createDependencies(changes: Partial<WaitDependencies> = {}): WaitDepend
   };
 }
 
-describe('waitForRound', () => {
+describe('waitForDelivery', () => {
   it('delivers a round sent while it waits', async () => {
     const takeUndeliveredRound = vi
       .fn<WaitDependencies['takeUndeliveredRound']>()
@@ -40,7 +41,7 @@ describe('waitForRound', () => {
       .mockResolvedValueOnce(succeed(DELIVERED));
     const exportRound = vi.fn(() => Promise.resolve('# Round 2'));
 
-    const outcome = await waitForRound(
+    const outcome = await waitForDelivery(
       createDependencies({ takeUndeliveredRound, exportRound }),
       LIMITS,
     );
@@ -49,10 +50,29 @@ describe('waitForRound', () => {
     expect(exportRound).toHaveBeenCalledExactlyOnceWith(DELIVERED);
   });
 
+  it('delivers an approval made while it waits', async () => {
+    const takeApproval = vi
+      .fn<WaitDependencies['takeApproval']>()
+      .mockResolvedValueOnce(succeed(null))
+      .mockResolvedValueOnce(succeed({ message: 'Open the PR' }));
+
+    const outcome = await waitForDelivery(createDependencies({ takeApproval }), LIMITS);
+
+    expect(outcome).toEqual({ kind: 'approved', message: 'Open the PR' });
+  });
+
+  it('quits when the approval can no longer be taken', async () => {
+    const takeApproval = () => Promise.resolve(fail('not-listening' as const));
+
+    const outcome = await waitForDelivery(createDependencies({ takeApproval }), LIMITS);
+
+    expect(outcome).toEqual({ kind: 'quit', reason: 'not-listening' });
+  });
+
   it('stops listening at the idle limit', async () => {
     const stopListening = vi.fn(() => Promise.resolve());
 
-    const outcome = await waitForRound(createDependencies({ stopListening }), LIMITS);
+    const outcome = await waitForDelivery(createDependencies({ stopListening }), LIMITS);
 
     expect(outcome).toEqual({ kind: 'idle' });
     expect(stopListening).toHaveBeenCalledOnce();
@@ -61,7 +81,7 @@ describe('waitForRound', () => {
   it('waits the whole idle limit, polling at each step', async () => {
     const takeUndeliveredRound = vi.fn(() => Promise.resolve(succeed(null)));
 
-    await waitForRound(createDependencies({ takeUndeliveredRound }), LIMITS);
+    await waitForDelivery(createDependencies({ takeUndeliveredRound }), LIMITS);
 
     expect(takeUndeliveredRound).toHaveBeenCalledTimes(4);
   });
@@ -71,7 +91,7 @@ describe('waitForRound', () => {
     async (error) => {
       const takeUndeliveredRound = () => Promise.resolve(fail(error));
 
-      const outcome = await waitForRound(createDependencies({ takeUndeliveredRound }), LIMITS);
+      const outcome = await waitForDelivery(createDependencies({ takeUndeliveredRound }), LIMITS);
 
       expect(outcome).toEqual({ kind: 'quit', reason: error });
     },
@@ -80,13 +100,16 @@ describe('waitForRound', () => {
   it('quits when a newer waiter took over', async () => {
     const isStillWaiter = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);
 
-    const outcome = await waitForRound(createDependencies({ isStillWaiter }), LIMITS);
+    const outcome = await waitForDelivery(createDependencies({ isStillWaiter }), LIMITS);
 
     expect(outcome).toEqual({ kind: 'quit', reason: 'replaced' });
   });
 
   it('quits when the agent is gone', async () => {
-    const outcome = await waitForRound(createDependencies({ isAgentAlive: () => false }), LIMITS);
+    const outcome = await waitForDelivery(
+      createDependencies({ isAgentAlive: () => false }),
+      LIMITS,
+    );
 
     expect(outcome).toEqual({ kind: 'quit', reason: 'agent-gone' });
   });

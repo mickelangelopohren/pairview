@@ -139,6 +139,31 @@ describe('review routes', () => {
     expect(ended).toMatchObject({ status: 'ended' });
   });
 
+  it('approves a review, with a message for the agent', async () => {
+    const app = await TestApp.start();
+    const { review } = await app.openReview();
+
+    const approved = await app.callOk('POST', `/reviews/${review.id}/approve`, {
+      message: 'Open the PR',
+      allowUnsentComments: false,
+    });
+
+    expect(approved).toMatchObject({ status: 'ended', approval: { message: 'Open the PR' } });
+  });
+
+  it('asks to confirm before approving a review with unsent comments', async () => {
+    const app = await TestApp.start();
+    const opened = await app.openReview();
+    await app.comment(opened, 'Rename this');
+
+    const response = await app.call('POST', `/reviews/${opened.review.id}/approve`, {
+      message: '',
+      allowUnsentComments: false,
+    });
+
+    expect(response).toMatchObject({ status: 409, body: { code: 'unsent-comments' } });
+  });
+
   it('refuses to change an ended review', async () => {
     const app = await TestApp.start();
     const opened = await app.openReview();

@@ -152,6 +152,10 @@ export function isEnded(review: Review): boolean {
   return review.status === REVIEW_STATUS.ended;
 }
 
+export function isApproved(review: Review): boolean {
+  return review.approval !== null;
+}
+
 export function hasUnsentComments(review: Review): boolean {
   return review.openRound.comments.length > 0;
 }

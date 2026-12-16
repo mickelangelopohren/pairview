@@ -1,9 +1,16 @@
-import type { DeliveredRound, Result, TakeUndeliveredRoundError } from '@pairview/core';
+import type {
+  Approval,
+  DeliveredRound,
+  Result,
+  TakeApprovalError,
+  TakeUndeliveredRoundError,
+} from '@pairview/core';
 
-export type QuitReason = TakeUndeliveredRoundError | 'agent-gone' | 'replaced';
+export type QuitReason = TakeUndeliveredRoundError | TakeApprovalError | 'agent-gone' | 'replaced';
 
 export type WaitOutcome =
   | { readonly kind: 'deliver'; readonly markdown: string }
+  | { readonly kind: 'approved'; readonly message: string }
   | { readonly kind: 'idle' }
   | { readonly kind: 'quit'; readonly reason: QuitReason };
 
@@ -11,6 +18,7 @@ export interface WaitDependencies {
   readonly takeUndeliveredRound: () => Promise<
     Result<DeliveredRound | null, TakeUndeliveredRoundError>
   >;
+  readonly takeApproval: () => Promise<Result<Approval | null, TakeApprovalError>>;
   readonly exportRound: (delivered: DeliveredRound) => Promise<string>;
   readonly stopListening: () => Promise<void>;
   readonly isAgentAlive: () => boolean;
@@ -24,7 +32,7 @@ export interface WaitLimits {
   readonly pollMs: number;
 }
 
-export async function waitForRound(
+export async function waitForDelivery(
   dependencies: WaitDependencies,
   { idleMs, pollMs }: WaitLimits,
 ): Promise<WaitOutcome> {
@@ -44,6 +52,12 @@ export async function waitForRound(
 
       return { kind: 'deliver', markdown };
     }
+
+    const approval = await dependencies.takeApproval();
+
+    if (!approval.ok) return { kind: 'quit', reason: approval.error };
+
+    if (approval.value !== null) return { kind: 'approved', message: approval.value.message };
 
     if (dependencies.now() - startedAt >= idleMs) {
       await dependencies.stopListening();

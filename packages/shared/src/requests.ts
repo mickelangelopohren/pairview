@@ -25,6 +25,10 @@ export const changeSettingsBody = Type.Object(
 export const openReviewBody = Type.Object({ repoId: id, baseRef: gitRef, headRef: gitRef }, strict);
 export const sendReviewBody = Type.Object({ roundId: id, snapshotId: id }, strict);
 export const endReviewBody = Type.Object({ allowUnsentComments: Type.Boolean() }, strict);
+export const approveReviewBody = Type.Object(
+  { message: Type.String(), allowUnsentComments: Type.Boolean() },
+  strict,
+);
 export const exportQuery = Type.Object({ roundId: Type.Optional(id) }, strict);
 
 export const changedFilesQuery = Type.Object({ snapshotId: id, mode: comparisonMode }, strict);
@@ -58,6 +62,7 @@ export type ChangeSettingsBody = Static<typeof changeSettingsBody>;
 export type OpenReviewBody = Static<typeof openReviewBody>;
 export type SendReviewBody = Static<typeof sendReviewBody>;
 export type EndReviewBody = Static<typeof endReviewBody>;
+export type ApproveReviewBody = Static<typeof approveReviewBody>;
 export type ExportQuery = Static<typeof exportQuery>;
 export type ChangedFilesQuery = Static<typeof changedFilesQuery>;
 export type FileDiffQuery = Static<typeof fileDiffQuery>;

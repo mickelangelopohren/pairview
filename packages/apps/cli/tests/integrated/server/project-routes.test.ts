@@ -20,6 +20,21 @@ describe('project routes', () => {
     expect(refs).toMatchObject({ localBranches: ['feature', 'main'], currentBranch: 'feature' });
   });
 
+  it('gives the message of the last approval in a project, empty before the first', async () => {
+    const app = await TestApp.start();
+    const repoId = await app.findRepoId();
+    const path = `/projects/${repoId}/last-approval`;
+    const { review } = await app.openReview();
+
+    const before = await app.callOk('GET', path);
+    const approval = { message: 'Open the PR', allowUnsentComments: false };
+    await app.callOk('POST', `/reviews/${review.id}/approve`, approval);
+    const after = await app.callOk('GET', path);
+
+    expect(before).toEqual({ message: '' });
+    expect(after).toEqual({ message: 'Open the PR' });
+  });
+
   it('never accepts a path instead of a project id', async () => {
     const app = await TestApp.start();
     const repoId = encodeURIComponent(app.project.path);

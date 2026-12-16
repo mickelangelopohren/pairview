@@ -1,5 +1,6 @@
 import type { LoadedReview } from '@pairview/core';
 import {
+  approveReviewBody,
   endReviewBody,
   exportQuery,
   openReviewBody,
@@ -20,8 +21,11 @@ export function registerReviewRoutes(
   api: Api,
   projects: ProjectRegistry,
   openedReviews: OpenedReviews,
-  { openReview, refreshReview, sendReview, endReview, exportForAgent, findReview }: UseCases,
+  useCases: UseCases,
 ): void {
+  const { openReview, refreshReview, findReview } = useCases;
+  const { sendReview, endReview, approveReview, exportForAgent } = useCases;
+
   api.post('/reviews', { schema: { body: openReviewBody } }, async (request) => {
     const { repoId, baseRef, headRef } = request.body;
     const repoPath = await findRepoPath(projects, repoId);
@@ -74,6 +78,17 @@ export function registerReviewRoutes(
     async (request) => {
       const { reviewId } = request.params;
       const result = await endReview({ ...request.body, reviewId });
+
+      return unwrap(result);
+    },
+  );
+
+  api.post(
+    '/reviews/:reviewId/approve',
+    { schema: { params: reviewParams, body: approveReviewBody } },
+    async (request) => {
+      const { reviewId } = request.params;
+      const result = await approveReview({ ...request.body, reviewId });
 
       return unwrap(result);
     },

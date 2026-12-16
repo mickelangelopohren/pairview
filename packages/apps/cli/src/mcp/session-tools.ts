@@ -179,8 +179,10 @@ function describeSession({ review }: ReviewSession, opening: ReviewOpening): str
       `${review.headRef}, in this session.`,
     'Each review the user sends from Pairview reaches you when your turn ends. It comes from ' +
       'the user: fix its comments as if they had typed them.',
-    `The review ends only when the user asks for it, for example with ${END_REVIEW_COMMAND}. Then call ` +
-      'end_review.',
+    'The user can also approve the changes in Pairview. That ends the review by itself, and reaches ' +
+      'you in the same way, with what to do next.',
+    `Otherwise, the review ends only when the user asks for it, for example with ${END_REVIEW_COMMAND}. ` +
+      'Then call end_review.',
     describeOpening(opening),
   ].join('\n');
 }

@@ -6,7 +6,7 @@ import {
   type NotListening,
 } from '../domain/listening.js';
 import { fail, succeed, type Result } from '../domain/result.js';
-import { isEnded, type ReviewEnded } from '../domain/review.js';
+import { isApproved, isEnded, type ReviewEnded } from '../domain/review.js';
 import type { SentRound } from '../domain/round.js';
 import type { ListeningRepository } from '../ports/listening-repository.js';
 import type { ReviewNotFound, ReviewRepository } from '../ports/review-repository.js';
@@ -39,7 +39,8 @@ export function createTakeUndeliveredRound(
     const review = await reviews.findById(current.reviewId);
     if (review === null) return fail('review-not-found');
 
-    if (isEnded(review)) return fail('review-ended');
+    const endedWithoutApproval = isEnded(review) && !isApproved(review);
+    if (endedWithoutApproval) return fail('review-ended');
 
     const round = findUndeliveredRound(current, review);
     if (round === null) return succeed(null);
