@@ -48,6 +48,20 @@ describe('read-only access', () => {
     expect(existsSync(marker)).toBe(false);
   });
 
+  // Git compares the content, through the filter, only when the file kept its size.
+  it('never runs a filter to find when a project was last edited', async () => {
+    const marker = join(createTempFolder(), 'marker');
+    const repo = new TempRepo();
+    repo.commit({ '.gitattributes': '*.bin filter=spy\n', 'a.bin': 'old' });
+    repo.git('config', 'filter.spy.clean', `touch '${marker}'; cat`);
+    repo.write({ 'a.bin': 'new' });
+    repo.touch('a.bin');
+
+    await git.findProjects(repo.path);
+
+    expect(existsSync(marker)).toBe(false);
+  });
+
   it('ignores git variables inherited from another project', async () => {
     const other = new TempRepo();
     other.commit({ 'other.ts': 'other' });

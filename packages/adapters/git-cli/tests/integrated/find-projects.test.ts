@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GitCli } from '../../src/index.js';
 import { expectSuccess } from '../support/helpers/read-changes.js';
-import { createTempFolder, TempRepo } from '../support/helpers/temp-repo.js';
+import { createTempFolder, TempRepo, TOUCHED_AT } from '../support/helpers/temp-repo.js';
 
 function createRepo(root: string, path: string): string {
   const repoPath = join(root, path);
@@ -26,8 +26,8 @@ describe('findProjects', () => {
     mkdirSync(join(root, 'not-a-project'));
 
     expect(expectSuccess(await new GitCli().findProjects(root))).toEqual([
-      { name: 'blog', path: blog },
-      { name: 'shop', path: shop },
+      { name: 'blog', path: blog, lastEditedAt: null, hasChanges: false },
+      { name: 'shop', path: shop, lastEditedAt: null, hasChanges: false },
     ]);
   });
 
@@ -46,6 +46,24 @@ describe('findProjects', () => {
     repo.git('worktree', 'add', '--quiet', join(root, 'shop-fix'));
 
     expect(await findNames(root)).toEqual(['shop', 'shop-fix']);
+  });
+
+  it('says when each project was last edited, however many there are', async () => {
+    const root = createTempFolder();
+    const names = Array.from({ length: 10 }, (_, index) => `project-${String(index)}`);
+
+    for (const name of names) {
+      const repo = new TempRepo(createRepo(root, name));
+      repo.write({ 'a.ts': 'a' });
+      repo.touch('a.ts');
+    }
+
+    const projects = expectSuccess(await new GitCli().findProjects(root));
+
+    expect(projects.map(({ name }) => name)).toEqual(names);
+    expect(new Set(projects.map(({ lastEditedAt }) => lastEditedAt?.getTime()))).toEqual(
+      new Set([TOUCHED_AT.getTime()]),
+    );
   });
 
   it('skips hidden folders, node_modules, links and projects inside projects', async () => {

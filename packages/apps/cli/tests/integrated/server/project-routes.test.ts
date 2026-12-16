@@ -8,7 +8,10 @@ describe('project routes', () => {
     const projects = await app.callOk('GET', '/projects');
 
     const repoId = expect.any(String) as string;
-    expect(projects).toEqual([{ repoId, name: 'shop', path: app.project.path }]);
+    const lastEditedAt = expect.stringMatching(/^\d{4}-\d\d-\d\dT/) as string;
+    expect(projects).toEqual([
+      { repoId, name: 'shop', path: app.project.path, lastEditedAt, hasChanges: true },
+    ]);
   });
 
   it('lists the branches of a project', async () => {

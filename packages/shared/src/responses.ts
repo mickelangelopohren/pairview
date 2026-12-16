@@ -32,6 +32,8 @@ export interface ProjectSummary {
   readonly repoId: string;
   readonly name: string;
   readonly path: string;
+  readonly lastEditedAt: Date | null;
+  readonly hasChanges: boolean;
 }
 
 export interface LoadedReviewSummary {
@@ -68,7 +70,7 @@ export interface ErrorDetail {
   readonly message: string;
 }
 
-export type ProjectsResponse = readonly ProjectSummary[];
+export type ProjectsResponse = Json<readonly ProjectSummary[]>;
 export type RefsResponse = Json<ProjectRefs>;
 export type ReviewResponse = Json<Review>;
 export type LoadedReviewResponse = Json<LoadedReviewSummary>;

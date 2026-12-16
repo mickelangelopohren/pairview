@@ -10,6 +10,8 @@ import { createHash } from 'node:crypto';
 import { basename } from 'node:path';
 import type { RootFolder } from './root-folder.js';
 
+export type ReviewedProject = Pick<ProjectSummary, 'repoId' | 'name'>;
+
 // Issues the ids that clients use instead of paths, so only projects inside the root, or projects
 // that already have a review, can be opened.
 export class ProjectRegistry {
@@ -37,12 +39,12 @@ export class ProjectRegistry {
     return succeed(summaries);
   }
 
-  rememberReviewed(path: string): ProjectSummary {
-    const summary = summarizeProject({ name: basename(path), path });
+  rememberReviewed(path: string): ReviewedProject {
+    const repoId = createRepoId(path);
 
-    this.reviewedPathsById.set(summary.repoId, path);
+    this.reviewedPathsById.set(repoId, path);
 
-    return summary;
+    return { repoId, name: basename(path) };
   }
 
   // After a restart, a page that is still open sends ids from before anything was listed.
@@ -57,8 +59,10 @@ export class ProjectRegistry {
   }
 }
 
-function summarizeProject({ name, path }: Project): ProjectSummary {
-  const repoId = createHash('sha256').update(path).digest('base64url');
+function summarizeProject(project: Project): ProjectSummary {
+  return { ...project, repoId: createRepoId(project.path) };
+}
 
-  return { repoId, name, path };
+function createRepoId(path: string): string {
+  return createHash('sha256').update(path).digest('base64url');
 }

@@ -17,6 +17,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { onTestFinished } from 'vitest';
 
+export const TOUCHED_AT = new Date('2030-01-01');
+
 type Files = Readonly<Record<string, string | Buffer>>;
 
 export function createTempFolder(): string {
@@ -62,8 +64,7 @@ export class TempRepo {
   }
 
   touch(path: string): void {
-    const time = new Date('2030-01-01');
-    utimesSync(join(this.path, path), time, time);
+    utimesSync(join(this.path, path), TOUCHED_AT, TOUCHED_AT);
   }
 
   commit(files: Files = {}): string {

@@ -51,9 +51,10 @@ export async function runGitText(
 export async function tryGitText(
   repoPath: string,
   args: readonly string[],
+  options?: RunGitOptions,
 ): Promise<string | null> {
   try {
-    return await runGitText(repoPath, args);
+    return await runGitText(repoPath, args, options);
   } catch (error) {
     if (error instanceof GitCommandError) return null;
 

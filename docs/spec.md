@@ -32,7 +32,7 @@ v0.1 is the local CLI shell, good enough for daily use. The other shells come af
 
 | Feature         | Behaviour                                                                                                                                                                                                     |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project picker  | Scan a root folder for git repos; pick one. The root is configurable and remembered.                                                                                                                          |
+| Project picker  | Scan a root folder for git repos; pick one. The root is configurable and remembered. Projects with changes to review come first, then the last edited.                                                        |
 | Branch compare  | Pick "compare with" (head, default: current branch) and "compare to" (base, default: `origin/<default branch>`). Diff uses the merge base. When head is the current branch, uncommitted changes are included. |
 | File tree       | Folder tree of changed files with status A / M / D / R and a viewed counter ("0 of 118 viewed").                                                                                                              |
 | File view       | Per file: Diff or full File, plus "Show all files as" in settings, remembered. Unified view first; split view later.                                                                                          |
@@ -89,7 +89,7 @@ The core exposes use cases to the shells and depends only on driven ports; every
 
 | Use case                    | Input                                     | Output                                                                                                                        |
 | --------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| listProjects                | rootDir                                   | repos found under rootDir                                                                                                     |
+| listProjects                | rootDir                                   | repos found under rootDir, each with its last edit and whether it has changes                                                 |
 | listRefs                    | repoPath                                  | local and remote branches, current branch, default base (a local branch when there is no remote one)                          |
 | openReview                  | repoPath, baseRef, headRef                | the active Review (resumed, or created if there is none) + Snapshot of the files on screen                                    |
 | refreshReview               | reviewId                                  | Review + new Snapshot of the files on screen                                                                                  |
