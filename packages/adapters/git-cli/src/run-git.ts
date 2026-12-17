@@ -26,6 +26,8 @@ export async function runGit(
     encoding: 'buffer',
     env,
     maxBuffer: Infinity,
+    // The page has no console, so on Windows each git command would open a window of its own.
+    windowsHide: true,
   });
   sendInput(execution.child, input);
 
