@@ -93,7 +93,7 @@ The core exposes use cases to the shells and depends only on driven ports; every
 | listRefs                    | repoPath                                  | local and remote branches, current branch, default base (a local branch when there is no remote one)                          |
 | openReview                  | repoPath, baseRef, headRef                | the active Review (resumed, or created if there is none) + Snapshot of the files on screen                                    |
 | refreshReview               | reviewId                                  | Review + new Snapshot of the files on screen                                                                                  |
-| getChangedFiles             | reviewId, snapshotId, mode (round / full) | file summaries: status, viewed state, comment count, added and removed lines                                                  |
+| getChangedFiles             | reviewId, snapshotId, mode (round / full) | summaries of changed files, and of those with comments unsent or sent in the last round                                       |
 | getFileDiff                 | reviewId, snapshotId, path, mode          | FileDiff with hunks + comments of every round on it                                                                           |
 | getFileContent              | reviewId, snapshotId, path                | full file as loaded + comments of every round on it                                                                           |
 | setViewed                   | reviewId, path, viewed, contentHash       | updated Review                                                                                                                |

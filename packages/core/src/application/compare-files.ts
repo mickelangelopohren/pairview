@@ -1,4 +1,5 @@
 import type { FileComparison } from '../domain/diff.js';
+import { listCommentedPaths } from '../domain/file-comments.js';
 import type { FileVersion } from '../domain/file-version.js';
 import type { Review } from '../domain/review.js';
 import type { ChangedFiles } from '../domain/snapshot.js';
@@ -70,8 +71,7 @@ async function findComparedStates(
 function listComparedPaths(review: Review, states: ComparedStates): readonly string[] {
   const oldPaths = states.oldState.files.map((file) => file.path);
   const newPaths = states.newState.files.map((file) => file.path);
-  const commentedPaths = review.openRound.comments.map((comment) => comment.path);
-  const uniquePaths = new Set([...oldPaths, ...newPaths, ...commentedPaths]);
+  const uniquePaths = new Set([...oldPaths, ...newPaths, ...listCommentedPaths(review)]);
 
   return [...uniquePaths].sort();
 }

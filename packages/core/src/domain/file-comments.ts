@@ -20,6 +20,15 @@ export function listFileComments(
   return rounds.flatMap((round) => listRoundComments(round, path, linesBySide));
 }
 
+// The files the user is still waiting on: those with comments not sent yet, or sent in the last
+// round, where the agent may have changed nothing.
+export function listCommentedPaths(review: Review): ReadonlySet<string> {
+  const lastComments = review.sentRounds.at(-1)?.comments ?? [];
+  const comments = [...lastComments, ...review.openRound.comments];
+
+  return new Set(comments.map(({ path }) => path));
+}
+
 export function countFileComments(review: Review, path: string): number {
   const rounds = [...review.sentRounds, review.openRound];
   const comments = rounds.flatMap((round) => round.comments);
