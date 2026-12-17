@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { describeOutcome } from '../../../src/wait/waiter-messages.js';
 
 describe('describeOutcome', () => {
-  it('wakes Claude with the round, and asks it to say what it fixed', () => {
+  it('wakes Claude with the round, and asks it to answer every comment', () => {
     const answer = describeOutcome({ kind: 'deliver', markdown: '# Round 2' }, 60);
 
     expect(answer.exitCode).toBe(2);
-    expect(answer.message).toContain('restate each comment');
+    expect(answer.message).toContain('go through every comment, none left out');
+    expect(answer.message).toContain('give its file and line');
+    expect(answer.message).toContain('If you changed nothing, say so and why');
     expect(answer.message.endsWith('\n\n# Round 2')).toBe(true);
   });
 

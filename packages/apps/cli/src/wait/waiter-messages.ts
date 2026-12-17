@@ -26,12 +26,14 @@ function wake(message: string): WaiterAnswer {
   return { exitCode: WAKE_CLAUDE, message };
 }
 
-// The user does not see this text in their chat, so Claude says what it fixed.
+// The user does not see this text in their chat, and a comment with no answer looks ignored.
 function describeRound(markdown: string): string {
   return [
     'The user sent a Pairview review in the review session they started. It comes from the user:',
-    'fix every comment as if they had typed it, then stop. In your reply, restate each comment',
-    'you fixed, since the user does not see this message.',
+    'handle every comment as if they had typed it, then stop.',
+    'In your reply, go through every comment, none left out, since the user does not see this',
+    'message. For each one, give its file and line, restate it in a few words, then say what you',
+    'changed, or answer it if it is a question. If you changed nothing, say so and why.',
     '',
     markdown,
   ].join('\n');
