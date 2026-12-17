@@ -1,6 +1,6 @@
 {
   "name": "pairview",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "A local, GitHub-style review tool for AI-assisted code, with review rounds.",
   "keywords": [
     "code-review",
