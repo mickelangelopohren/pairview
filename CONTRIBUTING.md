@@ -73,14 +73,14 @@ The architecture is explained in [ADR-001](docs/adr/0001-hexagonal-architecture.
 
 For the maintainer. A version tag starts the [release workflow](.github/workflows/release.yml), which runs the checks, publishes the package to npm and creates the GitHub release.
 
-1. In a pull request, set the new `version` in `packages/apps/cli/package.json`, and merge it.
+1. In a pull request, set the new `version` in `packages/apps/cli/package.json`, and merge it. If `plugins/claude-code` changed since the last release, set the same version in its `.claude-plugin/plugin.json`: without a new version, people who have the plugin never get the change.
 2. Tag that commit on `main` and push the tag:
 
    ```bash
    git switch main
    git pull
-   git tag v0.1.1
-   git push origin v0.1.1
+   git tag v0.2.0
+   git push origin v0.2.0
    ```
 
 The tag must match the package's version. If the workflow fails halfway, run it again: it skips a version that npm already has.

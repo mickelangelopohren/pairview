@@ -1,6 +1,6 @@
 {
   "name": "pairview",
-  "version": "0.0.1",
+  "version": "0.2.0",
   "description": "Review the agent's changes in Pairview: each review you send reaches this Claude session, which fixes its comments.",
   "author": {
     "name": "mickelangelopohren"
