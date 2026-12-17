@@ -3,7 +3,7 @@ import { realpath } from 'node:fs/promises';
 import { tryGitText } from './run-git.js';
 
 export async function isRepository(path: string): Promise<boolean> {
-  const topLevel = await tryGitText(path, ['rev-parse', '--show-toplevel']);
+  const topLevel = await findTopLevel(path);
 
   if (topLevel === null) return false;
 
@@ -14,9 +14,16 @@ export async function isRepository(path: string): Promise<boolean> {
 
 // An agent can work anywhere inside a project, but reviews are saved under its top folder.
 export async function findRepoRoot(folder: string): Promise<Result<string, RepoNotFound>> {
-  const topLevel = await tryGitText(folder, ['rev-parse', '--show-toplevel']);
+  const topLevel = await findTopLevel(folder);
 
   return topLevel === null ? fail('repo-not-found') : succeed(topLevel);
+}
+
+// Git prints forward slashes on Windows too, so its paths only compare once Node has rewritten them.
+async function findTopLevel(folder: string): Promise<string | null> {
+  const topLevel = await tryGitText(folder, ['rev-parse', '--show-toplevel']);
+
+  return topLevel === null ? null : realpath(topLevel);
 }
 
 export function resolveCommit(repoPath: string, ref: string): Promise<string | null> {
