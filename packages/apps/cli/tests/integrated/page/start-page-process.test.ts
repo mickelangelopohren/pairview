@@ -8,12 +8,17 @@ import { createTempFolder } from '../../support/helpers/test-project.js';
 const WAIT_STEP_MS = 10;
 const WAIT_STEPS = 200;
 
-async function waitForFile(path: string): Promise<string> {
-  for (let step = 0; step < WAIT_STEPS && !existsSync(path); step += 1) {
+// The shell creates the file before it writes to it, so an empty file is not ready yet.
+async function waitForText(path: string): Promise<string> {
+  for (let step = 0; step < WAIT_STEPS && readText(path) === ''; step += 1) {
     await sleep(WAIT_STEP_MS);
   }
 
-  return readFileSync(path, 'utf8');
+  return readText(path);
+}
+
+function readText(path: string): string {
+  return existsSync(path) ? readFileSync(path, 'utf8') : '';
 }
 
 describe('startPageProcess', () => {
@@ -22,7 +27,7 @@ describe('startPageProcess', () => {
 
     startPageProcess({ command: 'sh', args: ['-c', `printf started > '${markerPath}'`] });
 
-    expect(await waitForFile(markerPath)).toBe('started');
+    expect(await waitForText(markerPath)).toBe('started');
   });
 
   it('does not fail when the command cannot run', () => {
