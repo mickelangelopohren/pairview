@@ -1,5 +1,5 @@
 import { getFileStatus, type FileComparison, type FileStatus } from '../domain/diff.js';
-import { countFileComments } from '../domain/file-comments.js';
+import { countFileComments, listCommentedPaths } from '../domain/file-comments.js';
 import type { LineDiff } from '../ports/line-diff.js';
 import { countChangedLines } from './count-changed-lines.js';
 import { succeed, type Result } from '../domain/result.js';
@@ -48,7 +48,10 @@ export function createGetChangedFiles(dependencies: GetChangedFilesDependencies)
 
     const { review } = loadedReview.value;
     const comparisons = await compareAllFiles(dependencies, loadedReview.value, request.mode);
-    const listedFiles = comparisons.filter((comparison) => isListed(review, comparison));
+    const commentedPaths = listCommentedPaths(review);
+    const listedFiles = comparisons.filter((comparison) => {
+      return hasChanged(comparison) || commentedPaths.has(comparison.path);
+    });
     const summaries = listedFiles.map((comparison) => {
       return summarizeFile(review, comparison, dependencies.lineDiff);
     });
@@ -57,12 +60,8 @@ export function createGetChangedFiles(dependencies: GetChangedFilesDependencies)
   };
 }
 
-// Files with unsent comments stay listed, so a comment never disappears when its file is reverted.
-function isListed(review: Review, comparison: FileComparison): boolean {
-  const hasChanged = getFileStatus(comparison) !== 'unchanged';
-  const hasUnsentComment = review.openRound.comments.some(({ path }) => path === comparison.path);
-
-  return hasChanged || hasUnsentComment;
+function hasChanged(comparison: FileComparison): boolean {
+  return getFileStatus(comparison) !== 'unchanged';
 }
 
 function summarizeFile(

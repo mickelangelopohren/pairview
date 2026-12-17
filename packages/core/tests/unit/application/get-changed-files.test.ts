@@ -169,6 +169,37 @@ describe('getChangedFiles', () => {
     expect(await listStatuses(app, refreshed, 'full')).toEqual({ 'a.ts': 'unchanged' });
   });
 
+  it('keeps the files commented in the last round, even if the agent changed nothing', async () => {
+    const app = new TestApp();
+    const files = changes({ 'a.ts': textFile('1'), 'b.ts': textFile('1') });
+    const opened = await open(app, files);
+    await comment(app, opened, 'a.ts', '1');
+    const loaded = await sendThenRefresh(app, opened, files);
+
+    expect(await listStatuses(app, loaded, 'round')).toEqual({ 'a.ts': 'unchanged' });
+  });
+
+  it('keeps a file commented in the last round after it is reverted', async () => {
+    const app = new TestApp();
+    app.git.hasCommit('base-commit', { 'a.ts': textFile('base') });
+    const opened = await open(app, changes({ 'a.ts': textFile('new') }));
+    await comment(app, opened, 'a.ts', 'new');
+    const loaded = await sendThenRefresh(app, opened, changes({}));
+
+    expect(await listStatuses(app, loaded, 'full')).toEqual({ 'a.ts': 'unchanged' });
+  });
+
+  it('leaves out the files commented only in older rounds', async () => {
+    const app = new TestApp();
+    const files = changes({ 'a.ts': textFile('1') });
+    const opened = await open(app, files);
+    await comment(app, opened, 'a.ts', '1');
+    const secondRound = await sendThenRefresh(app, opened, files);
+    const thirdRound = await sendThenRefresh(app, secondRound, files);
+
+    expect(await listStatuses(app, thirdRound, 'round')).toEqual({});
+  });
+
   it('rejects an unknown review', async () => {
     const request = { reviewId: 'unknown', snapshotId: 'unknown', mode: 'full' } as const;
 
