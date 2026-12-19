@@ -77,4 +77,4 @@ jobs:
 
       # One package at a time on Windows: see "Workarounds" in CONTRIBUTING.md.
       - name: Test
-        run: pnpm --filter pairview test
+        run: pnpm --filter pairview test --maxWorkers=2
