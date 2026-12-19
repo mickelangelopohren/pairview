@@ -1,21 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { startPageProcess } from '../../../src/page/start-page-process.js';
 import { createTempFolder } from '../../support/helpers/test-project.js';
 
 const WAIT_STEP_MS = 10;
-const WAIT_STEPS = 200;
-
-// The shell creates the file before it writes to it, so an empty file is not ready yet.
-async function waitForText(path: string): Promise<string> {
-  for (let step = 0; step < WAIT_STEPS && readText(path) === ''; step += 1) {
-    await sleep(WAIT_STEP_MS);
-  }
-
-  return readText(path);
-}
+// Most of a test's 5 s: starting a process can take seconds on a busy Windows runner.
+const WAIT_LIMIT_MS = 4500;
 
 function readText(path: string): string {
   return existsSync(path) ? readFileSync(path, 'utf8') : '';
@@ -24,10 +15,18 @@ function readText(path: string): string {
 describe('startPageProcess', () => {
   it('runs the page command with its arguments', async () => {
     const markerPath = join(createTempFolder(), 'started.txt');
+    // Node runs on every computer that runs these tests; a shell may not be on the PATH.
+    const writeMarker = `require('node:fs').writeFileSync(${JSON.stringify(markerPath)}, 'started')`;
 
-    startPageProcess({ command: 'sh', args: ['-c', `printf started > '${markerPath}'`] });
+    startPageProcess({ command: process.execPath, args: ['-e', writeMarker] });
 
-    expect(await waitForText(markerPath)).toBe('started');
+    // The file can exist before its text is written, so wait for the text.
+    await vi.waitFor(
+      () => {
+        expect(readText(markerPath)).toBe('started');
+      },
+      { timeout: WAIT_LIMIT_MS, interval: WAIT_STEP_MS },
+    );
   });
 
   it('does not fail when the command cannot run', () => {
