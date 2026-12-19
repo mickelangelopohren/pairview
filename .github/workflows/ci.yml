@@ -16,8 +16,14 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest]
+        variant: [defender-off, one-package-at-a-time, unchanged]
     runs-on: ${{ matrix.os }}
     steps:
+      - name: Defender off
+        if: matrix.variant == 'defender-off'
+        shell: pwsh
+        run: Set-MpPreference -DisableRealtimeMonitoring $true
+
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
@@ -38,7 +44,11 @@ jobs:
       - name: Spike, all tests 6 times
         shell: bash
         run: |
+          concurrency=4
+          if [ "${{ matrix.variant }}" = one-package-at-a-time ]; then concurrency=1; fi
           for run in 1 2 3 4 5 6; do
             echo "=== run $run"
-            pnpm -r --no-bail test 2>&1 | grep -v 'secret detail' | grep -E 'SPIKE|FAIL|Error|locked|Test Files' || true
+            start=$SECONDS
+            pnpm -r --no-bail --workspace-concurrency=$concurrency test 2>&1 | grep -v 'secret detail' | grep -E 'SPIKE|locked|Tests .*failed' || true
+            echo "=== run $run took $((SECONDS - start)) s"
           done
