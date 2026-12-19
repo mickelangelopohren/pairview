@@ -2,20 +2,16 @@ import { addCommentBody, changeSettingsBody, openReviewBody } from '@pairview/sh
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { ApiError } from '../../../src/server/api-error.js';
-import { compileRequestCheck } from '../../../src/server/validate-request.js';
-
-function check(schema: z.ZodType, data: unknown): unknown {
-  const checkBody = compileRequestCheck({ schema, method: 'POST', url: '/test', httpPart: 'body' });
-
-  return checkBody(data);
-}
+import { checkRequestPart } from '../../../src/server/validate-request.js';
 
 function errorOf(schema: z.ZodType, data: unknown): ApiError {
-  const { error } = check(schema, data) as { error: unknown };
+  try {
+    checkRequestPart(schema, data, 'body');
+  } catch (error) {
+    if (error instanceof ApiError) return error;
+  }
 
-  if (!(error instanceof ApiError)) throw new Error('expected an ApiError');
-
-  return error;
+  throw new Error('expected an ApiError');
 }
 
 const VALID_COMMENT = Object.freeze({
@@ -27,9 +23,9 @@ const VALID_COMMENT = Object.freeze({
   body: 'Rename this.',
 });
 
-describe('compileRequestCheck', () => {
-  it('passes a valid request on as it is', () => {
-    expect(check(addCommentBody, VALID_COMMENT)).toEqual({ value: VALID_COMMENT });
+describe('checkRequestPart', () => {
+  it('returns a valid part as it is', () => {
+    expect(checkRequestPart(addCommentBody, VALID_COMMENT, 'body')).toEqual(VALID_COMMENT);
   });
 
   it('refuses an invalid request with status 400', () => {
