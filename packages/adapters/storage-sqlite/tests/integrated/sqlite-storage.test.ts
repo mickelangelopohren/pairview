@@ -15,6 +15,9 @@ import { aSentReview, aSnapshot, TARGET } from '../support/fixtures/storage-fixt
 import { createDatabasePath, openStorage } from '../support/helpers/temp-database.js';
 
 const PERMISSION_BITS = 0o777;
+// Windows has no Unix permission bits. There the database is in the user's AppData folder, which
+// only that user can read.
+const HAS_PERMISSION_BITS = process.platform !== 'win32';
 
 function getPermissions(path: string): number {
   return statSync(path).mode & PERMISSION_BITS;
@@ -34,7 +37,7 @@ describe('SqliteStorage', () => {
     expect(await after.snapshots.findById('snapshot-1')).toStrictEqual(aSnapshot());
   });
 
-  it('lets only the current user read the database', () => {
+  it.runIf(HAS_PERMISSION_BITS)('lets only the current user read the database', () => {
     const path = createDatabasePath();
     openStorage(path);
 
@@ -42,15 +45,18 @@ describe('SqliteStorage', () => {
     expect(getPermissions(path)).toBe(0o600);
   });
 
-  it('lets only the current user read the files SQLite keeps next to the database', async () => {
-    const path = createDatabasePath();
-    const { reviews } = openStorage(path);
+  it.runIf(HAS_PERMISSION_BITS)(
+    'lets only the current user read the files SQLite keeps next to the database',
+    async () => {
+      const path = createDatabasePath();
+      const { reviews } = openStorage(path);
 
-    await reviews.findOrCreate(TARGET, aSentReview);
+      await reviews.findOrCreate(TARGET, aSentReview);
 
-    expect(getPermissions(`${path}-wal`)).toBe(0o600);
-    expect(getPermissions(`${path}-shm`)).toBe(0o600);
-  });
+      expect(getPermissions(`${path}-wal`)).toBe(0o600);
+      expect(getPermissions(`${path}-shm`)).toBe(0o600);
+    },
+  );
 
   it('refuses a database from a newer version of Pairview', () => {
     const path = createDatabasePath();
