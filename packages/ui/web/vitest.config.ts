@@ -1,8 +1,16 @@
 import { playwright } from '@vitest/browser-playwright';
+import { join } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import { withTesterFrameFromDom } from './tests/support/helpers/tester-frame-from-dom.js';
 
+// The page leaves highlight.js out: see src/highlight/no-lowlight.ts. The tests use the same stand-in.
+const NO_LOWLIGHT = {
+  find: /^lowlight$/,
+  replacement: join(import.meta.dirname, 'src/highlight/no-lowlight.ts'),
+};
+
 export default defineConfig({
+  resolve: { alias: [NO_LOWLIGHT] },
   test: {
     projects: [
       {

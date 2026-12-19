@@ -46,9 +46,17 @@ describe('loadHighlighter', () => {
     }
   });
 
-  it('works for plain text', async () => {
+  it('knows plain text, so git-diff-view does not fall back to highlight.js', async () => {
     const highlighter = await loadHighlighter(PLAIN_TEXT);
 
-    expect(() => highlighter.getAST('just words', 'notes.txt', PLAIN_TEXT)).not.toThrow();
+    expect(highlighter.hasRegisteredCurrentLang(PLAIN_TEXT)).toBe(true);
+  });
+
+  it('shows plain text without colors', async () => {
+    const highlighter = await loadHighlighter(PLAIN_TEXT);
+
+    const tree = highlighter.getAST('just words', 'notes.txt', PLAIN_TEXT);
+
+    expect(tree).toEqual({ type: 'root', children: [{ type: 'text', value: 'just words' }] });
   });
 });

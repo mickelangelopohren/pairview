@@ -5,6 +5,7 @@ import { ClientError } from '../../../src/client/client-error.js';
 import type { ReviewClient } from '../../../src/client/review-client.js';
 import { SAME_WORD_HIGHLIGHT } from '../../../src/code/highlight-same-word.js';
 import { loadHighlighter } from '../../../src/highlight/highlighter.js';
+import { PLAIN_TEXT } from '../../../src/highlight/languages.js';
 import { createFakeClient } from '../../support/fakes/fake-review-client.js';
 import { createComment, createDiff, createReview } from '../../support/fixtures/review-fixtures.js';
 import {
@@ -275,5 +276,16 @@ describe('CodeView', () => {
     await expect
       .element(keyword)
       .toHaveAttribute('style', expect.stringContaining('--diff-view-dark'));
+  });
+
+  it('shows a plain text file with its own highlighter, not with highlight.js', async () => {
+    const highlighter = await loadHighlighter(PLAIN_TEXT);
+    const newLines = ['just words'];
+    const diff = createDiff({ path: 'notes.txt', hunks: [], oldLines: newLines, newLines });
+    const { screen } = await renderCodeView({ diff, mode: 'file', highlighter });
+
+    await expect.element(screen.getByText('just words')).toBeVisible();
+    const view = document.querySelector('[data-component="git-diff-view"]');
+    expect(view?.getAttribute('data-highlighter')).toBe(highlighter.name);
   });
 });
