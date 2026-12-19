@@ -5,7 +5,11 @@ import { defaultClientConditions, defineConfig } from 'vite';
 export default defineConfig({
   root: join(import.meta.dirname, 'web'),
   plugins: [react()],
-  resolve: { conditions: ['@pairview/source', ...defaultClientConditions] },
+  resolve: {
+    conditions: ['@pairview/source', ...defaultClientConditions],
+    // Leaves highlight.js out of the page: see no-lowlight.ts in the web app.
+    alias: [{ find: /^lowlight$/, replacement: '@pairview/web/no-lowlight' }],
+  },
   build: {
     outDir: join(import.meta.dirname, 'dist/web'),
     emptyOutDir: true,

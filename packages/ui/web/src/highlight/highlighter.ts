@@ -4,7 +4,8 @@ import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import githubDark from 'shiki/themes/github-dark-default.mjs';
 import githubDimmed from 'shiki/themes/github-dark-dimmed.mjs';
 import githubLight from 'shiki/themes/github-light-default.mjs';
-import { LANGUAGE_LOADERS } from './languages.js';
+import { LANGUAGE_LOADERS, PLAIN_TEXT } from './languages.js';
+import { createPlainTree } from './plain-tree.js';
 
 // Each theme's colors go in CSS variables with these names, so changing themes needs no new work.
 const THEMES = Object.freeze({ dark: githubDark, dimmed: githubDimmed, light: githubLight });
@@ -39,8 +40,11 @@ function adaptShiki(shiki: HighlighterCore): DiffFileHighlighter {
     setMaxLineToIgnoreSyntax: () => undefined,
     ignoreSyntaxHighlightList: [],
     setIgnoreSyntaxHighlightList: () => undefined,
-    hasRegisteredCurrentLang: (language) => shiki.getLoadedLanguages().includes(language),
-    getAST: (code: string, _fileName?: string, language = '') => highlight(shiki, code, language),
+    // Saying it knows plain text keeps git-diff-view from falling back to highlight.js.
+    hasRegisteredCurrentLang: (language) =>
+      language === PLAIN_TEXT || shiki.getLoadedLanguages().includes(language),
+    getAST: (code: string, _fileName?: string, language = '') =>
+      language === PLAIN_TEXT ? createPlainTree(code) : highlight(shiki, code, language),
     processAST,
   };
 }

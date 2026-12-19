@@ -16,6 +16,12 @@ describe('npm package', () => {
   it('asks npm to install no other package', () => {
     expect(readPackageManifest()).not.toHaveProperty('dependencies');
   });
+
+  it('leaves highlight.js out of the page', async () => {
+    const pageModules = await findPageModules();
+
+    expect(pageModules.filter((path) => path.includes('/highlight.js/'))).toEqual([]);
+  });
 });
 
 async function findImportedPackages(): Promise<string[]> {
@@ -31,6 +37,18 @@ async function findImportedPackages(): Promise<string[]> {
   const imports = chunks.flatMap((chunk) => [...chunk.imports, ...chunk.dynamicImports]);
 
   return imports.filter((path) => !isBuiltin(path) && !ownFiles.has(path));
+}
+
+async function findPageModules(): Promise<string[]> {
+  const result = await build({
+    configFile: join(CLI_FOLDER, 'vite.config.ts'),
+    logLevel: 'silent',
+    build: { write: false },
+  });
+  const { output } = result as Rolldown.RolldownOutput;
+  const chunks = output.filter((file) => file.type === 'chunk');
+
+  return chunks.flatMap((chunk) => chunk.moduleIds.map((path) => path.replaceAll('\\', '/')));
 }
 
 function readPackageManifest(): Record<string, unknown> {
