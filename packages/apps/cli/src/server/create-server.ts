@@ -120,17 +120,14 @@ async function answerRequest(
 
     sendWebAsset(response, asset);
   } catch (error) {
-    sendError(request, response, error);
+    sendError(response, error);
   }
 }
 
-function sendError(request: IncomingMessage, response: ServerResponse, error: unknown): void {
+function sendError(response: ServerResponse, error: unknown): void {
   const { status, response: errorResponse } = describeError(error);
 
   if (status >= HTTP_STATUS.INTERNAL_ERROR) console.error(error);
-
-  // A body left unread, as when it is too large, would otherwise keep the connection busy.
-  if (!request.complete) response.setHeader('connection', 'close');
 
   sendJson(response, status, errorResponse);
 }

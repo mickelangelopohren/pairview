@@ -29,13 +29,14 @@ function readText(request: IncomingMessage): Promise<string> {
     const chunks: Buffer[] = [];
     let length = 0;
 
-    // Stops reading without destroying the request, so the error can still be sent.
+    // Drops the rest instead of closing the connection, which some systems would reset before
+    // the client reads the error.
     const collect = (chunk: Buffer): void => {
       length += chunk.length;
 
       if (length > BODY_LIMIT_BYTES) {
         request.off('data', collect);
-        request.pause();
+        request.resume();
         reject(createTooLargeError());
 
         return;
