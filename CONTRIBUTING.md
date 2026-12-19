@@ -80,7 +80,7 @@ Remove it once Vitest fixes those issues: delete the file and use `playwright()`
 
 On the Windows runner, CI runs `pnpm -r test` with `--workspace-concurrency=1` ([`ci.yml`](.github/workflows/ci.yml)). Linux and macOS keep pnpm's default, up to four packages at once.
 
-With four at once, the 4-core Windows runner was overloaded: each package starts its own test workers and git processes, the web app's tests also start Chromium, and starting a process there takes about 10 times as long as on Linux. CLI tests then passed their 5 s timeout now and then. It was neither a SQLite lock nor Windows Defender.
+With four at once, the 4-core Windows runner was overloaded: each package starts its own test workers and git processes, the web app's tests also start Chromium, and starting a process there takes about 10 times as long as on Linux. CLI tests then passed their 5 s timeout now and then. It was not a SQLite lock, and Windows Defender was not what overloaded it (but see the next section).
 
 Measured, whole test suite per run:
 
@@ -89,6 +89,21 @@ Measured, whole test suite per run:
 | Windows, 6 runs each | 1 run failed (2 in an earlier batch), 82 to 92 s, one run 134 s | none failed, 65 to 73 s |
 | Linux, 3 runs each   | 35 to 42 s                                                      | 38 to 42 s              |
 | macOS, 3 runs each   | 50 to 55 s                                                      | 78 to 95 s              |
+
+### Windows CI stops Defender's real-time scan
+
+On the Windows runner, CI turns off Windows Defender's real-time scan before the tests ([`ci.yml`](.github/workflows/ci.yml)). The runner is thrown away after each job, so nothing is left unprotected.
+
+The scan checks every new file and process. The CLI tests create many of both (temp folders, SQLite files, `git` processes), so now and then all test workers slowed down for several seconds at once, while the CPU never paused. A test then passed its 5 s timeout, and deleting its temp folder failed with `EPERM`, because Defender still held a file open.
+
+Measured on the Windows runner, CLI tests only, 24 runs each:
+
+| Defender's real-time scan | Runs with a test over 2 s | Failed runs | Slowest test |
+| ------------------------- | ------------------------- | ----------- | ------------ |
+| On                        | 4                         | 1           | 14.8 s       |
+| Off                       | 1                         | 0           | 2.7 s        |
+
+The sample is small. If CLI tests time out on Windows again, measure with more runs before adding another workaround.
 
 ## Commits and pull requests
 
