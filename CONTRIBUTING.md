@@ -62,6 +62,20 @@ docs/
 
 The architecture is explained in [ADR-001](docs/adr/0001-hexagonal-architecture.md).
 
+## Workarounds
+
+Test and CI settings that look odd, but each fixes a failure we measured. Check them before changing the test setup.
+
+### Vitest losing the test frame
+
+The web app's browser tests use `withTesterFrameFromDom` ([`tester-frame-from-dom.ts`](packages/ui/web/tests/support/helpers/tester-frame-from-dom.ts)) around the Playwright provider in its `vitest.config.ts`.
+
+Without it, a test failed now and then with `Frame was detached` or `Cannot find "vitest-iframe" on the page`, at the first click, key press or drag of a test file. The cause is a Vitest bug, [vitest-dev/vitest#11876](https://github.com/vitest-dev/vitest/issues/11876) and [#11928](https://github.com/vitest-dev/vitest/issues/11928): the provider finds a test file's iframe by its name, which every such iframe shares. When one browser page runs several test files in a row, a busy machine can return the previous file's removed iframe, or none. The workaround takes the iframe from the page instead.
+
+Measured with the bug forced (Playwright's handling of a removed iframe delayed by 1 s, 3 workers): without the workaround every run failed, about 100 tests each; with it none did. It costs about 3 s on the Windows runner and nothing measurable on Linux or macOS.
+
+Remove it once Vitest fixes those issues: delete the file and use `playwright()` directly.
+
 ## Commits and pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`.
