@@ -1,7 +1,7 @@
 import { fail, succeed, type Project, type Result, type RootNotFound } from '@pairview/core';
 import type { Dirent } from 'node:fs';
-import { readdir } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { readdir, realpath } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { isAccessDenied, isMissingFile } from './errors.js';
 import { readProjectActivity } from './read-project-activity.js';
 
@@ -13,7 +13,10 @@ const SKIPPED_FOLDERS = new Set(['node_modules']);
 export async function findProjects(
   rootDir: string,
 ): Promise<Result<readonly Project[], RootNotFound>> {
-  const rootPath = resolve(rootDir);
+  const rootPath = await findRealPath(rootDir);
+
+  if (rootPath === null) return fail('root-not-found');
+
   const entries = await listEntries(rootPath);
 
   if (entries === null) return fail('root-not-found');
@@ -70,6 +73,19 @@ function isSearchable(entry: Dirent): boolean {
   const isHidden = entry.name.startsWith('.');
 
   return entry.isDirectory() && !isHidden && !SKIPPED_FOLDERS.has(entry.name);
+}
+
+// The agent finds a project through git, which gives its real path. The page must give the same
+// one, or the two would keep separate reviews of the project when the folder is reached through a
+// link, or on Windows through a short name such as RUNNER~1.
+async function findRealPath(path: string): Promise<string | null> {
+  try {
+    return await realpath(path);
+  } catch (error) {
+    if (isMissingFile(error) || isAccessDenied(error)) return null;
+
+    throw error;
+  }
 }
 
 async function listEntries(path: string): Promise<readonly Dirent[] | null> {

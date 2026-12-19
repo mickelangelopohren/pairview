@@ -77,6 +77,23 @@ describe('findProjects', () => {
     expect(await findNames(root)).toEqual(['shop']);
   });
 
+  it('gives the real path of each project, as git does, when the root is reached through a link', async () => {
+    const folder = createTempFolder();
+    const realRoot = join(folder, 'real');
+    const linkedRoot = join(folder, 'linked');
+    const shop = createRepo(realRoot, 'shop');
+    // A junction needs no admin rights on Windows; elsewhere the type is ignored.
+    symlinkSync(realRoot, linkedRoot, 'junction');
+
+    const [project] = expectSuccess(await new GitCli().findProjects(linkedRoot));
+
+    expect(project?.path).toBe(shop);
+    expect(await new GitCli().findRepoRoot(join(linkedRoot, 'shop'))).toEqual({
+      ok: true,
+      value: shop,
+    });
+  });
+
   it('rejects a root that does not exist or is a file', async () => {
     const root = createTempFolder();
     writeFileSync(join(root, 'file'), '');
