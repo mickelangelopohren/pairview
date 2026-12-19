@@ -5,11 +5,11 @@ import type {
   RawServerDefault,
 } from 'fastify';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { Static, TSchema } from 'typebox';
+import type { z } from 'zod';
 
 // Gives each route's params, query and body the types of their schemas.
-interface TypeBoxProvider extends FastifyTypeProvider {
-  readonly validator: this['schema'] extends TSchema ? Static<this['schema']> : unknown;
+interface ZodProvider extends FastifyTypeProvider {
+  readonly validator: this['schema'] extends z.ZodType ? z.output<this['schema']> : unknown;
 }
 
 export type Api = FastifyInstance<
@@ -17,5 +17,5 @@ export type Api = FastifyInstance<
   IncomingMessage,
   ServerResponse,
   FastifyBaseLogger,
-  TypeBoxProvider
+  ZodProvider
 >;

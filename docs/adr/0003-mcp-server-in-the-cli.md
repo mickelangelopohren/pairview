@@ -12,7 +12,7 @@ The MCP server and the web app use the same SQLite file. Pairview refuses a data
 ## Decision
 
 - The MCP server is `pairview mcp`, a command of the CLI package. It speaks MCP over stdio.
-- It uses the official `@modelcontextprotocol/sdk` and its `McpServer`, with Zod schemas for the tools' inputs. The SDK validates Zod schemas itself, as Fastify does TypeBox schemas in the web server.
+- It uses the official `@modelcontextprotocol/sdk` and its `McpServer`, with Zod schemas for the tools' inputs. The SDK validates Zod schemas itself.
 - The SDK and Zod are dependencies of the CLI package only. Core stays free of dependencies.
 - The tools only read, and say so with the `readOnlyHint` annotation. Replying to and resolving comments is a later decision.
 
@@ -22,4 +22,4 @@ The MCP server and the web app use the same SQLite file. Pairview refuses a data
 - A folder named `mcp` is opened as `pairview ./mcp`.
 - The CLI package grows: the SDK brings Express and Hono for its HTTP transport, which `pairview mcp` does not use.
 - Nothing but MCP messages may be written to stdout while `pairview mcp` runs.
-- The CLI has two validation libraries: TypeBox for the HTTP API, Zod for the MCP tools.
+- The CLI had two validation libraries: TypeBox for the HTTP API, Zod for the MCP tools. Since 2026-12-19 the HTTP API uses Zod too, so there is one.

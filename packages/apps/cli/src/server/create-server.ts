@@ -15,10 +15,8 @@ import { registerReviewRoutes } from './review-routes.js';
 import { requireSessionToken } from './session-token.js';
 import { registerSettingsRoutes } from './settings-routes.js';
 import { registerStatusRoutes } from './status-routes.js';
+import { compileRequestCheck } from './validate-request.js';
 import { registerWebRoutes } from './web-routes.js';
-
-// By default, Fastify changes invalid requests to make them fit instead of refusing them.
-const VALIDATION_OPTIONS = Object.freeze({ coerceTypes: false, removeAdditional: false });
 
 export interface ServerOptions {
   readonly rootFolder: RootFolder;
@@ -34,12 +32,10 @@ export interface ServerOptions {
 export function createServer(options: ServerOptions): FastifyInstance {
   const { rootFolder, userSettings, token, useCases, webAssets } = options;
   const { closesWhenReviewsEnd, openedReviews, hasOpenedReviewActive } = options;
-  const app = fastify({
-    logger: { level: 'error' },
-    ajv: { customOptions: VALIDATION_OPTIONS },
-  });
+  const app = fastify({ logger: { level: 'error' } });
   const projects = new ProjectRegistry(rootFolder, useCases.listProjects);
 
+  app.setValidatorCompiler(compileRequestCheck);
   registerErrorHandlers(app);
   registerWebRoutes(app, webAssets);
 
