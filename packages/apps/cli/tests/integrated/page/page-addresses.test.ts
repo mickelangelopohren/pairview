@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { openPageAddresses } from '../../support/helpers/open-page-addresses.js';
 import { createTempFolder } from '../../support/helpers/test-project.js';
+import { HAS_PERMISSION_BITS } from '../../support/helpers/platform.js';
 
 const FIRST_PAGE = 2001;
 const NEXT_PAGE = 2002;
@@ -29,7 +30,7 @@ describe('PageAddresses', () => {
     expect(JSON.parse(readFileSync(findFile(folder, FIRST_PAGE), 'utf8'))).toEqual(ADDRESS);
   });
 
-  it('can be read only by the user, since it holds the token', () => {
+  it.runIf(HAS_PERMISSION_BITS)('can be read only by the user, since it holds the token', () => {
     const folder = createTempFolder();
 
     openPageAddresses(folder, { ownPid: FIRST_PAGE }).write(ADDRESS);

@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { onTestFinished } from 'vitest';
 
 export function createTempFolder(): string {
-  const path = realpathSync(mkdtempSync(join(tmpdir(), 'pairview-')));
+  // Only the native call spells a folder as git does on Windows: RUNNER~1 becomes runneradmin.
+  const path = realpathSync.native(mkdtempSync(join(tmpdir(), 'pairview-')));
 
   onTestFinished(() => {
     rmSync(path, { recursive: true, force: true });
