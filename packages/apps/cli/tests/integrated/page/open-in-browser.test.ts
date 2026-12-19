@@ -51,7 +51,10 @@ describe('openInBrowser', () => {
   });
 
   it('takes a command that keeps running as the browser itself', async () => {
-    const runningBrowser = { command: 'sh', args: ['-c', 'sleep 1', 'browser'] };
+    const runningBrowser = {
+      command: process.execPath,
+      args: ['-e', 'setTimeout(() => {}, 1000)'],
+    };
 
     const opened = await openInBrowser(LINK, [runningBrowser], { settleMs: 50 });
 

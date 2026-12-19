@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrowserCommand } from '../../../src/page/open-in-browser.js';
 import { createTempFolder } from './test-project.js';
@@ -9,23 +9,26 @@ export const MISSING_BROWSER: BrowserCommand = Object.freeze({
 });
 
 // A script that stands in for a browser command: it records the link it was given, then exits
-// with the given code.
+// with the given code. A Node script, so that it runs on Windows too.
 export class TestBrowser {
   readonly command: BrowserCommand;
   private readonly linksPath: string;
 
   constructor(exitCode = 0) {
     const folder = createTempFolder();
-    const scriptPath = join(folder, 'browser');
+    const scriptPath = join(folder, 'browser.mjs');
     this.linksPath = join(folder, 'links.txt');
 
     writeFileSync(
       scriptPath,
-      `#!/bin/sh\nprintf '%s\\n' "$1" >> '${this.linksPath}'\nexit ${String(exitCode)}\n`,
+      [
+        "import { appendFileSync } from 'node:fs';",
+        `appendFileSync(${JSON.stringify(this.linksPath)}, process.argv[2] + '\\n');`,
+        `process.exitCode = ${String(exitCode)};`,
+      ].join('\n'),
     );
-    chmodSync(scriptPath, 0o700);
 
-    this.command = { command: scriptPath, args: [] };
+    this.command = { command: process.execPath, args: [scriptPath] };
   }
 
   readLinks(): readonly string[] {

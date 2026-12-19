@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AgentSessions } from '../../../src/hooks/agent-sessions.js';
 import { createTempFolder } from '../../support/helpers/test-project.js';
+import { HAS_PERMISSION_BITS } from '../../support/helpers/platform.js';
 
 const FIRST_SESSION = 'e9e90077-1fa9';
 const CLEARED_SESSION = '1fa9014f-e9e9';
@@ -85,7 +86,7 @@ describe('AgentSessions', () => {
     }).not.toThrow();
   });
 
-  it('keeps its folder readable only by the user', () => {
+  it.runIf(HAS_PERMISSION_BITS)('keeps its folder readable only by the user', () => {
     const folder = join(createTempFolder(), 'agent-sessions');
 
     openSessions(folder).record(FIRST_SESSION, AGENT_PID);

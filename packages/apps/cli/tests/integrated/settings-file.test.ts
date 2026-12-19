@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SettingsFile } from '../../src/settings-file.js';
 import { createTempFolder } from '../support/helpers/test-project.js';
+import { HAS_PERMISSION_BITS } from '../support/helpers/platform.js';
 
 const OWNER_ONLY_FOLDER = 0o700;
 const PERMISSION_BITS = 0o777;
@@ -37,7 +38,7 @@ describe('SettingsFile', () => {
     });
   });
 
-  it('creates its folder, readable only by the owner', () => {
+  it.runIf(HAS_PERMISSION_BITS)('creates its folder, readable only by the owner', () => {
     const settingsPath = createSettingsPath();
 
     new SettingsFile(settingsPath).save({ rootDir: '/projects' });
