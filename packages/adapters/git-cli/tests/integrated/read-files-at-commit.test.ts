@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GitCli } from '../../src/index.js';
 import { TempRepo } from '../support/helpers/temp-repo.js';
+import { outsideWindows } from '../support/helpers/platform.js';
 
 const git = new GitCli();
 
@@ -27,7 +28,11 @@ describe('readFilesAtCommit', () => {
 
   it('reads files with the same content, special names or binary content', async () => {
     const repo = new TempRepo();
-    const files = { 'a.ts': 'same\n\n', 'b c.ts': 'same\n\n', 'new\nline.ts': '', '*.ts': 'star' };
+    const files = {
+      'a.ts': 'same\n\n',
+      'b c.ts': 'same\n\n',
+      ...outsideWindows({ 'new\nline.ts': '', '*.ts': 'star' }),
+    };
     const commit = repo.commit({ ...files, image: Buffer.from([1, 0, 2]) });
     const paths = [...Object.keys(files), 'image'];
 
