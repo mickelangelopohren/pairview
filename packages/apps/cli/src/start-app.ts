@@ -1,7 +1,6 @@
 import { GitCli } from '@pairview/git-cli';
 import { JsLineDiff } from '@pairview/line-diff';
 import { SqliteStorage } from '@pairview/storage-sqlite';
-import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { OpenedReviews, type HasOpenedReviewActive } from './page/opened-reviews.js';
 import type { PageAddresses } from './page/page-addresses.js';
@@ -10,7 +9,7 @@ import {
   type ReviewsEndLimits,
   type ReviewsEndWatch,
 } from './page/watch-reviews-end.js';
-import { createServer } from './server/create-server.js';
+import { createServer, type PairviewServer } from './server/create-server.js';
 import { createSessionToken } from './server/session-token.js';
 import { createUseCases } from './use-cases.js';
 import { readWebAssets } from './web-assets.js';
@@ -82,45 +81,56 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     hasOpenedReviewActive,
   });
 
-  // Started before listening: hooks cannot be added after it, and onClose must stop the watch.
-  const reviewsEndWatch = startReviewsEndWatch(server, hasOpenedReviewActive, startedForReview);
+  let stopped: Promise<void> | null = null;
+  // The page stops when the user stops it, or by itself once its reviews have ended.
+  const stop = (): Promise<void> => {
+    stopped ??= stopServer(server, () => {
+      reviewsEndWatch?.stop();
+      pageAddresses.remove();
+      storage.close();
+    });
 
-  server.addHook('onClose', (_server, done) => {
-    reviewsEndWatch?.stop();
-    pageAddresses.remove();
-    storage.close();
-    done();
-  });
-
-  const address = await listen(server, port);
+    return stopped;
+  };
+  const reviewsEndWatch = startReviewsEndWatch(stop, hasOpenedReviewActive, startedForReview);
+  const address = await listen(server, port, stop);
 
   pageAddresses.write({ origin: address, token });
 
   // Browsers never send what comes after the #, so the token stays out of requests and logs.
   const url = `${address}/#token=${token}`;
 
-  return { url, close: () => server.close() };
+  return { url, close: stop };
+}
+
+async function stopServer(server: PairviewServer, cleanUp: () => void): Promise<void> {
+  await server.close();
+  cleanUp();
 }
 
 function startReviewsEndWatch(
-  server: FastifyInstance,
+  stop: () => Promise<void>,
   hasOpenedReviewActive: HasOpenedReviewActive,
   startedForReview: StartedForReview | null,
 ): ReviewsEndWatch | null {
   if (startedForReview === null) return null;
 
   const stopPage = (): void => {
-    void server.close();
+    void stop();
   };
 
   return watchReviewsEnd(hasOpenedReviewActive, startedForReview.limits, stopPage);
 }
 
-async function listen(server: FastifyInstance, port: number): Promise<string> {
+async function listen(
+  server: PairviewServer,
+  port: number,
+  stop: () => Promise<void>,
+): Promise<string> {
   try {
-    return await server.listen({ host: LOCAL_HOST, port });
+    return await server.listen(LOCAL_HOST, port);
   } catch (error) {
-    await server.close();
+    await stop();
 
     throw describeListenError(error, port);
   }
