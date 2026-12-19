@@ -77,5 +77,9 @@ jobs:
       - name: Test browser
         run: pnpm --filter @pairview/web exec playwright install --only-shell chromium
 
+      # On the Windows runner, pnpm's default of up to four packages testing at once overloaded it,
+      # and tests passed their 5 s timeout in 1 to 2 of 6 runs. One package at a time failed in
+      # none of 6 runs, and was faster: 65-73 s instead of 82-92 s. On macOS one at a time took
+      # about 35 s longer than four at once, so macOS keeps the default.
       - name: Test
-        run: pnpm -r --no-bail test
+        run: pnpm -r --no-bail ${{ runner.os == 'Windows' && '--workspace-concurrency=1' || '' }} test
