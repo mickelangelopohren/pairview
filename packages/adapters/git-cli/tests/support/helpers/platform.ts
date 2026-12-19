@@ -6,3 +6,6 @@ export function outsideWindows<Value>(
 ): Readonly<Record<string, Value>> {
   return IS_WINDOWS ? {} : files;
 }
+
+// Creating hundreds of files, or many projects, takes seconds on Windows.
+export const SLOW_SETUP_TIMEOUT_MS = 30_000;
