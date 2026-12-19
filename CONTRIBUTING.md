@@ -107,8 +107,8 @@ For the maintainer. A version tag starts the [release workflow](.github/workflow
    ```bash
    git switch main
    git pull
-   git tag v0.2.2
-   git push origin v0.2.2
+   git tag v0.2.3
+   git push origin v0.2.3
    ```
 
 The tag must match the package's version. If the workflow fails halfway, run it again: it skips a version that npm already has.
