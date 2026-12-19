@@ -34,8 +34,10 @@ function measureMs(work: () => void): number {
 describe('openDatabase', () => {
   it('opens in WAL mode', () => {
     const database = openDatabase(createDatabasePath(), LOCK_TIMEOUT_MS);
+    const row = database.prepare('PRAGMA journal_mode').get();
+    database.close();
 
-    expect(database.prepare('PRAGMA journal_mode').get()).toEqual({ journal_mode: 'wal' });
+    expect(row).toEqual({ journal_mode: 'wal' });
   });
 
   it('gives up when the database stays locked longer than the lock timeout', () => {

@@ -1,11 +1,13 @@
 import { execFile } from 'node:child_process';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
 const runFile = promisify(execFile);
 
 const HELPERS = import.meta.dirname;
-const SOURCE_HOOKS = join(HELPERS, 'source-hooks.ts');
+// --import takes a URL: on Windows a plain path reads as one with the drive letter as its scheme.
+const SOURCE_HOOKS = pathToFileURL(join(HELPERS, 'source-hooks.ts')).href;
 const OPEN_DATABASE_PROCESS = join(HELPERS, 'open-database-process.ts');
 
 // Enough for every process to have started, so that they all open the database at once.
