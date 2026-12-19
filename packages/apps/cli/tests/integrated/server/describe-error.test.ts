@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { OpenedReviews } from '../../../src/page/opened-reviews.js';
 import { RootFolder } from '../../../src/root-folder.js';
 import { SettingsFile } from '../../../src/settings-file.js';
@@ -44,8 +44,10 @@ describe('errors', () => {
     expect(response).toMatchObject({ status: 404, body: { code: 'route-not-found' } });
   });
 
-  it('hides the details of an unexpected failure', async () => {
-    const listProjects = vi.fn().mockRejectedValue(new Error('secret detail'));
+  it('hides the details of an unexpected failure, and logs them', async () => {
+    const failure = new Error('secret detail');
+    const listProjects = vi.fn().mockRejectedValue(failure);
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const useCases = { listProjects } as unknown as UseCases;
     const settingsFile = new SettingsFile('/missing/settings.json');
     const server = createServer({
@@ -59,13 +61,17 @@ describe('errors', () => {
       hasOpenedReviewActive: () => Promise.resolve(false),
     });
 
-    const response = await server.inject({
-      url: '/api/projects',
+    const origin = await server.listen('127.0.0.1', 0);
+    onTestFinished(() => server.close());
+
+    const response = await fetch(`${origin}/api/projects`, {
       headers: { authorization: 'Bearer token' },
     });
+    const body = await response.text();
 
-    expect(response.statusCode).toBe(500);
-    expect(response.json()).toMatchObject({ code: 'internal-error' });
-    expect(response.body).not.toContain('secret detail');
+    expect(response.status).toBe(500);
+    expect(JSON.parse(body)).toMatchObject({ code: 'internal-error' });
+    expect(body).not.toContain('secret detail');
+    expect(logError).toHaveBeenCalledWith(failure);
   });
 });
