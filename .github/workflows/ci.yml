@@ -77,6 +77,12 @@ jobs:
       - name: Test browser
         run: pnpm --filter @pairview/web exec playwright install --only-shell chromium
 
+      # See "Workarounds" in CONTRIBUTING.md.
+      - name: Stop Windows Defender's real-time scan
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Set-MpPreference -DisableRealtimeMonitoring $true
+
       # One package at a time on Windows: see "Workarounds" in CONTRIBUTING.md.
       - name: Test
         run: pnpm -r --no-bail ${{ runner.os == 'Windows' && '--workspace-concurrency=1' || '' }} test
