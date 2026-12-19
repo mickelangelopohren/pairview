@@ -5,7 +5,7 @@ import { SqliteListenings } from './sqlite-listenings.js';
 import { SqliteReviews } from './sqlite-reviews.js';
 import { SqliteSnapshots } from './sqlite-snapshots.js';
 
-const DEFAULT_LOCK_TIMEOUT_MS = 5000;
+const DEFAULT_LOCK_TIMEOUT_MS = 2000; // SPIKE
 
 export interface SqliteStorageOptions {
   readonly lockTimeoutMs?: number;
