@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GitCli } from '../../src/index.js';
 import { readChanges, readTexts } from '../support/helpers/read-changes.js';
+import { IS_WINDOWS, outsideWindows } from '../support/helpers/platform.js';
 import { createTempFolder, TempRepo } from '../support/helpers/temp-repo.js';
 
 const TWO_MEGABYTES = 2 * 1024 * 1024;
@@ -116,9 +117,7 @@ describe('readChangedFiles on the current branch', () => {
       'with space.ts': '1',
       'ação.ts': '2',
       '-dash.ts': '3',
-      'new\nline.ts': '4',
-      'quo"te.ts': '5',
-      '*.ts': '6',
+      ...outsideWindows({ 'new\nline.ts': '4', 'quo"te.ts': '5', '*.ts': '6' }),
     };
     repo.write(files);
 
@@ -230,7 +229,8 @@ describe('file versions', () => {
     expect(await readTexts(repo)).toEqual({ 'a.txt': 'one\ntwo\n', 'b.ts': 'one\r\n' });
   });
 
-  it('do not change when only the permissions change', async () => {
+  // Windows has no executable bit, so there the permissions cannot change.
+  it.skipIf(IS_WINDOWS)('do not change when only the permissions change', async () => {
     const repo = createFeatureBranch({ 'a.sh': 'a' });
     repo.makeExecutable('a.sh');
 

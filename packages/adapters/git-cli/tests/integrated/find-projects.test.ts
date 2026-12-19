@@ -2,6 +2,7 @@ import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GitCli } from '../../src/index.js';
+import { SLOW_SETUP_TIMEOUT_MS } from '../support/helpers/platform.js';
 import { expectSuccess } from '../support/helpers/read-changes.js';
 import { createTempFolder, TempRepo, TOUCHED_AT } from '../support/helpers/temp-repo.js';
 
@@ -48,23 +49,27 @@ describe('findProjects', () => {
     expect(await findNames(root)).toEqual(['shop', 'shop-fix']);
   });
 
-  it('says when each project was last edited, however many there are', async () => {
-    const root = createTempFolder();
-    const names = Array.from({ length: 10 }, (_, index) => `project-${String(index)}`);
+  it(
+    'says when each project was last edited, however many there are',
+    async () => {
+      const root = createTempFolder();
+      const names = Array.from({ length: 10 }, (_, index) => `project-${String(index)}`);
 
-    for (const name of names) {
-      const repo = new TempRepo(createRepo(root, name));
-      repo.write({ 'a.ts': 'a' });
-      repo.touch('a.ts');
-    }
+      for (const name of names) {
+        const repo = new TempRepo(createRepo(root, name));
+        repo.write({ 'a.ts': 'a' });
+        repo.touch('a.ts');
+      }
 
-    const projects = expectSuccess(await new GitCli().findProjects(root));
+      const projects = expectSuccess(await new GitCli().findProjects(root));
 
-    expect(projects.map(({ name }) => name)).toEqual(names);
-    expect(new Set(projects.map(({ lastEditedAt }) => lastEditedAt?.getTime()))).toEqual(
-      new Set([TOUCHED_AT.getTime()]),
-    );
-  });
+      expect(projects.map(({ name }) => name)).toEqual(names);
+      expect(new Set(projects.map(({ lastEditedAt }) => lastEditedAt?.getTime()))).toEqual(
+        new Set([TOUCHED_AT.getTime()]),
+      );
+    },
+    SLOW_SETUP_TIMEOUT_MS,
+  );
 
   it('skips hidden folders, node_modules, links and projects inside projects', async () => {
     const root = createTempFolder();

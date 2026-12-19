@@ -6,7 +6,8 @@ import { tryGitText } from '../../src/run-git.js';
 
 vi.mock('../../src/run-git.js', () => ({ tryGitText: vi.fn() }));
 
-const folder = realpathSync(tmpdir());
+// Only the native call spells a folder as git does on Windows: RUNNER~1 becomes runneradmin.
+const folder = realpathSync.native(tmpdir());
 // Stands in for Git on Windows, which spells a folder differently from Node.
 const spelledByGit = `${folder}/./`;
 

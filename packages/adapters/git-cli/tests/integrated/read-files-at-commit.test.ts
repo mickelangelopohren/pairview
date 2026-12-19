@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GitCli } from '../../src/index.js';
 import { TempRepo } from '../support/helpers/temp-repo.js';
+import { outsideWindows, SLOW_SETUP_TIMEOUT_MS } from '../support/helpers/platform.js';
 
 const git = new GitCli();
 
@@ -27,7 +28,11 @@ describe('readFilesAtCommit', () => {
 
   it('reads files with the same content, special names or binary content', async () => {
     const repo = new TempRepo();
-    const files = { 'a.ts': 'same\n\n', 'b c.ts': 'same\n\n', 'new\nline.ts': '', '*.ts': 'star' };
+    const files = {
+      'a.ts': 'same\n\n',
+      'b c.ts': 'same\n\n',
+      ...outsideWindows({ 'new\nline.ts': '', '*.ts': 'star' }),
+    };
     const commit = repo.commit({ ...files, image: Buffer.from([1, 0, 2]) });
     const paths = [...Object.keys(files), 'image'];
 
@@ -37,15 +42,19 @@ describe('readFilesAtCommit', () => {
     expect(texts).toEqual({ ...files, image: null });
   });
 
-  it('reads many files at once', async () => {
-    const repo = new TempRepo();
-    const names = Array.from({ length: 500 }, (_, index) => `file-${String(index)}.ts`);
-    const commit = repo.commit(Object.fromEntries(names.map((name) => [name, name])));
+  it(
+    'reads many files at once',
+    async () => {
+      const repo = new TempRepo();
+      const names = Array.from({ length: 500 }, (_, index) => `file-${String(index)}.ts`);
+      const commit = repo.commit(Object.fromEntries(names.map((name) => [name, name])));
 
-    const versions = await git.readFilesAtCommit({ repoPath: repo.path, commit, paths: names });
+      const versions = await git.readFilesAtCommit({ repoPath: repo.path, commit, paths: names });
 
-    expect(versions.size).toBe(500);
-  });
+      expect(versions.size).toBe(500);
+    },
+    SLOW_SETUP_TIMEOUT_MS,
+  );
 
   it('fails on an unknown commit', async () => {
     const repo = new TempRepo();
