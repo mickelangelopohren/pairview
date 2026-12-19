@@ -49,3 +49,9 @@ jobs:
         run: |
           pnpm -r --no-bail ${{ runner.os == 'Windows' && '--workspace-concurrency=1' || '' }} test > "$RUNNER_TEMP/test.log" 2>&1 || echo "SPIKE suite failed"
           grep -E 'SPIKE|Test Files|vite:deps (new|reload|optimized deps|✨|discovered)|reload|FAIL|Error:|detached|vitest-iframe|Timeout' "$RUNNER_TEMP/test.log" | grep -v 'secret detail' | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-300 || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-log-${{ matrix.os }}-${{ matrix.sample }}
+          path: ${{ runner.temp }}/test.log
