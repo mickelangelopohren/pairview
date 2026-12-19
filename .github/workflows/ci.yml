@@ -15,8 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest]
-        variant: [defender-off, one-package-at-a-time, unchanged]
+        os: [ubuntu-latest, macos-latest]
+        variant: [one-package-at-a-time, unchanged]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Defender off
@@ -41,12 +41,12 @@ jobs:
       - name: Test browser
         run: pnpm --filter @pairview/web exec playwright install --only-shell chromium
 
-      - name: Spike, all tests 6 times
+      - name: Spike, all tests 3 times
         shell: bash
         run: |
           concurrency=4
           if [ "${{ matrix.variant }}" = one-package-at-a-time ]; then concurrency=1; fi
-          for run in 1 2 3 4 5 6; do
+          for run in 1 2 3; do
             echo "=== run $run"
             start=$SECONDS
             pnpm -r --no-bail --workspace-concurrency=$concurrency test 2>&1 | grep -v 'secret detail' | grep -E 'SPIKE|locked|Tests .*failed' || true
