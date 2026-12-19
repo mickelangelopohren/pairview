@@ -76,6 +76,20 @@ Measured with the bug forced (Playwright's handling of a removed iframe delayed 
 
 Remove it once Vitest fixes those issues: delete the file and use `playwright()` directly.
 
+### Windows CI tests one package at a time
+
+On the Windows runner, CI runs `pnpm -r test` with `--workspace-concurrency=1` ([`ci.yml`](.github/workflows/ci.yml)). Linux and macOS keep pnpm's default, up to four packages at once.
+
+With four at once, the 4-core Windows runner was overloaded: each package starts its own test workers and git processes, the web app's tests also start Chromium, and starting a process there takes about 10 times as long as on Linux. CLI tests then passed their 5 s timeout now and then. It was neither a SQLite lock nor Windows Defender.
+
+Measured, whole test suite per run:
+
+| Runner               | Four at once                                                    | One at a time           |
+| -------------------- | --------------------------------------------------------------- | ----------------------- |
+| Windows, 6 runs each | 1 run failed (2 in an earlier batch), 82 to 92 s, one run 134 s | none failed, 65 to 73 s |
+| Linux, 3 runs each   | 35 to 42 s                                                      | 38 to 42 s              |
+| macOS, 3 runs each   | 50 to 55 s                                                      | 78 to 95 s              |
+
 ## Commits and pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`.

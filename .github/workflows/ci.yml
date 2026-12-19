@@ -77,5 +77,6 @@ jobs:
       - name: Test browser
         run: pnpm --filter @pairview/web exec playwright install --only-shell chromium
 
+      # One package at a time on Windows: see "Workarounds" in CONTRIBUTING.md.
       - name: Test
-        run: pnpm -r --no-bail test
+        run: pnpm -r --no-bail ${{ runner.os == 'Windows' && '--workspace-concurrency=1' || '' }} test
