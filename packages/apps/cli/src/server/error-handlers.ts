@@ -1,7 +1,6 @@
 import type { ErrorResponse } from '@pairview/shared';
 import type { FastifyInstance } from 'fastify';
 import { ApiError } from './api-error.js';
-import { describeInvalidFields } from './describe-invalid-fields.js';
 import { HTTP_STATUS } from './http-status.js';
 
 export function registerErrorHandlers(app: FastifyInstance): void {
@@ -38,9 +37,7 @@ function describeFastifyError(error: unknown): ApiError | null {
 
   if (!isClientError) return null;
 
-  const details = describeInvalidFields(error);
-
-  return new ApiError(status, { code: 'invalid-request', message: error.message, details });
+  return new ApiError(status, { code: 'invalid-request', message: error.message });
 }
 
 // The real message could reveal private details, so it only goes to the log.

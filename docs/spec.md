@@ -165,7 +165,7 @@ packages/
     src/domain/          # entities, value objects, invariants
     src/application/     # use cases
     src/ports/           # GitPort, ReviewRepository, SnapshotStore, LineDiff, Clock, IdGenerator
-  shared/                # API types + TypeBox schemas used by server and web
+  shared/                # API types + Zod schemas used by server and web
   adapters/
     git-cli/             # GitPort via execFile('git', [...])
     line-diff/           # LineDiff via the diff library
@@ -184,7 +184,7 @@ v0.1 builds only `core`, `shared`, the adapters, `web`, `client-http` and `apps/
 
 ## HTTP API (CLI shell)
 
-The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Each route maps to one use case; request and response types live in `packages/shared` and are validated at the boundary by Fastify, with TypeBox schemas.
+The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Each route maps to one use case; request and response types live in `packages/shared` and are validated at the boundary with Zod schemas, which Fastify runs for each route.
 
 | Method | Route                                                 | Use case                                                                                     |
 | ------ | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -242,7 +242,7 @@ Everything is TypeScript in a pnpm monorepo; library choices below are the start
 | ------------------- | ------------------------------------------------------------------------------- |
 | Language / runtime  | TypeScript (strict), Node.js LTS                                                |
 | Monorepo            | pnpm workspaces, project references                                             |
-| Backend (CLI shell) | Fastify, TypeBox for request validation                                         |
+| Backend (CLI shell) | Fastify, Zod for request validation                                             |
 | Git                 | `git` binary via `execFile` (args array, no shell)                              |
 | Storage             | SQLite via Node's built-in `node:sqlite`, one DB file in the user config folder |
 | Frontend            | React + Vite                                                                    |

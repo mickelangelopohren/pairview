@@ -1,72 +1,66 @@
-import Type, { type Static } from 'typebox';
+import { z } from 'zod';
 
-// Fields that are not listed are refused.
-const strict = Object.freeze({ additionalProperties: false });
+const id = z.string().min(1);
+const filePath = z.string().min(1);
+const gitRef = z.string().regex(/^[^\p{Cc}]+$/u);
+const comparisonMode = z.enum(['round', 'full']);
+const diffSide = z.enum(['old', 'new']);
+const contentHash = z.string().nullable();
 
-const id = Type.String({ minLength: 1 });
-const filePath = Type.String({ minLength: 1 });
-const gitRef = Type.String({ pattern: '^[^\\p{Cc}]+$' });
-const comparisonMode = Type.Union([Type.Literal('round'), Type.Literal('full')]);
-const diffSide = Type.Union([Type.Literal('old'), Type.Literal('new')]);
-const contentHash = Type.Union([Type.String(), Type.Null()]);
+export const projectParams = z.object({ repoId: id });
+export const reviewParams = z.object({ reviewId: id });
+export const commentParams = z.object({ reviewId: id, commentId: id });
 
-export const projectParams = Type.Object({ repoId: id });
-export const reviewParams = Type.Object({ reviewId: id });
-export const commentParams = Type.Object({ reviewId: id, commentId: id });
+export const changeFolderBody = z.strictObject({ path: z.string().min(1) });
+export const changeSettingsBody = z
+  .strictObject({
+    askBeforeEnding: z.boolean().exactOptional(),
+    askBeforeEndingWithUnsentComments: z.boolean().exactOptional(),
+  })
+  .refine((settings) => Object.keys(settings).length > 0, 'must name at least one setting');
+export const openReviewBody = z.strictObject({ repoId: id, baseRef: gitRef, headRef: gitRef });
+export const sendReviewBody = z.strictObject({ roundId: id, snapshotId: id });
+export const endReviewBody = z.strictObject({ allowUnsentComments: z.boolean() });
+export const approveReviewBody = z.strictObject({
+  message: z.string(),
+  allowUnsentComments: z.boolean(),
+});
+export const exportQuery = z.strictObject({ roundId: id.exactOptional() });
 
-export const changeFolderBody = Type.Object({ path: Type.String({ minLength: 1 }) }, strict);
-export const changeSettingsBody = Type.Object(
-  {
-    askBeforeEnding: Type.Optional(Type.Boolean()),
-    askBeforeEndingWithUnsentComments: Type.Optional(Type.Boolean()),
-  },
-  { ...strict, minProperties: 1 },
-);
-export const openReviewBody = Type.Object({ repoId: id, baseRef: gitRef, headRef: gitRef }, strict);
-export const sendReviewBody = Type.Object({ roundId: id, snapshotId: id }, strict);
-export const endReviewBody = Type.Object({ allowUnsentComments: Type.Boolean() }, strict);
-export const approveReviewBody = Type.Object(
-  { message: Type.String(), allowUnsentComments: Type.Boolean() },
-  strict,
-);
-export const exportQuery = Type.Object({ roundId: Type.Optional(id) }, strict);
+export const changedFilesQuery = z.strictObject({ snapshotId: id, mode: comparisonMode });
+export const fileDiffQuery = z.strictObject({
+  snapshotId: id,
+  path: filePath,
+  mode: comparisonMode,
+});
+export const fileContentQuery = z.strictObject({ snapshotId: id, path: filePath });
 
-export const changedFilesQuery = Type.Object({ snapshotId: id, mode: comparisonMode }, strict);
-export const fileDiffQuery = Type.Object(
-  { snapshotId: id, path: filePath, mode: comparisonMode },
-  strict,
-);
-export const fileContentQuery = Type.Object({ snapshotId: id, path: filePath }, strict);
-
-export const setViewedBody = Type.Union([
-  Type.Object({ viewed: Type.Literal(true), path: filePath, contentHash }, strict),
-  Type.Object({ viewed: Type.Literal(false), path: filePath }, strict),
+export const setViewedBody = z.discriminatedUnion('viewed', [
+  z.strictObject({ viewed: z.literal(true), path: filePath, contentHash }),
+  z.strictObject({ viewed: z.literal(false), path: filePath }),
 ]);
 
 // Core decides whether a comment's body is blank.
-export const addCommentBody = Type.Object(
-  {
-    roundId: id,
-    path: filePath,
-    side: diffSide,
-    line: Type.Integer({ minimum: 1 }),
-    codeLines: Type.Array(Type.String(), { minItems: 1 }),
-    body: Type.String(),
-  },
-  strict,
-);
-export const editCommentBody = Type.Object({ body: Type.String() }, strict);
+export const addCommentBody = z.strictObject({
+  roundId: id,
+  path: filePath,
+  side: diffSide,
+  line: z.int().min(1),
+  codeLines: z.array(z.string()).min(1),
+  body: z.string(),
+});
+export const editCommentBody = z.strictObject({ body: z.string() });
 
-export type ChangeFolderBody = Static<typeof changeFolderBody>;
-export type ChangeSettingsBody = Static<typeof changeSettingsBody>;
-export type OpenReviewBody = Static<typeof openReviewBody>;
-export type SendReviewBody = Static<typeof sendReviewBody>;
-export type EndReviewBody = Static<typeof endReviewBody>;
-export type ApproveReviewBody = Static<typeof approveReviewBody>;
-export type ExportQuery = Static<typeof exportQuery>;
-export type ChangedFilesQuery = Static<typeof changedFilesQuery>;
-export type FileDiffQuery = Static<typeof fileDiffQuery>;
-export type FileContentQuery = Static<typeof fileContentQuery>;
-export type SetViewedBody = Static<typeof setViewedBody>;
-export type AddCommentBody = Static<typeof addCommentBody>;
-export type EditCommentBody = Static<typeof editCommentBody>;
+export type ChangeFolderBody = z.infer<typeof changeFolderBody>;
+export type ChangeSettingsBody = z.infer<typeof changeSettingsBody>;
+export type OpenReviewBody = z.infer<typeof openReviewBody>;
+export type SendReviewBody = z.infer<typeof sendReviewBody>;
+export type EndReviewBody = z.infer<typeof endReviewBody>;
+export type ApproveReviewBody = z.infer<typeof approveReviewBody>;
+export type ExportQuery = z.infer<typeof exportQuery>;
+export type ChangedFilesQuery = z.infer<typeof changedFilesQuery>;
+export type FileDiffQuery = z.infer<typeof fileDiffQuery>;
+export type FileContentQuery = z.infer<typeof fileContentQuery>;
+export type SetViewedBody = z.infer<typeof setViewedBody>;
+export type AddCommentBody = z.infer<typeof addCommentBody>;
+export type EditCommentBody = z.infer<typeof editCommentBody>;

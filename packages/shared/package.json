@@ -17,6 +17,6 @@
   },
   "dependencies": {
     "@pairview/core": "workspace:*",
-    "typebox": "^1.4.8"
+    "zod": "^4.6.7"
   }
 }
