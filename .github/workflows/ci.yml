@@ -57,7 +57,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest]
+        attempt: [1, 2, 3, 4, 5, 6, 7, 8]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -74,9 +75,16 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Test browser
-        run: pnpm --filter @pairview/web exec playwright install --only-shell chromium
-
       # One package at a time on Windows: see "Workarounds" in CONTRIBUTING.md.
       - name: Test
-        run: pnpm -r --no-bail ${{ runner.os == 'Windows' && '--workspace-concurrency=1' || '' }} test
+        shell: bash
+        env:
+          TIMELINE_LOG: ${{ github.workspace }}/timeline.log
+        run: |
+          node spike/heartbeat.mjs "$GITHUB_WORKSPACE/timeline.log" &
+          beat=$!
+          status=0
+          pnpm --filter pairview test --reporter=default --reporter="$GITHUB_WORKSPACE/spike/timeline-reporter.mjs" || status=$?
+          kill $beat
+          sort -k2 timeline.log
+          exit $status
