@@ -67,23 +67,10 @@ importers:
         version: link:../../core
 
   packages/apps/cli:
-    dependencies:
+    devDependencies:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
-      diff:
-        specifier: ^9.0.0
-        version: 9.0.0
-      fastify:
-        specifier: ^5.12.8
-        version: 5.12.8
-      typebox:
-        specifier: ^1.4.8
-        version: 1.4.8
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-    devDependencies:
       '@pairview/client-http':
         specifier: workspace:*
         version: link:../../ui/client-http
@@ -114,15 +101,24 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0))
+      fastify:
+        specifier: ^5.12.8
+        version: 5.12.8
       react:
         specifier: ^19.3.1
         version: 19.3.1
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      typebox:
+        specifier: ^1.4.8
+        version: 1.4.8
       vite:
         specifier: ^8.4.2
         version: 8.4.2(@types/node@26.6.11)(jiti@2.7.0)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/core: {}
 

@@ -7,10 +7,14 @@ import { describe, expect, it } from 'vitest';
 const CLI_FOLDER = join(import.meta.dirname, '../..');
 
 describe('npm package', () => {
-  it('lists exactly the libraries that the bundled command imports', async () => {
+  it('bundles every library, so the command imports only Node built-ins', async () => {
     const importedPackages = await findImportedPackages();
 
-    expect(importedPackages).toEqual(readDependencies());
+    expect(importedPackages).toEqual([]);
+  });
+
+  it('asks npm to install no other package', () => {
+    expect(readPackageManifest()).not.toHaveProperty('dependencies');
   });
 });
 
@@ -25,20 +29,12 @@ async function findImportedPackages(): Promise<string[]> {
   const chunks = output.filter((file) => file.type === 'chunk');
   const ownFiles = new Set(chunks.map((chunk) => chunk.fileName));
   const imports = chunks.flatMap((chunk) => [...chunk.imports, ...chunk.dynamicImports]);
-  const libraries = imports.filter((path) => !isBuiltin(path) && !ownFiles.has(path));
 
-  return [...new Set(libraries.map(findPackageName))].sort();
+  return imports.filter((path) => !isBuiltin(path) && !ownFiles.has(path));
 }
 
-function findPackageName(importPath: string): string {
-  const nameParts = importPath.startsWith('@') ? 2 : 1;
-
-  return importPath.split('/').slice(0, nameParts).join('/');
-}
-
-function readDependencies(): string[] {
+function readPackageManifest(): Record<string, unknown> {
   const packageFile = readFileSync(join(CLI_FOLDER, 'package.json'), 'utf8');
-  const { dependencies } = JSON.parse(packageFile) as { dependencies: Record<string, string> };
 
-  return Object.keys(dependencies).sort();
+  return JSON.parse(packageFile) as Record<string, unknown>;
 }

@@ -34,14 +34,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p web/tsconfig.json",
     "test": "vitest run"
   },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "diff": "^9.0.0",
-    "fastify": "^5.12.8",
-    "typebox": "^1.4.8",
-    "zod": "^4.6.7"
-  },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@pairview/client-http": "workspace:*",
     "@pairview/core": "workspace:*",
     "@pairview/git-cli": "workspace:*",
@@ -52,8 +46,11 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "fastify": "^5.12.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "vite": "^8.4.2"
+    "typebox": "^1.4.8",
+    "vite": "^8.4.2",
+    "zod": "^4.6.7"
   }
 }
