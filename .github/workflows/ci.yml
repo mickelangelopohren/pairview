@@ -15,8 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
-        sample: [1, 2, 3, 4, 5, 6, 7, 8]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        wrap: ['0', '1']
     runs-on: ${{ matrix.os }}
     steps:
       - name: Defender off
@@ -45,13 +45,17 @@ jobs:
       - name: Spike, one cold CI-like run
         shell: bash
         env:
-          DEBUG: vite:deps
+          SPIKE_WRAP: ${{ matrix.wrap }}
         run: |
-          pnpm -r --no-bail ${{ runner.os == 'Windows' && '--workspace-concurrency=1' || '' }} test > "$RUNNER_TEMP/test.log" 2>&1 || echo "SPIKE suite failed"
-          grep -E 'SPIKE|Test Files|vite:deps (new|reload|optimized deps|✨|discovered)|reload|FAIL|Error:|detached|vitest-iframe|Timeout' "$RUNNER_TEMP/test.log" | grep -v 'secret detail' | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-300 || true
+          for run in 1 2 3; do
+          start=$SECONDS
+          pnpm --filter @pairview/web test > "$RUNNER_TEMP/test.log" 2>&1 || echo "SPIKE page tests failed"
+          grep -E 'Duration|detached|vitest-iframe|FAIL' "$RUNNER_TEMP/test.log" | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-200 || true
+          echo "SPIKE run $run took $((SECONDS - start)) s"
+          done
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: test-log-${{ matrix.os }}-${{ matrix.sample }}
+          name: test-log-${{ matrix.os }}-${{ matrix.wrap }}
           path: ${{ runner.temp }}/test.log

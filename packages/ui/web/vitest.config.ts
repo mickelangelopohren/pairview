@@ -1,5 +1,35 @@
 import { playwright } from '@vitest/browser-playwright';
+import type { Frame, Page } from 'playwright';
 import { defineConfig } from 'vitest/config';
+import type { BrowserProviderOption } from 'vitest/node';
+
+async function testerFrame(page: Page): Promise<Frame> {
+  const iframe = await page.locator('iframe[data-vitest="true"]').last().elementHandle();
+  try {
+    const frame = await iframe.contentFrame();
+    if (frame) return frame;
+  } finally {
+    await iframe.dispose();
+  }
+  throw new Error('The Vitest tester iframe has no frame');
+}
+
+function withTesterFrameFromDom<T extends object>(
+  provider: BrowserProviderOption<T>,
+): BrowserProviderOption<T> {
+  return {
+    ...provider,
+    providerFactory(project) {
+      const instance = provider.providerFactory(project);
+      const commandsContext = instance.getCommandsContext.bind(instance);
+      instance.getCommandsContext = (sessionId) => {
+        const context = commandsContext(sessionId);
+        return Object.assign(context, { frame: () => testerFrame(context.page as Page) });
+      };
+      return instance;
+    },
+  };
+}
 
 export default defineConfig({
   test: {
@@ -19,7 +49,8 @@ export default defineConfig({
             enabled: true,
             headless: true,
             screenshotFailures: false,
-            provider: playwright(),
+            provider:
+              process.env.SPIKE_WRAP === '1' ? withTesterFrameFromDom(playwright()) : playwright(),
             viewport: { width: 1400, height: 850 },
             instances: [{ browser: 'chromium' }],
           },
