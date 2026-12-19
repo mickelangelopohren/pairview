@@ -1,7 +1,7 @@
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { TestApp } from '../../support/helpers/test-app.js';
 import { callTool, connectMcpClient } from '../../support/helpers/test-mcp-client.js';
 import { createTempFolder } from '../../support/helpers/test-project.js';
@@ -116,13 +116,39 @@ describe('read_round', () => {
   });
 
   it('reads the round it is asked for', async () => {
+    let last = performance.now();
+    const steps: string[] = [];
+    const step = (name: string): void => {
+      const now = performance.now();
+      steps.push(`${name}=${String(Math.round(now - last))}`);
+      last = now;
+    };
+    onTestFinished(() => {
+      process.stderr.write(`SPIKE read_round ${steps.join(" ")}\n`);
+    });
     const { app, client } = await startWithClient();
-    const reviewId = await sendFirstRound(app);
-    await app.send(await app.openReview());
+    step('start');
+    const loaded = await app.openReview();
+    step('open1');
+    await app.comment(loaded, 'Rename 2 to two');
+    step('comment1');
+    await app.send(loaded);
+    step('send1');
+    const next = await app.openReview();
+    step('open2');
+    await app.comment(next, 'Still being written');
+    step('comment2');
+    const reviewId = loaded.review.id;
+    const third = await app.openReview();
+    step('open3');
+    await app.send(third);
+    step('send2');
     const [review] = await listReviews(client, app.project.path);
+    step('list');
     const roundId = review?.sentRounds[0]?.id;
 
     const { text } = await callTool(client, 'read_round', { reviewId, roundId });
+    step('read');
 
     expect(text).toContain('# Review round 1');
     expect(text).not.toContain('Still being written');
