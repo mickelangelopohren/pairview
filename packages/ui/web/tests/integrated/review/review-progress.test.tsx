@@ -33,10 +33,11 @@ describe('ReviewProgress', () => {
       </div>,
     );
     const cards = [...screen.container.querySelectorAll('.review-progress')];
-    const widths = cards.map((card) => Math.round(card.getBoundingClientRect().width));
+    const [before = 0, after = 0] = cards.map((card) => card.getBoundingClientRect().width);
 
-    expect(widths[0]).toBeGreaterThan(0);
-    expect(widths[1]).toBe(widths[0]);
+    // Less than a pixel: on macOS 43 is a third of a pixel wider than 42, which no one sees.
+    expect(before).toBeGreaterThan(0);
+    expect(Math.abs(after - before)).toBeLessThan(1);
   });
 
   it('has nothing to open when there are no files', async () => {
