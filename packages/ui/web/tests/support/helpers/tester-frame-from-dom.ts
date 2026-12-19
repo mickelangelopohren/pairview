@@ -1,15 +1,10 @@
 import type { Frame, Page } from 'playwright';
 import type { BrowserProviderOption } from 'vitest/node';
 
-// A workaround for a Vitest bug: remove it once Vitest fixes
+// Works around a Vitest bug that lost the test's iframe under load: see "Workarounds" in
+// CONTRIBUTING.md. Remove it once Vitest fixes
 // https://github.com/vitest-dev/vitest/issues/11876 and
 // https://github.com/vitest-dev/vitest/issues/11928.
-//
-// @vitest/browser-playwright finds a test file's iframe by its name, which every such iframe
-// shares. When one browser page runs several test files in a row, a loaded machine can return the
-// previous file's removed iframe, or none, and the file's first click, key press or drag fails with
-// "Frame was detached" or "Cannot find vitest-iframe". That failed our CI now and then. Taking the
-// iframe from the page's DOM instead fixed every run in a spike that forced the race.
 export function withTesterFrameFromDom<Options extends object>(
   provider: BrowserProviderOption<Options>,
 ): BrowserProviderOption<Options> {

@@ -51,6 +51,8 @@ pnpm test          # run all tests
 
 The web app's tests need a browser, installed once: see [CONTRIBUTING.md](CONTRIBUTING.md#setup).
 
+Some test and CI settings work around measured failures. Read [Workarounds](CONTRIBUTING.md#workarounds) before changing the test setup or CI.
+
 Run `pnpm check` before every commit. It must pass with zero warnings.
 
 ## Git
