@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
-        variant: [web-only]
+        sample: [1, 2, 3, 4, 5, 6, 7, 8]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Defender off
@@ -41,12 +41,11 @@ jobs:
       - name: Test browser
         run: pnpm --filter @pairview/web exec playwright install --only-shell chromium
 
-      - name: Spike, page tests 8 times
+      # One cold run per job, exactly as CI runs it (Windows one package at a time, as in #86).
+      - name: Spike, one cold CI-like run
         shell: bash
+        env:
+          DEBUG: vite:deps
         run: |
-          for run in 1 2 3 4 5 6 7 8; do
-            echo "=== run $run"
-            start=$SECONDS
-            pnpm --filter @pairview/web test 2>&1 | grep -E 'FAIL|Error|×|Test Files' | grep -v 'passed (' || true
-            echo "=== run $run took $((SECONDS - start)) s"
-          done
+          pnpm -r --no-bail ${{ runner.os == 'Windows' && '--workspace-concurrency=1' || '' }} test > "$RUNNER_TEMP/test.log" 2>&1 || echo "SPIKE suite failed"
+          grep -E 'SPIKE|Test Files|vite:deps (new|reload|optimized deps|✨|discovered)|reload|FAIL|Error:|detached|vitest-iframe|Timeout' "$RUNNER_TEMP/test.log" | grep -v 'secret detail' | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-300 || true
