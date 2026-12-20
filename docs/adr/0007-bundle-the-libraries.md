@@ -11,7 +11,7 @@ Measured on 0.2.0, with every library bundled: 1 package instead of 141, 6.4 MB 
 
 ## Decision
 
-- Vite bundles everything the command imports into `dist/main.js`: the workspace packages and the npm libraries.
+- Vite bundles everything the command imports into `dist`: the workspace packages and the npm libraries. `dist/main.js` loads each command's code only when that command runs, so the hooks Claude Code runs after every turn skip the servers.
 - The CLI package lists its libraries in `devDependencies`. It has no `dependencies`, and a test checks that the bundle imports only Node built-ins.
 - The license texts of the bundled libraries ship in `dist/third-party-licenses.md`, as the web app's do.
 
