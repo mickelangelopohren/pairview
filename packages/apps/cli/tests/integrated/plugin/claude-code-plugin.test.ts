@@ -6,7 +6,7 @@ import { END_REVIEW_COMMAND, START_REVIEW_COMMAND } from '../../../src/plugin-co
 
 const REPO_ROOT = join(import.meta.dirname, '../../../../../..');
 const PLUGIN_FOLDER = join(REPO_ROOT, 'plugins/claude-code');
-const CLI_NAME = 'pairview';
+const PLUGIN_ROOT_VARIABLE = '${CLAUDE_PLUGIN_ROOT}';
 
 interface PluginManifest {
   readonly name: string;
@@ -18,9 +18,15 @@ interface McpConfig {
   >;
 }
 
+interface Hook {
+  readonly command: string;
+  readonly args?: readonly string[];
+  readonly asyncRewake?: boolean;
+}
+
 interface HookGroup {
   readonly matcher?: string;
-  readonly hooks: readonly { readonly command: string; readonly asyncRewake?: boolean }[];
+  readonly hooks: readonly Hook[];
 }
 
 interface HooksConfig {
@@ -75,42 +81,40 @@ function toolName(tool: string): string {
   return `mcp__plugin_${readPluginName()}_${serverName}__${tool}`;
 }
 
-function parseCliCall(commandLine: readonly string[]): ReturnType<typeof parseArguments> {
-  const [cli, ...args] = commandLine;
+// Claude Code uses a shell for a hook without args, and the shell may be blocked (ADR-008).
+function parseCliCall({ command, args = [] }: Hook): ReturnType<typeof parseArguments> {
+  const [launcher = '', ...pairviewArgs] = args;
 
-  expect(cli).toBe(CLI_NAME);
+  expect(command).toBe('node');
+  expect(launcher.startsWith(PLUGIN_ROOT_VARIABLE)).toBe(true);
+  expect(existsSync(launcher.replace(PLUGIN_ROOT_VARIABLE, PLUGIN_FOLDER))).toBe(true);
 
-  return parseArguments(args);
+  return parseArguments(pairviewArgs);
 }
 
 describe('the Claude Code plugin', () => {
-  it('runs the Pairview MCP server from the pairview command', () => {
-    const servers = Object.values(readServers());
+  it('runs the Pairview MCP server without a shell', () => {
+    const calls = Object.values(readServers()).map(parseCliCall);
 
-    expect(servers).toHaveLength(1);
-    expect(parseCliCall([servers[0]?.command ?? '', ...(servers[0]?.args ?? [])])).toEqual({
-      command: 'mcp',
-    });
+    expect(calls).toEqual([{ command: 'mcp' }]);
   });
 
   it('waits for sent reviews after each turn, waking Claude when one arrives', () => {
     const stopHooks = readHooks('Stop');
-    const [hook] = stopHooks;
 
-    expect(stopHooks).toHaveLength(1);
-    expect(parseCliCall(hook?.command.split(' ') ?? [])).toMatchObject({ command: 'wait' });
-    expect(hook?.asyncRewake).toBe(true);
+    expect(stopHooks.map(parseCliCall)).toEqual([expect.objectContaining({ command: 'wait' })]);
+    expect(stopHooks[0]?.asyncRewake).toBe(true);
   });
 
   // Without a matcher it runs on startup, resume and /clear, so every session id of a Claude
   // process is recorded.
   it('records which Claude process runs each session, whenever a session starts', () => {
     const groups = readHookGroups('SessionStart');
-    const [hook] = readHooks('SessionStart');
+    const calls = readHooks('SessionStart').map(parseCliCall);
 
     expect(groups).toHaveLength(1);
     expect(groups[0]?.matcher).toBeUndefined();
-    expect(parseCliCall(hook?.command.split(' ') ?? [])).toEqual({ command: 'session-start' });
+    expect(calls).toEqual([{ command: 'session-start' }]);
   });
 
   it('has the commands the texts tell the user to run', () => {

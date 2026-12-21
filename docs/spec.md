@@ -215,6 +215,8 @@ Errors use one shape, `{ code, message, details? }`, with 400 for validation, 40
 
 ## MCP server (`pairview mcp`)
 
+The plugin starts every `pairview` command through its launcher, with node and no shell, so it works on Windows computers that block Git Bash or `cmd.exe` ([ADR-008](adr/0008-plugin-needs-only-node-and-git.md)).
+
 Claude Code starts `pairview mcp`, which speaks MCP over stdio and uses the same database as the web app. It lives in the CLI package, so both always run the same version (ADR-003). Two tools read reviews; two start and end a review session in the agent session that started the server, which the server learns from `CLAUDE_CODE_SESSION_ID`:
 
 | Tool           | Input                          | Use case                                    | Answer                                                                    |
