@@ -19,6 +19,17 @@ function lockOldDatabase(path: string): void {
   });
 }
 
+// Another process in the middle of a write, holding the write lock.
+function holdWriteLock(path: string): void {
+  const other = new DatabaseSync(path);
+  other.exec('BEGIN IMMEDIATE');
+
+  onTestFinished(() => {
+    other.exec('ROLLBACK');
+    other.close();
+  });
+}
+
 function measureMs(work: () => void): number {
   const start = performance.now();
 
@@ -38,6 +49,17 @@ describe('openDatabase', () => {
     database.close();
 
     expect(row).toEqual({ journal_mode: 'wal' });
+  });
+
+  it('opens an up-to-date database while another process holds the write lock', () => {
+    const path = createDatabasePath();
+    openDatabase(path, LOCK_TIMEOUT_MS).close();
+    holdWriteLock(path);
+
+    const database = openDatabase(path, LOCK_TIMEOUT_MS);
+    database.close();
+
+    expect(database.isOpen).toBe(false);
   });
 
   it('gives up when the database stays locked longer than the lock timeout', () => {

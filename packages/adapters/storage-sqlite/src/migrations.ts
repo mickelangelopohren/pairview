@@ -85,6 +85,11 @@ const PRAGMA_ON = 1;
 // Dropping a table would delete the rows that reference it, through ON DELETE CASCADE, so foreign
 // keys are off while a table is rebuilt. SQLite switches them only outside a transaction.
 export function migrate(database: DatabaseSync): void {
+  // Each Pairview process opens the database, so it must not wait for the write lock when there is
+  // nothing to migrate: many hooks starting at once would queue past the lock timeout. The
+  // transaction reads the version again, in case another process migrates meanwhile.
+  if (readVersion(database) === MIGRATIONS.length) return;
+
   const foreignKeysWereOn = readForeignKeys(database);
   database.exec('PRAGMA foreign_keys = OFF');
 
