@@ -47,7 +47,8 @@ export async function openInBrowser(
   limits: BrowserLimits = DEFAULT_LIMITS,
 ): Promise<boolean> {
   for (const browserCommand of commands) {
-    const opened = await runBrowserCommand(browserCommand, url, limits);
+    // Windows refuses a blocked program with an exception, not with an error event.
+    const opened = await runBrowserCommand(browserCommand, url, limits).catch(() => false);
 
     if (opened) return true;
   }
