@@ -8,6 +8,13 @@ export const MISSING_BROWSER: BrowserCommand = Object.freeze({
   args: [],
 });
 
+// Starting it throws, as starting a blocked program does on Windows: no system takes a null
+// character in a program's name.
+export const BLOCKED_BROWSER: BrowserCommand = Object.freeze({
+  command: 'pairview-test-blocked-browser\0',
+  args: [],
+});
+
 // A script that stands in for a browser command: it records the link it was given, then exits
 // with the given code. A Node script, so that it runs on Windows too.
 export class TestBrowser {
