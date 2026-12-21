@@ -32,7 +32,7 @@ You need Git and [Node.js](https://nodejs.org) 26 or newer.
 npm install -g pairview
 ```
 
-**2. Add the Claude Code plugin.** Skip this if you only want the web page.
+**2. Add the Claude Code plugin.** It needs Claude Code 2.1.139 or newer. Skip this if you only want the web page.
 
 ```bash
 claude plugin marketplace add mickelangelopohren/pairview

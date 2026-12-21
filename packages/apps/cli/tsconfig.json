@@ -2,7 +2,16 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
-    "customConditions": ["@pairview/source"]
+    "customConditions": ["@pairview/source"],
+    "allowJs": true,
+    "checkJs": true
   },
-  "include": ["src", "tests", "vite.config.ts", "vite.server.config.ts", "vitest.config.ts"]
+  "include": [
+    "src",
+    "tests",
+    "../../../plugins/claude-code/launcher",
+    "vite.config.ts",
+    "vite.server.config.ts",
+    "vitest.config.ts"
+  ]
 }

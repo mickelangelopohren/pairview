@@ -31,5 +31,10 @@ export default tseslint.config(
       globals: { module: 'writable', require: 'readonly' },
     },
   },
+  {
+    // Plain JavaScript, since plugins have no build step. The CLI's typecheck reads its JSDoc types.
+    files: ['plugins/**/*.mjs'],
+    rules: { '@typescript-eslint/explicit-module-boundary-types': 'off' },
+  },
   prettier,
 );

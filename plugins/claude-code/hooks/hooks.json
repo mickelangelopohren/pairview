@@ -5,7 +5,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "pairview session-start"
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/launcher/run-pairview.mjs", "session-start"]
           }
         ]
       }
@@ -15,7 +16,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "pairview wait",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/launcher/run-pairview.mjs", "wait"],
             "asyncRewake": true,
             "timeout": 86400
           }
