@@ -10,6 +10,8 @@ import { isListenedBy } from '../../../src/domain/listening.js';
 
 export class InMemoryListenings implements ListeningRepository {
   private readonly listenings = new Map<string, Listening>();
+  // Each update stands for a write that takes the database's write lock.
+  updateCount = 0;
 
   get all(): readonly Listening[] {
     return [...this.listenings.values()];
@@ -35,6 +37,7 @@ export class InMemoryListenings implements ListeningRepository {
     reviewId: string,
     change: (listening: Listening) => Result<Listening, Failure>,
   ): Promise<Result<Listening, Failure | NotListening>> {
+    this.updateCount += 1;
     const listening = this.listenings.get(reviewId);
     if (listening === undefined) return Promise.resolve(fail('not-listening'));
 

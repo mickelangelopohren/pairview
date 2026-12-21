@@ -12,6 +12,18 @@ describe('recordAgentPid', () => {
     expect(app.listenings.all).toMatchObject([{ agentPid: AGENT_PID }]);
   });
 
+  it('writes nothing when the agent pid is already recorded', async () => {
+    const { app, review } = await appWithSentReview();
+    await app.startListening({ reviewId: review.id, listener: SESSION });
+    await app.recordAgentPid({ ...SESSION, agentPid: AGENT_PID });
+    const updatesBefore = app.listenings.updateCount;
+
+    const result = await app.recordAgentPid({ ...SESSION, agentPid: AGENT_PID });
+
+    expect(result).toMatchObject({ ok: true, value: { agentPid: AGENT_PID } });
+    expect(app.listenings.updateCount).toBe(updatesBefore);
+  });
+
   it('says when the session is not listening', async () => {
     const { app, review } = await appWithSentReview();
     await app.startListening({ reviewId: review.id, listener: SESSION });
