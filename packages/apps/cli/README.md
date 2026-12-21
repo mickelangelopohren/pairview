@@ -50,7 +50,7 @@ See the [full README](https://github.com/mickelangelopohren/pairview#readme) for
 
 This package is the local Pairview app. It wires the adapters into core's use cases and serves them as a JSON API, together with the web app. `web/` holds the page that starts the web app.
 
-- **Build:** Vite bundles the command, the workspace packages and the npm libraries into `dist/main.js`, and the web app into `dist/web`. npm installs nothing else, so libraries go in `devDependencies`, never `dependencies`. A test checks that the bundle imports only Node built-ins ([ADR-007](https://github.com/mickelangelopohren/pairview/blob/main/docs/adr/0007-bundle-the-libraries.md)).
+- **Build:** Vite bundles the command, the workspace packages and the npm libraries into `dist`, and the web app into `dist/web`. npm installs nothing else, so libraries go in `devDependencies`, never `dependencies`. `dist/main.js` loads each command's code only when that command runs. Tests check that the bundle imports only Node built-ins, and that the hooks load neither server ([ADR-007](https://github.com/mickelangelopohren/pairview/blob/main/docs/adr/0007-bundle-the-libraries.md)).
 - **Run:** `pnpm start`, from the repository root, builds and starts it.
 - **Errors:** every error is `{ code, message, details? }`. Core's error codes are listed with their status in `src/server/use-case-errors.ts`.
 - **May depend on:** `@pairview/core`, `@pairview/shared`, the adapters, the `ui` packages, the libraries in `devDependencies` and Node built-ins.
