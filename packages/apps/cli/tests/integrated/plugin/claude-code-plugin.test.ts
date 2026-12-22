@@ -30,7 +30,7 @@ interface HookGroup {
 }
 
 interface HooksConfig {
-  readonly hooks: Readonly<Record<'SessionStart' | 'Stop', readonly HookGroup[]>>;
+  readonly hooks: Readonly<Record<'SessionStart' | 'PreToolUse' | 'Stop', readonly HookGroup[]>>;
 }
 
 interface Marketplace {
@@ -114,6 +114,14 @@ describe('the Claude Code plugin', () => {
 
     expect(groups).toHaveLength(1);
     expect(groups[0]?.matcher).toBeUndefined();
+    expect(calls).toEqual([{ command: 'session-start' }]);
+  });
+
+  it('records the Claude process again right before start_review, which checks it', () => {
+    const groups = readHookGroups('PreToolUse');
+    const calls = readHooks('PreToolUse').map(parseCliCall);
+
+    expect(groups.map(({ matcher }) => matcher)).toEqual([toolName('start_review')]);
     expect(calls).toEqual([{ command: 'session-start' }]);
   });
 

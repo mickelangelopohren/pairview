@@ -18,17 +18,24 @@ export class AgentSessions {
     writeFileSync(this.findPath(sessionId), String(agentPid));
   }
 
+  // A resumed session keeps its id, so its file can name an agent that has exited.
   findAgentPid(sessionId: string): number | null {
     if (!isSafeSessionId(sessionId)) return null;
 
-    return this.readPid(join(this.folder, sessionId));
+    const agentPid = this.readPid(join(this.folder, sessionId));
+
+    return agentPid !== null && this.isRunning(agentPid) ? agentPid : null;
+  }
+
+  // Only the plugin's hooks record sessions, so a recorded agent has its hooks running.
+  hasAgent(agentPid: number): boolean {
+    return this.listSessionIds().some((sessionId) => this.findAgentPid(sessionId) === agentPid);
   }
 
   // A session whose agent has exited can never be looked up again.
   removeEnded(): void {
     for (const sessionId of this.listSessionIds()) {
-      const agentPid = this.findAgentPid(sessionId);
-      const hasEnded = agentPid === null || !this.isRunning(agentPid);
+      const hasEnded = this.findAgentPid(sessionId) === null;
 
       if (hasEnded) rmSync(join(this.folder, sessionId), { force: true });
     }

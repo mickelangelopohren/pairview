@@ -120,6 +120,37 @@ describe('start_review', () => {
     expect(text).toContain('run pairview in a terminal');
   });
 
+  it('warns that sent reviews will not arrive when the hooks did not run', async () => {
+    const { app, client } = await startWithClient({
+      findAgentPid: () => AGENT_PID,
+      didHooksRun: () => false,
+    });
+
+    const text = await startReview(app, client);
+
+    expect(text).toContain("Pairview's hooks did not run in this session");
+    expect(text).toContain("Hooks may be turned off in Claude Code's settings.");
+    expect(text).toContain('"review sent": then call list_reviews and read_round.');
+  });
+
+  // As with an older plugin, which leaves it to its hooks to tell the agent's pid.
+  it('gives the same warning when the agent is not known', async () => {
+    const { app, client } = await startWithClient({ findAgentPid: () => null });
+
+    const text = await startReview(app, client);
+
+    expect(text).toContain("Pairview's hooks did not run in this session");
+  });
+
+  it('gives no warning when the hooks ran', async () => {
+    const didHooksRun = (agentPid: number): boolean => agentPid === AGENT_PID;
+    const { app, client } = await startWithClient({ findAgentPid: () => AGENT_PID, didHooksRun });
+
+    const text = await startReview(app, client);
+
+    expect(text).not.toContain('Warning');
+  });
+
   it('continues the review open in the web app, without replaying its sent rounds', async () => {
     const { app, client } = await startWithClient();
     const loaded = await app.openReview();

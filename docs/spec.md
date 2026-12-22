@@ -236,6 +236,8 @@ The server and the hooks can have different session ids: the server keeps the on
 
 A plugin older than that gives no pid. For it, the SessionStart hook runs `pairview session-start` on startup, resume and `/clear`: it records which Claude process (`CLAUDE_PID`) runs that session id, in a file in the config folder's `agent-sessions/`, and removes the files of Claude processes that have exited. `start_review` and `end_review` look up the pid for the server's session id at each call, so after `/clear` the waiter, which has the new session id, still finds the review by the pid. Without a recorded pid, `start_review` stores none, and `pairview wait` records it when the session ids still match.
 
+The session records also say whether the hooks ran. Right before `start_review`, a PreToolUse hook runs `pairview session-start` again, for a plugin loaded in the middle of a session. When no record then names the running Claude process, the hooks did not run, for example because they are turned off in Claude Code's settings. The answer of `start_review` then warns that sent reviews will not arrive by themselves, and how the user can still hand them over.
+
 Expected failures, such as a folder outside any project or a round not sent yet, come back as tool errors that tell the agent what to do next.
 
 ## Tech stack and requirements

@@ -11,6 +11,18 @@
         ]
       }
     ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__plugin_pairview_review__start_review",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/launcher/run-pairview.mjs", "session-start"]
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

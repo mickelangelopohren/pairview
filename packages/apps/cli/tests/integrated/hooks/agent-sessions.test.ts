@@ -9,6 +9,7 @@ const FIRST_SESSION = 'e9e90077-1fa9';
 const CLEARED_SESSION = '1fa9014f-e9e9';
 const AGENT_PID = 4242;
 const ENDED_AGENT_PID = 4343;
+const OTHER_AGENT_PID = 4444;
 
 const OWNER_ONLY = 0o700;
 const PERMISSION_BITS = 0o777;
@@ -44,6 +45,26 @@ describe('AgentSessions', () => {
     expect(openSessions().findAgentPid(FIRST_SESSION)).toBeNull();
   });
 
+  it('finds no pid once the agent has exited', () => {
+    const sessions = openSessions();
+
+    sessions.record(FIRST_SESSION, ENDED_AGENT_PID);
+
+    expect(sessions.findAgentPid(FIRST_SESSION)).toBeNull();
+  });
+
+  it('knows an agent by any session recorded for it', () => {
+    const sessions = openSessions();
+    sessions.record(FIRST_SESSION, AGENT_PID);
+
+    expect(sessions.hasAgent(AGENT_PID)).toBe(true);
+    expect(sessions.hasAgent(OTHER_AGENT_PID)).toBe(false);
+  });
+
+  it('knows no agent before any session was recorded', () => {
+    expect(openSessions().hasAgent(AGENT_PID)).toBe(false);
+  });
+
   it('reads no file outside its folder for a session id that is no safe file name', () => {
     const configFolder = createTempFolder();
     writeFileSync(join(configFolder, 'outside'), String(AGENT_PID));
@@ -59,14 +80,14 @@ describe('AgentSessions', () => {
   });
 
   it('removes the sessions of agents that have exited, and keeps the others', () => {
-    const sessions = openSessions();
+    const folder = join(createTempFolder(), 'agent-sessions');
+    const sessions = openSessions(folder);
     sessions.record(FIRST_SESSION, ENDED_AGENT_PID);
     sessions.record(CLEARED_SESSION, AGENT_PID);
 
     sessions.removeEnded();
 
-    expect(sessions.findAgentPid(FIRST_SESSION)).toBeNull();
-    expect(sessions.findAgentPid(CLEARED_SESSION)).toBe(AGENT_PID);
+    expect(readdirSync(folder)).toEqual([CLEARED_SESSION]);
   });
 
   it('removes a session file that holds no pid', () => {

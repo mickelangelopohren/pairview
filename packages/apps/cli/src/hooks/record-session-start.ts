@@ -10,7 +10,8 @@ export interface SessionStartHook {
 }
 
 // Claude Code's SessionStart hook runs on startup, resume and /clear, so every session id a Claude
-// process has is recorded, the first one included.
+// process has is recorded, the first one included. The PreToolUse hook covers a plugin loaded in the
+// middle of a session, which had no SessionStart.
 export function recordSessionStart(hook: SessionStartHook, agentSessions: AgentSessions): void {
   const { sessionId } = readHookInput(
     hook.hookText,

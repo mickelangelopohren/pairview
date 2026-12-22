@@ -23,6 +23,7 @@ export interface McpServerOptions {
   readonly sessionId: string | null;
   // Null when the agent's process is not known for the session.
   readonly findAgentPid: (sessionId: string) => number | null;
+  readonly didHooksRun: (agentPid: number) => boolean;
   readonly userSettings: UserSettings;
   readonly openReview: OpenReview;
 }
@@ -33,8 +34,8 @@ export interface RunningMcpServer {
 
 // Shares the database with the web app, which may be running at the same time.
 export async function startMcpServer(options: McpServerOptions): Promise<RunningMcpServer> {
-  const { databasePath, version, transport, sessionId, findAgentPid, userSettings, openReview } =
-    options;
+  const { databasePath, version, transport, sessionId, findAgentPid, didHooksRun } = options;
+  const { userSettings, openReview } = options;
   const storage = new SqliteStorage(databasePath);
   const git = new GitCli();
   const server = new McpServer({ name: 'pairview', version });
@@ -50,6 +51,7 @@ export async function startMcpServer(options: McpServerOptions): Promise<Running
   });
   registerSessionTools(server, {
     findListener: createFindListener(sessionId, findAgentPid),
+    didHooksRun,
     findRepoRoot,
     startReviewSession: createStartReviewSession({
       git,

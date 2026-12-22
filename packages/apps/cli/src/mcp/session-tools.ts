@@ -21,6 +21,7 @@ import { answer, answerError } from './tool-answers.js';
 export interface SessionToolDependencies {
   // Null when the agent did not say which session started the server.
   readonly findListener: () => Listener | null;
+  readonly didHooksRun: (agentPid: number) => boolean;
   readonly findRepoRoot: (folder: string) => Promise<Result<string, RepoNotFound>>;
   readonly startReviewSession: StartReviewSession;
   readonly endListenedReview: EndListenedReview;
@@ -77,6 +78,12 @@ const END_ERRORS: Readonly<Record<NotListening | ReviewNotFound | EndReviewError
     'review-not-found': 'The review no longer exists, so there is nothing to end.',
     'review-ended': 'The review has already ended.',
   });
+
+// Without the hooks nothing brings a sent review to the session, so the user has to say it was sent.
+const HOOKS_DID_NOT_RUN =
+  "Warning: Pairview's hooks did not run in this session, so a review the user sends will not " +
+  "reach you by itself. Hooks may be turned off in Claude Code's settings. Tell the user this. " +
+  'After sending a review they can tell you "review sent": then call list_reviews and read_round.';
 
 export function registerSessionTools(server: McpServer, tools: SessionToolDependencies): void {
   server.registerTool(
@@ -151,7 +158,11 @@ async function startReview(
 
   const opening = await tools.openReview(started.value.review.id);
 
-  return answer(describeSession(started.value, opening));
+  const session = describeSession(started.value, opening);
+  const { agentPid } = listener;
+  const didHooksRun = agentPid !== null && tools.didHooksRun(agentPid);
+
+  return answer(didHooksRun ? session : `${session}\n${HOOKS_DID_NOT_RUN}`);
 }
 
 async function endReview(

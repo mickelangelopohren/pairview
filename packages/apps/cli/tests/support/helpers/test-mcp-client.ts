@@ -12,10 +12,12 @@ export const TEST_SESSION_ID = 'session-1';
 
 const NO_PAGE_RUNNING: OpenReview = () => Promise.resolve({ outcome: 'no-page' });
 const NO_AGENT_PID = (): null => null;
+const HOOKS_RAN = (): boolean => true;
 
 export interface McpClientOptions {
   readonly sessionId?: string | null;
   readonly findAgentPid?: (sessionId: string) => number | null;
+  readonly didHooksRun?: (agentPid: number) => boolean;
   readonly settingsPath?: string;
   readonly openReview?: OpenReview;
 }
@@ -33,6 +35,7 @@ export async function connectMcpClient(
   const {
     sessionId = TEST_SESSION_ID,
     findAgentPid = NO_AGENT_PID,
+    didHooksRun = HOOKS_RAN,
     settingsPath = `${createTempFolder()}/settings.json`,
     openReview = NO_PAGE_RUNNING,
   } = options;
@@ -43,6 +46,7 @@ export async function connectMcpClient(
     transport: serverSide,
     sessionId,
     findAgentPid,
+    didHooksRun,
     userSettings: new UserSettings(new SettingsFile(settingsPath)),
     openReview,
   });
