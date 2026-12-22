@@ -232,7 +232,9 @@ A web app the user starts prints its link and opens it in the browser the same w
 
 `end_review` asks only when the setting "Ask before ending a review with unsent comments" is on.
 
-The server is not told its agent's pid, and keeps the session id it was started with, even after `/clear` gives the session a new one. So the plugin's SessionStart hook runs `pairview session-start` on startup, resume and `/clear`: it records which Claude process (`CLAUDE_PID`) runs that session id, in a file in the config folder's `agent-sessions/`, and removes the files of Claude processes that have exited. `start_review` and `end_review` look up the pid for the server's session id at each call, so the waiter, which has the new session id, still finds the review by the pid. Without a recorded pid, `start_review` stores none, and `pairview wait` records it when the session ids still match.
+The server and the hooks can have different session ids: the server keeps the one it was started with, even after `/clear` gives the session a new one, and `claude --continue` gives the server a new id but the hooks the old one. So a review is matched to its session by the pid of the Claude process. The plugin's launcher gives the server that pid in `PAIRVIEW_AGENT_PID`.
+
+A plugin older than that gives no pid. For it, the SessionStart hook runs `pairview session-start` on startup, resume and `/clear`: it records which Claude process (`CLAUDE_PID`) runs that session id, in a file in the config folder's `agent-sessions/`, and removes the files of Claude processes that have exited. `start_review` and `end_review` look up the pid for the server's session id at each call, so after `/clear` the waiter, which has the new session id, still finds the review by the pid. Without a recorded pid, `start_review` stores none, and `pairview wait` records it when the session ids still match.
 
 Expected failures, such as a folder outside any project or a round not sent yet, come back as tool errors that tell the agent what to do next.
 

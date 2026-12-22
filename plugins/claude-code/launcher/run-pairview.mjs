@@ -16,6 +16,9 @@ const pairview = findPairview({
   readText: (path) => readFileSync(path, 'utf8'),
 });
 
+// Claude Code tells its pid to hooks only, and the MCP server needs it too.
+process.env.PAIRVIEW_AGENT_PID = String(process.ppid);
+
 if (pairview.kind === 'script') {
   await runScript(pairview.path);
 } else {
