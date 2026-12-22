@@ -211,7 +211,7 @@ The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Ea
 | POST   | `/api/reviews/:id/approve`                            | approveReview (body: message, allowUnsentComments)                                           |
 | GET    | `/api/reviews/:id/export?roundId=`                    | exportForAgent                                                                               |
 
-Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round or an ended review, or for ending or approving a review with unsent comments before the user confirmed, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, or for the project of a linked review, so clients never choose a project by its path.
+Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round or an ended review, or for ending or approving a review with unsent comments before the user confirmed, 503 when git cannot run, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, or for the project of a linked review, so clients never choose a project by its path.
 
 ## MCP server (`pairview mcp`)
 

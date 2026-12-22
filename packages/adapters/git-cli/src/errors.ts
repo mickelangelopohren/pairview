@@ -8,7 +8,7 @@ export function isAccessDenied(error: unknown): boolean {
   return ['EACCES', 'EPERM'].includes(getErrorCode(error));
 }
 
-function getErrorCode(error: unknown): string {
+export function getErrorCode(error: unknown): string {
   if (!(error instanceof Error) || !('code' in error)) return '';
 
   return String(error.code);

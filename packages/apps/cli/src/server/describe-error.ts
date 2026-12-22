@@ -1,9 +1,16 @@
+import { GitUnavailableError } from '@pairview/git-cli';
 import { ApiError } from './api-error.js';
 import { HTTP_STATUS } from './http-status.js';
 
-// Anything but an ApiError is a failure the user cannot fix, sent without its details.
+// Any other error is a failure the user cannot fix, sent without its details.
 export function describeError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
+
+  if (error instanceof GitUnavailableError) {
+    const { message } = error;
+
+    return new ApiError(HTTP_STATUS.SERVICE_UNAVAILABLE, { code: 'git-unavailable', message });
+  }
 
   return createInternalError();
 }
