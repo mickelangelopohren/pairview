@@ -20,6 +20,8 @@ const ECHO_SCRIPT = `
   process.exitCode = 2;
 `;
 
+const AGENT_PID_SCRIPT = 'console.log(process.env.PAIRVIEW_AGENT_PID);';
+
 const WAITING_SCRIPT = `
   console.log(process.pid);
   setInterval(() => undefined, 1000);
@@ -92,6 +94,15 @@ describe('the plugin launcher', { timeout: TEST_TIMEOUT_MS }, () => {
     });
     expect(finished.stderr).toBe('a review arrived\n');
     expect(finished.code).toBe(2);
+  });
+
+  it('tells Pairview which process started the plugin', async () => {
+    installPairview(AGENT_PID_SCRIPT);
+    const searchPath = [folder, process.env.PATH].join(delimiter);
+
+    const finished = await finish(startLauncher(['mcp'], searchPath), '');
+
+    expect(finished.stdout.trim()).toBe(String(process.pid));
   });
 
   // With only this folder on PATH, no cmd.exe can be found.

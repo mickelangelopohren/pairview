@@ -1,6 +1,7 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { readFileSync } from 'node:fs';
 import { openAgentSessions, openPageAddresses, openSettingsFile } from '../config-files.js';
+import { createFindAgentPid } from '../mcp/find-agent-pid.js';
 import { startMcpServer } from '../mcp/start-mcp-server.js';
 import { listBrowserCommands } from '../page/open-in-browser.js';
 import { createOpenReview } from '../page/open-review.js';
@@ -14,7 +15,9 @@ export async function runMcpServer(configFolder: string, databasePath: string): 
   const userSettings = new UserSettings(openSettingsFile(configFolder));
   const sessionId = readSessionId(process.env.CLAUDE_CODE_SESSION_ID);
   const agentSessions = openAgentSessions(configFolder);
-  const findAgentPid = (id: string): number | null => agentSessions.findAgentPid(id);
+  const findAgentPid = createFindAgentPid(process.env.PAIRVIEW_AGENT_PID, (id) =>
+    agentSessions.findAgentPid(id),
+  );
   const pageAddresses = openPageAddresses(configFolder);
   const browserCommands = listBrowserCommands(process.env.BROWSER, process.platform);
   const startPage = (reviewId: string): void => {
