@@ -53,6 +53,9 @@ describe('startSelecting', () => {
   it('selects the lines dragged over, starting on a line number', async () => {
     const { screen } = await renderCodeView({ mode: 'file' });
 
+    // The line under the mouse shows a + button, which changes the name its cell is found by. An
+    // earlier test can leave the mouse on line 3.
+    await userEvent.hover(getRow('new', 1));
     await userEvent.dragAndDrop(
       page.elementLocator(getNumberCell('new', 1)),
       page.elementLocator(getNumberCell('new', 3)),
