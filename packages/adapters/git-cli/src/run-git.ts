@@ -1,6 +1,7 @@
 import { execFile, type ChildProcess } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createGitEnvironment, type GitConfig } from './git-environment.js';
+import { GitUnavailableError } from './git-unavailable-error.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -22,16 +23,17 @@ export async function runGit(
   { input = '', config = {} }: RunGitOptions = {},
 ): Promise<Buffer> {
   const env = createGitEnvironment(config);
-  const execution = execFileAsync('git', ['-C', repoPath, ...args], {
-    encoding: 'buffer',
-    env,
-    maxBuffer: Infinity,
-    // The page has no console, so on Windows each git command would open a window of its own.
-    windowsHide: true,
-  });
-  sendInput(execution.child, input);
 
   try {
+    // Windows refuses a blocked program with an exception here, not with a rejection.
+    const execution = execFileAsync('git', ['-C', repoPath, ...args], {
+      encoding: 'buffer',
+      env,
+      maxBuffer: Infinity,
+      // The page has no console, so on Windows each git command would open a window of its own.
+      windowsHide: true,
+    });
+    sendInput(execution.child, input);
     const { stdout } = await execution;
 
     return stdout;
@@ -77,7 +79,16 @@ function sendInput(child: ChildProcess, input: string | Buffer): void {
 }
 
 function describeFailure(args: readonly string[], error: unknown): unknown {
-  const isGitFailure = error instanceof Error && 'code' in error && typeof error.code === 'number';
+  if (!(error instanceof Error)) return error;
 
-  return isGitFailure ? new GitCommandError(args, error) : error;
+  const isGitFailure = 'code' in error && typeof error.code === 'number';
+
+  if (isGitFailure) return new GitCommandError(args, error);
+
+  return isStartFailure(error) ? new GitUnavailableError(error) : error;
+}
+
+// Node names the call "spawn git" or "spawn".
+function isStartFailure(error: Error): boolean {
+  return 'syscall' in error && String(error.syscall).startsWith('spawn');
 }
