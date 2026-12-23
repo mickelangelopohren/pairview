@@ -4,7 +4,9 @@ A local, GitHub-style review tool for AI-assisted code.
 
 Review your agent's changes in **rounds**: leave inline comments, send the review, and the next round shows only what changed since the last one (or the full branch diff, with one toggle).
 
-> **Status:** early, but usable. Tested on Linux and WSL; macOS and native Windows are untested.
+> **Status:** early, but usable. Tested on Linux, WSL and Windows. On macOS, only the automated tests run.
+
+![A review in Pairview: a comment is sent, Claude Code fixes it, and the next round shows only that change](docs/images/review.gif)
 
 ## Features
 
