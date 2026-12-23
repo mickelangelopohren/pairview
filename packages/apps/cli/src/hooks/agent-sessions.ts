@@ -22,9 +22,7 @@ export class AgentSessions {
   findAgentPid(sessionId: string): number | null {
     if (!isSafeSessionId(sessionId)) return null;
 
-    const agentPid = this.readPid(join(this.folder, sessionId));
-
-    return agentPid !== null && this.isRunning(agentPid) ? agentPid : null;
+    return this.findRunningPid(this.readText(sessionId));
   }
 
   // Only the plugin's hooks record sessions, so a recorded agent has its hooks running.
@@ -35,7 +33,12 @@ export class AgentSessions {
   // A session whose agent has exited can never be looked up again.
   removeEnded(): void {
     for (const sessionId of this.listSessionIds()) {
-      const hasEnded = this.findAgentPid(sessionId) === null;
+      const text = this.readText(sessionId);
+
+      // A file is empty for a moment while its session writes it.
+      if (text === '') continue;
+
+      const hasEnded = this.findRunningPid(text) === null;
 
       if (hasEnded) rmSync(join(this.folder, sessionId), { force: true });
     }
@@ -47,13 +50,19 @@ export class AgentSessions {
     return join(this.folder, sessionId);
   }
 
-  private readPid(path: string): number | null {
-    try {
-      const pid = Number(readFileSync(path, 'utf8'));
+  private findRunningPid(text: string): number | null {
+    const pid = Number(text);
+    const isPid = Number.isInteger(pid) && pid > 0;
 
-      return Number.isInteger(pid) && pid > 0 ? pid : null;
+    return isPid && this.isRunning(pid) ? pid : null;
+  }
+
+  // Empty when the file cannot be read.
+  private readText(sessionId: string): string {
+    try {
+      return readFileSync(join(this.folder, sessionId), 'utf8');
     } catch {
-      return null;
+      return '';
     }
   }
 

@@ -101,6 +101,17 @@ describe('AgentSessions', () => {
     expect(readdirSync(folder)).toEqual([]);
   });
 
+  it('keeps an empty session file, which another session is about to fill', () => {
+    const folder = join(createTempFolder(), 'agent-sessions');
+    const sessions = openSessions(folder);
+    sessions.record(CLEARED_SESSION, ENDED_AGENT_PID);
+    writeFileSync(join(folder, FIRST_SESSION), '');
+
+    sessions.removeEnded();
+
+    expect(readdirSync(folder)).toEqual([FIRST_SESSION]);
+  });
+
   it('removes nothing before any session was recorded', () => {
     expect(() => {
       openSessions().removeEnded();
