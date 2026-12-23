@@ -11,10 +11,12 @@ export async function listRefs(repoPath: string): Promise<Result<ProjectRefs, Re
 
   if (!exists) return fail('repo-not-found');
 
-  const localBranches = await listBranches(repoPath, LOCAL_PREFIX);
-  const remoteBranches = await listBranches(repoPath, REMOTE_PREFIX);
-  const currentBranch = await findCurrentBranch(repoPath);
-  const defaultBase = await findDefaultBase(repoPath);
+  const [localBranches, remoteBranches, currentBranch, defaultBase] = await Promise.all([
+    listBranches(repoPath, LOCAL_PREFIX),
+    listBranches(repoPath, REMOTE_PREFIX),
+    findCurrentBranch(repoPath),
+    findDefaultBase(repoPath),
+  ]);
 
   return succeed({
     localBranches,

@@ -33,15 +33,17 @@ export async function readChangedFiles(
 ): Promise<Result<ChangedFiles, CompareError>> {
   const { repoPath, baseRef, headRef } = target;
 
-  const exists = await isRepository(repoPath);
+  // Starting git is slow on Windows, so commands that do not need each other's answers run together.
+  const [exists, baseRefCommit, headCommit, isCurrent] = await Promise.all([
+    isRepository(repoPath),
+    resolveCommit(repoPath, baseRef),
+    resolveCommit(repoPath, headRef),
+    isCurrentHead(repoPath, headRef),
+  ]);
 
   if (!exists) return fail('repo-not-found');
 
-  const baseRefCommit = await resolveCommit(repoPath, baseRef);
-
   if (baseRefCommit === null) return fail('base-ref-not-found');
-
-  const headCommit = await resolveCommit(repoPath, headRef);
 
   if (headCommit === null) return fail('head-ref-not-found');
 
@@ -49,7 +51,6 @@ export async function readChangedFiles(
 
   if (baseCommit === null) return fail('no-common-ancestor');
 
-  const isCurrent = await isCurrentHead(repoPath, headRef);
   const files = isCurrent
     ? await readWorkingFiles(repoPath, baseCommit)
     : await readCommittedFiles(repoPath, baseCommit, headCommit);
@@ -87,9 +88,15 @@ async function readWorkingFiles(
   repoPath: string,
   baseCommit: string,
 ): Promise<readonly SnapshotFile[]> {
-  const config = await disableFilters(repoPath);
-  const { present, deleted } = await listWorkingPaths(repoPath, baseCommit, config);
-  const folder = await openWorkingFolder(repoPath, config, [...present]);
+  const [config, untracked, hashAlgorithm] = await Promise.all([
+    disableFilters(repoPath),
+    listUntracked(repoPath),
+    runGitText(repoPath, ['rev-parse', '--show-object-format']),
+  ]);
+  const statuses = await listStatuses(repoPath, baseCommit, config);
+  const { present, deleted } = sortWorkingPaths(statuses, untracked);
+  const filteredPaths = await findFilteredPaths(repoPath, [...present]);
+  const folder: WorkingFolder = { repoPath, hashAlgorithm, config, filteredPaths };
 
   const files: SnapshotFile[] = [...deleted].map((path) => ({ path, version: null }));
 
@@ -103,13 +110,10 @@ async function readWorkingFiles(
 
 // A file removed from git but kept on disk is read only when git lists it as untracked. Otherwise
 // it is ignored, like a .env file committed by mistake, and must not be read.
-async function listWorkingPaths(
-  repoPath: string,
-  baseCommit: string,
-  config: GitConfig,
-): Promise<WorkingPaths> {
-  const statuses = await listStatuses(repoPath, baseCommit, config);
-  const untracked = await listUntracked(repoPath);
+function sortWorkingPaths(
+  statuses: ReadonlyMap<string, string>,
+  untracked: readonly string[],
+): WorkingPaths {
   const tracked = [...statuses.keys()];
   const changed = tracked.filter((path) => statuses.get(path) !== DELETED_STATUS);
   const present = new Set([...changed, ...untracked]);
@@ -137,17 +141,6 @@ async function listUntracked(repoPath: string): Promise<readonly string[]> {
 
 function isNestedRepository(untrackedPath: string): boolean {
   return untrackedPath.endsWith('/');
-}
-
-async function openWorkingFolder(
-  repoPath: string,
-  config: GitConfig,
-  paths: readonly string[],
-): Promise<WorkingFolder> {
-  const hashAlgorithm = await runGitText(repoPath, ['rev-parse', '--show-object-format']);
-  const filteredPaths = await findFilteredPaths(repoPath, paths);
-
-  return { repoPath, hashAlgorithm, config, filteredPaths };
 }
 
 function parseStatuses(output: Buffer): ReadonlyMap<string, string> {
