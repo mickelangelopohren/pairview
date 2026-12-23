@@ -18,6 +18,7 @@ export async function runMcpServer(configFolder: string, databasePath: string): 
   const findAgentPid = createFindAgentPid(process.env.PAIRVIEW_AGENT_PID, (id) =>
     agentSessions.findAgentPid(id),
   );
+  const didHooksRun = (agentPid: number): boolean => agentSessions.hasAgent(agentPid);
   const pageAddresses = openPageAddresses(configFolder);
   const browserCommands = listBrowserCommands(process.env.BROWSER, process.platform);
   const startPage = (reviewId: string): void => {
@@ -31,6 +32,7 @@ export async function runMcpServer(configFolder: string, databasePath: string): 
     transport,
     sessionId,
     findAgentPid,
+    didHooksRun,
     userSettings,
     openReview,
   });
