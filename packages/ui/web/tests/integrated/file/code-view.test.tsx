@@ -278,6 +278,25 @@ describe('CodeView', () => {
       .toHaveAttribute('style', expect.stringContaining('--diff-view-dark'));
   });
 
+  it('colors the new version of a file whose old version was already shown', async () => {
+    const highlighter = await loadHighlighter('typescript');
+    const oldLines = ['const shown = 1;'];
+    const newLines = ['let changed = 2;'];
+    const before = createDiff({ status: 'added', hunks: [], oldLines: [], newLines: oldLines });
+    const lines = [
+      { kind: 'removed', oldLine: 1, text: 'const shown = 1;' },
+      { kind: 'added', newLine: 1, text: 'let changed = 2;' },
+    ] as const;
+    const after = createDiff({ hunks: [{ lines }], oldLines, newLines });
+    const first = await renderCodeView({ diff: before, mode: 'file', highlighter });
+    await expect.element(first.screen.getByText('const', { exact: true })).toBeVisible();
+    await first.screen.unmount();
+
+    const { screen } = await renderCodeView({ diff: after, highlighter });
+
+    await expect.element(screen.getByText('let', { exact: true })).toBeVisible();
+  });
+
   it('shows a plain text file with its own highlighter, not with highlight.js', async () => {
     const highlighter = await loadHighlighter(PLAIN_TEXT);
     const newLines = ['just words'];

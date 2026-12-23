@@ -67,6 +67,17 @@ export function CodeView(props: CodeViewProps): ReactElement {
 
   useEffect(() => (box.current === null ? undefined : highlightSameWord(box.current)), []);
 
+  // When one version of the file still has its colors from before, git-diff-view skips the other.
+  // Asking again colors it.
+  useEffect(() => {
+    const diffFile = view.current?.getDiffFileInstance();
+
+    if (highlighter === null || !diffFile) return;
+
+    diffFile.initSyntax({ registerHighlighter: highlighter });
+    diffFile.notifyAll();
+  }, [data, highlighter]);
+
   const saveWidget = useCallback((newWidget: Widget) => {
     widget.current = newWidget;
   }, []);
