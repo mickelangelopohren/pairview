@@ -6,7 +6,7 @@ Everything stays on your computer. Pairview only reads git, and keeps your revie
 
 ## Install
 
-You need Git and [Node.js](https://nodejs.org) 26 or newer. Tested on Linux and WSL; macOS and native Windows are untested.
+You need Git and [Node.js](https://nodejs.org) 26 or newer. Tested on Linux, WSL and Windows. On macOS, only the automated tests run.
 
 ```bash
 npm install -g pairview
