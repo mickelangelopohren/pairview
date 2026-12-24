@@ -8,6 +8,7 @@ import type {
   ReviewResponse,
   SettingsResponse,
 } from '@pairview/shared';
+import { PairviewClosedError } from '../client/client-error.js';
 import type { ReviewClient } from '../client/review-client.js';
 import { describeError } from '../common/describe-error.js';
 import { sortLikeTree } from '../tree/build-tree.js';
@@ -33,6 +34,8 @@ export interface SessionState {
   readonly lastApprovalMessage: string;
   // Pairview stops in a few seconds, since the review that ended was the last one.
   readonly closing: boolean;
+  // Pairview has stopped, so the page cannot do anything more.
+  readonly closed: boolean;
 }
 
 type SavedComparisons = Pick<Storage, 'getItem' | 'setItem'>;
@@ -48,6 +51,7 @@ export class ReviewSession {
     endingSettings: { askBeforeEnding: true, askBeforeEndingWithUnsentComments: true },
     lastApprovalMessage: '',
     closing: false,
+    closed: false,
   };
   private readonly listeners = new Set<() => void>();
 
@@ -240,11 +244,12 @@ export class ReviewSession {
   private async run(action: () => Promise<void>): Promise<boolean> {
     try {
       await action();
-      this.update({ error: null });
+      this.update({ error: null, closed: false });
 
       return true;
     } catch (error) {
-      this.update({ error: describeError(error) });
+      const closed = error instanceof PairviewClosedError;
+      this.update({ error: describeError(error), closed });
 
       return false;
     }

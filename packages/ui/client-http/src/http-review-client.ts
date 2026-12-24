@@ -22,12 +22,12 @@ import type {
   SettingsResponse,
   StatusResponse,
 } from '@pairview/shared';
-import { ClientError, type ReviewClient } from '@pairview/web/client';
+import { ClientError, PairviewClosedError, type ReviewClient } from '@pairview/web/client';
 
 type Method = 'DELETE' | 'PATCH' | 'POST' | 'PUT';
 
-const NO_CONNECTION =
-  'Pairview has closed. To keep reviewing, ask your agent to start a review, or run pairview in a terminal.';
+const PAIRVIEW_CLOSED =
+  'Pairview has closed. To keep reviewing, ask your agent to start a review, or run npx pairview in a terminal.';
 const UNKNOWN_FAILURE = 'Pairview could not answer. See the terminal for details.';
 
 export class HttpReviewClient implements ReviewClient {
@@ -151,7 +151,7 @@ async function fetchFromServer(address: string, options: RequestInit): Promise<R
   try {
     return await fetch(address, options);
   } catch {
-    throw new ClientError(NO_CONNECTION);
+    throw new PairviewClosedError(PAIRVIEW_CLOSED);
   }
 }
 

@@ -117,7 +117,7 @@ describe('start_review', () => {
     const text = await startReview(app, client);
 
     expect(text).toContain('Pairview could not start its page.');
-    expect(text).toContain('run pairview in a terminal');
+    expect(text).toContain('run npx pairview in a terminal');
   });
 
   it('warns that sent reviews will not arrive when the hooks did not run', async () => {

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PairviewClosedError } from '@pairview/web/client';
 import { HttpReviewClient } from '../../src/index.js';
 
 const client = new HttpReviewClient('secret');
@@ -145,6 +146,11 @@ describe('HttpReviewClient', () => {
   it('says when Pairview has closed', async () => {
     fetchFromServer.mockRejectedValue(new TypeError('fetch failed'));
 
-    await expect(client.listProjects()).rejects.toThrow('Pairview has closed.');
+    const projects = client.listProjects();
+
+    await expect(projects).rejects.toBeInstanceOf(PairviewClosedError);
+    await expect(projects).rejects.toThrow(
+      /^Pairview has closed\..* run npx pairview in a terminal\.$/,
+    );
   });
 });
