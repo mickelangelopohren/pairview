@@ -10,7 +10,7 @@ export default defineConfig({
   build: {
     ssr: 'src/main.ts',
     outDir: 'dist',
-    target: 'node26',
+    target: 'node24',
     // The bundled libraries ask for their license texts to come with them.
     license: { fileName: 'third-party-licenses.md' },
     // Each command's code is its own file, loaded when the command runs. They sit next to main.js,

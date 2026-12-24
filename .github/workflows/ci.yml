@@ -41,6 +41,14 @@ jobs:
       - name: Test
         run: pnpm test
 
+      # The oldest Node that Pairview supports. The web app's tests run in a browser, not in Node.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.15.0
+
+      - name: Test on the oldest Node
+        run: pnpm -r --filter '!./packages/ui/**' test
+
       - name: Architecture boundaries
         run: pnpm deps:check
 

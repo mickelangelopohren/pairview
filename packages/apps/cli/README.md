@@ -6,7 +6,7 @@ Everything stays on your computer. Pairview only reads git, and keeps your revie
 
 ## Install
 
-You need Git and [Node.js](https://nodejs.org) 26 or newer. Tested on Linux, WSL and Windows. On macOS, only the automated tests run.
+You need Git and [Node.js](https://nodejs.org) 24.15 or newer. Tested on Linux, WSL and Windows. On macOS, only the automated tests run.
 
 With Claude Code, add the plugin, then start a new session. It installs Pairview too, with npm:
 
