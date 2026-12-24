@@ -10,6 +10,15 @@ const PLUGIN_ROOT_VARIABLE = '${CLAUDE_PLUGIN_ROOT}';
 
 interface PluginManifest {
   readonly name: string;
+  readonly version: string;
+}
+
+interface PluginPackage {
+  readonly dependencies: Readonly<Record<string, string>>;
+}
+
+interface PluginLockfile {
+  readonly packages: Readonly<Record<string, { readonly version?: string }>>;
 }
 
 interface McpConfig {
@@ -41,8 +50,12 @@ function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 
+function readManifest(): PluginManifest {
+  return readJson(join(PLUGIN_FOLDER, '.claude-plugin/plugin.json')) as PluginManifest;
+}
+
 function readPluginName(): string {
-  return (readJson(join(PLUGIN_FOLDER, '.claude-plugin/plugin.json')) as PluginManifest).name;
+  return readManifest().name;
 }
 
 function readServers(): McpConfig['mcpServers'] {
@@ -93,6 +106,17 @@ function parseCliCall({ command, args = [] }: Hook): ReturnType<typeof parseArgu
 }
 
 describe('the Claude Code plugin', () => {
+  // Claude Code installs what the lockfile names, and only when the plugin's version changes.
+  it('installs the Pairview of its own version, and nothing else', () => {
+    const { version } = readManifest();
+    const { dependencies } = readJson(join(PLUGIN_FOLDER, 'package.json')) as PluginPackage;
+    const { packages } = readJson(join(PLUGIN_FOLDER, 'package-lock.json')) as PluginLockfile;
+
+    expect(dependencies).toEqual({ pairview: version });
+    expect(Object.keys(packages)).toEqual(['', 'node_modules/pairview']);
+    expect(packages['node_modules/pairview']?.version).toBe(version);
+  });
+
   it('runs the Pairview MCP server without a shell', () => {
     const calls = Object.values(readServers()).map(parseCliCall);
 

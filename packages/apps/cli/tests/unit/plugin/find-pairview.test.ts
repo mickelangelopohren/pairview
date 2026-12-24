@@ -10,16 +10,32 @@ const THROUGH_CMD = {
   args: ['/d', '/s', '/c', 'pairview'],
 };
 
+const PLUGIN_SCRIPT = 'C:\\plugin\\node_modules\\pairview\\dist\\main.js';
+
 function windowsWith(files: Readonly<Record<string, string>>, searchPath: string): Computer {
   return {
     platform: 'win32',
     searchPath,
+    pluginScript: PLUGIN_SCRIPT,
     exists: (path) => path in files,
     readText: (path) => files[path] ?? '',
   };
 }
 
 describe('findPairview', () => {
+  it.each(['linux', 'darwin', 'win32'] as const)(
+    'prefers the copy installed with the plugin on %s',
+    (platform) => {
+      const files = {
+        [PLUGIN_SCRIPT]: '',
+        'C:\\npm\\pairview.cmd': String.raw`"%dp0%\main.js"`,
+      };
+      const computer = { ...windowsWith(files, 'C:\\npm'), platform };
+
+      expect(findPairview(computer)).toEqual({ kind: 'script', path: PLUGIN_SCRIPT });
+    },
+  );
+
   it.each(['linux', 'darwin'] as const)('runs the pairview command itself on %s', (platform) => {
     const computer = { ...windowsWith({}, ''), platform };
 
@@ -83,8 +99,11 @@ describe('findPairview', () => {
     });
   });
 
+  it('says that pairview is missing when it is not on PATH', () => {
+    expect(findPairview(windowsWith({}, 'C:\\npm'))).toEqual({ kind: 'missing' });
+  });
+
   it.each([
-    ['is not on PATH', {}],
     ['has a shim that names no script', { 'C:\\odd\\pairview.cmd': '@call other %*' }],
     ['has a shim that calls itself', { 'C:\\odd\\pairview.cmd': '"%~dp0\\pairview.cmd" %*' }],
     ['has a shim that calls a missing one', { 'C:\\odd\\pairview.cmd': '"%~dp0\\gone.cmd" %*' }],

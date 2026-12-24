@@ -18,7 +18,7 @@ The second line downloads the browser that the web app's tests run in. On Linux 
 
 ## Run your clone as the `pairview` command
 
-This replaces the npm install, so that the command and the Claude Code plugin run your own code. Use pnpm 10 exactly: pnpm 12 removed `pnpm link --global`. If you have never used pnpm for global commands, run `pnpm setup` first and open a new terminal.
+This makes the command and the Claude Code plugin run your own code. Claude Code does not install Pairview for a plugin added from a local folder, so the plugin runs the linked command. Do not run `npm install` in `plugins/claude-code`: the plugin would then run that copy instead. Use pnpm 10 exactly: pnpm 12 removed `pnpm link --global`. If you have never used pnpm for global commands, run `pnpm setup` first and open a new terminal.
 
 From the clone's folder:
 
@@ -116,7 +116,7 @@ The sample is small. If CLI tests time out on Windows again, measure with more r
 
 For the maintainer. A version tag starts the [release workflow](.github/workflows/release.yml), which runs the checks, publishes the package to npm and creates the GitHub release.
 
-1. In a pull request, set the new `version` in `packages/apps/cli/package.json`, and merge it. If `plugins/claude-code` changed since the last release, set the same version in its `.claude-plugin/plugin.json`: without a new version, people who have the plugin never get the change.
+1. In a pull request, set the new `version` in `packages/apps/cli/package.json`, and merge it.
 2. Tag that commit on `main` and push the tag:
 
    ```bash
@@ -125,6 +125,15 @@ For the maintainer. A version tag starts the [release workflow](.github/workflow
    git tag v0.2.3
    git push origin v0.2.3
    ```
+
+3. Once npm has the new version, update the plugin in a second pull request. Set the version in `plugins/claude-code/.claude-plugin/plugin.json`, then pin it:
+
+   ```bash
+   cd plugins/claude-code
+   npm install --package-lock-only --save-exact pairview@0.2.3
+   ```
+
+   People who have the plugin get the new Pairview, and any change to the plugin, only with this pull request. It cannot be part of the first one, because the lockfile holds the checksum of the published package ([ADR-009](docs/adr/0009-plugin-installs-pairview.md)).
 
 The tag must match the package's version. If the workflow fails halfway, run it again: it skips a version that npm already has.
 
