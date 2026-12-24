@@ -26,7 +26,7 @@ Later: a VS Code extension on the same core.
 
 ## Install
 
-You need Git and [Node.js](https://nodejs.org) 26 or newer.
+You need Git and [Node.js](https://nodejs.org) 24.15 or newer.
 
 **With Claude Code**, add the plugin. It needs Claude Code 2.1.139 or newer, and npm, which comes with Node.js: Claude Code uses it to install Pairview together with the plugin.
 

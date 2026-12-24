@@ -5,7 +5,7 @@
 
 ## Context
 
-Reviews, comments and snapshots are stored in a SQLite file. The spec first picked `better-sqlite3`, which needs native code downloaded or compiled for each system. Node 26, our minimum version, includes SQLite as `node:sqlite`.
+Reviews, comments and snapshots are stored in a SQLite file. The spec first picked `better-sqlite3`, which needs native code downloaded or compiled for each system. Node includes SQLite as `node:sqlite`.
 
 ## Decision
 
@@ -32,5 +32,6 @@ A load test in `storage-sqlite/tests/load` repeats this. Set `PAIRVIEW_LOAD_ROUN
 - Installing Pairview needs no native code.
 - SQLite keeps `-wal` and `-shm` files next to the database while it is open, with the database's permissions.
 - WAL does not work on network drives. The database lives in the local config folder.
-- `node:sqlite` is a release candidate in Node 26, so its API may still change slightly.
+- `node:sqlite` is a release candidate, so its API may still change slightly.
+- The oldest Node that Pairview supports is 24.15 (changed on 2026-12-24, before that 26). Older 24 releases work, but print a warning that SQLite is experimental on stderr, where the Stop hook gives reviews to Claude.
 - The VS Code extension depends on the Node version bundled with VS Code. If that lacks `node:sqlite`, it needs another adapter; core does not change.
