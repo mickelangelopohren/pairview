@@ -19,7 +19,7 @@ export function ReviewPage(props: ReviewPageProps): ReactElement {
   const client = useClient();
   const [session] = useState(() => new ReviewSession(client, localStorage));
   const state = useSyncExternalStore(session.subscribe, session.getState);
-  const { loaded, error, busy, endingSettings, lastApprovalMessage, closing } = state;
+  const { loaded, error, busy, endingSettings, lastApprovalMessage, closing, closed } = state;
 
   useEffect(() => {
     void session.open(target);
@@ -30,9 +30,11 @@ export function ReviewPage(props: ReviewPageProps): ReactElement {
       <div className="start">
         <div className="panel">
           <p className={error === null ? 'hint' : 'error'}>{error ?? 'Comparing the branches…'}</p>
-          <button type="button" onClick={onLeave}>
-            Choose another project or branch
-          </button>
+          {!closed && (
+            <button type="button" onClick={onLeave}>
+              Choose another project or branch
+            </button>
+          )}
         </div>
       </div>
     );

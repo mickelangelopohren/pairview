@@ -1,6 +1,6 @@
 import type { ReviewTargetResponse } from '@pairview/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { ClientError } from '../../../src/client/client-error.js';
+import { ClientError, PairviewClosedError } from '../../../src/client/client-error.js';
 import { LinkedReview } from '../../../src/start/linked-review.js';
 import { createFakeClient } from '../../support/fakes/fake-review-client.js';
 import { renderWithClient } from '../../support/helpers/render-with-client.js';
@@ -54,5 +54,18 @@ describe('LinkedReview', () => {
     await screen.getByRole('button', { name: 'Start another review' }).click();
 
     expect(onChooseAnother).toHaveBeenCalledOnce();
+  });
+
+  it('does not offer another review when Pairview has closed', async () => {
+    const failure = new PairviewClosedError('Pairview has closed.');
+    const client = createFakeClient({ findReviewTarget: () => Promise.reject(failure) });
+
+    const screen = await renderWithClient(
+      <LinkedReview reviewId="review-1" onOpen={vi.fn()} onChooseAnother={vi.fn()} />,
+      client,
+    );
+
+    await expect.element(screen.getByText('Pairview has closed.')).toBeVisible();
+    expect(screen.getByRole('button').elements()).toEqual([]);
   });
 });

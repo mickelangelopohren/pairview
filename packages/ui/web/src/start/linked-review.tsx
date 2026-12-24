@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
+import { PairviewClosedError } from '../client/client-error.js';
 import { useClient } from '../client/client-context.js';
 import { describeError } from '../common/describe-error.js';
 import type { Target } from './target.js';
@@ -17,6 +18,7 @@ export function LinkedReview({
 }: LinkedReviewProps): ReactElement {
   const client = useClient();
   const [error, setError] = useState<string | null>(null);
+  const [closed, setClosed] = useState(false);
 
   useEffect(() => {
     client.findReviewTarget(reviewId).then(onOpen).catch(showError);
@@ -25,6 +27,7 @@ export function LinkedReview({
   function showError(reason: unknown): void {
     const message = describeError(reason);
     setError(message);
+    setClosed(reason instanceof PairviewClosedError);
   }
 
   return (
@@ -36,9 +39,11 @@ export function LinkedReview({
         ) : (
           <>
             <p className="error">{error}</p>
-            <button type="button" className="primary" onClick={onChooseAnother}>
-              Start another review
-            </button>
+            {!closed && (
+              <button type="button" className="primary" onClick={onChooseAnother}>
+                Start another review
+              </button>
+            )}
           </>
         )}
       </div>

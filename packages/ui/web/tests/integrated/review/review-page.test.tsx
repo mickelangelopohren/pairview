@@ -1,7 +1,7 @@
 import type { LoadedReviewResponse } from '@pairview/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { ClientError } from '../../../src/client/client-error.js';
+import { ClientError, PairviewClosedError } from '../../../src/client/client-error.js';
 import { createFakeBackend, type FakeFile } from '../../support/fakes/fake-review-backend.js';
 import { createFakeClient } from '../../support/fakes/fake-review-client.js';
 import { renderReviewPage } from '../../support/helpers/render-review-page.js';
@@ -50,6 +50,15 @@ describe('ReviewPage', () => {
     await screen.getByRole('button', { name: 'Choose another project or branch' }).click();
 
     expect(onLeave).toHaveBeenCalledOnce();
+  });
+
+  it('offers no way back when Pairview has closed', async () => {
+    const openReview = (): Promise<never> =>
+      Promise.reject(new PairviewClosedError('Pairview has closed.'));
+    const screen = await renderReviewPage(createFakeClient({ openReview }));
+
+    await expect.element(screen.getByText('Pairview has closed.')).toBeVisible();
+    expect(screen.getByRole('button').elements()).toEqual([]);
   });
 
   it('shows the changed files', async () => {
