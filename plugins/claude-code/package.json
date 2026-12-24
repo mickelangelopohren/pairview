@@ -1,0 +1,8 @@
+{
+  "name": "pairview-claude-code-plugin",
+  "private": true,
+  "license": "MIT",
+  "dependencies": {
+    "pairview": "0.3.1"
+  }
+}

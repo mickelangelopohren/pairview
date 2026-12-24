@@ -28,13 +28,7 @@ Later: a VS Code extension on the same core.
 
 You need Git and [Node.js](https://nodejs.org) 26 or newer.
 
-**1. Install the `pairview` command.**
-
-```bash
-npm install -g pairview
-```
-
-**2. Add the Claude Code plugin.** It needs Claude Code 2.1.139 or newer. Skip this if you only want the web page.
+**With Claude Code**, add the plugin. It needs Claude Code 2.1.139 or newer, and npm, which comes with Node.js: Claude Code uses it to install Pairview together with the plugin.
 
 ```bash
 claude plugin marketplace add mickelangelopohren/pairview
@@ -42,6 +36,12 @@ claude plugin install pairview@pairview
 ```
 
 Then start a new Claude Code session. The plugin works in the terminal and in the VS Code extension.
+
+**Without Claude Code**, install the `pairview` command:
+
+```bash
+npm install -g pairview
+```
 
 To run Pairview from a clone instead, see [CONTRIBUTING.md](CONTRIBUTING.md#run-your-clone-as-the-pairview-command).
 
@@ -67,13 +67,20 @@ The page opens in your browser (`--no-open` only prints its address). Pick a pro
 
 ## Update
 
+The plugin, which brings its own Pairview:
+
 ```bash
-npm install -g pairview@latest
 claude plugin marketplace update pairview
 claude plugin update pairview@pairview
 ```
 
-Then start a new Claude Code session. Leave out the last two commands if you do not use the plugin.
+Then start a new Claude Code session.
+
+The `pairview` command, if you installed it:
+
+```bash
+npm install -g pairview@latest
+```
 
 ## Similar projects
 

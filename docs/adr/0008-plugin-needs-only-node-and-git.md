@@ -33,4 +33,4 @@ Tested end to end on Windows, with each program refused:
 
 - The plugin needs Claude Code 2.1.139 or newer, the first version whose hooks take `args`.
 - An installer that changes its `.cmd` file makes Pairview need `cmd.exe` again, until the launcher learns the new form.
-- Running the command through `npx`, as ADR-007 plans, has to go through the launcher too: on Windows `npx` is also a `.cmd` file.
+- Pairview now comes with the plugin ([ADR-009](0009-plugin-installs-pairview.md)). The launcher looks for an installed `pairview` command only when that copy is missing.

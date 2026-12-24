@@ -8,15 +8,17 @@ Everything stays on your computer. Pairview only reads git, and keeps your revie
 
 You need Git and [Node.js](https://nodejs.org) 26 or newer. Tested on Linux, WSL and Windows. On macOS, only the automated tests run.
 
-```bash
-npm install -g pairview
-```
-
-To let Claude Code receive your reviews, add the plugin, then start a new session:
+With Claude Code, add the plugin, then start a new session. It installs Pairview too, with npm:
 
 ```bash
 claude plugin marketplace add mickelangelopohren/pairview
 claude plugin install pairview@pairview
+```
+
+Without it, install the command:
+
+```bash
+npm install -g pairview
 ```
 
 ## Use

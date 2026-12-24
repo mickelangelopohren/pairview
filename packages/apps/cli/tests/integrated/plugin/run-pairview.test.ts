@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { text } from 'node:stream/consumers';
@@ -8,8 +8,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const IS_WINDOWS = process.platform === 'win32';
 const REPO_ROOT = join(import.meta.dirname, '../../../../../..');
-const LAUNCHER = join(REPO_ROOT, 'plugins/claude-code/launcher/run-pairview.mjs');
+const LAUNCHER_FOLDER = join(REPO_ROOT, 'plugins/claude-code/launcher');
 const OWNER_CAN_RUN = 0o700;
+const OWNER_CANNOT_RUN = 0o600;
 const TEST_TIMEOUT_MS = 20_000;
 
 const ECHO_SCRIPT = `
@@ -35,11 +36,14 @@ interface Finished {
 
 describe('the plugin launcher', { timeout: TEST_TIMEOUT_MS }, () => {
   let folder: string;
+  let pluginFolder: string;
   let waitingPid: number | undefined;
 
   beforeEach(() => {
     waitingPid = undefined;
     folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'pairview-launcher-')));
+    pluginFolder = join(folder, 'plugin');
+    cpSync(LAUNCHER_FOLDER, join(pluginFolder, 'launcher'), { recursive: true });
   });
 
   afterEach(() => {
@@ -64,8 +68,19 @@ describe('the plugin launcher', { timeout: TEST_TIMEOUT_MS }, () => {
     return scriptPath;
   }
 
+  // Puts Pairview where Claude Code does when it installs the plugin.
+  function installWithPlugin(script: string): string {
+    const packageFolder = join(pluginFolder, 'node_modules/pairview');
+    const scriptPath = join(packageFolder, 'dist/main.js');
+    mkdirSync(join(packageFolder, 'dist'), { recursive: true });
+    writeFileSync(join(packageFolder, 'package.json'), '{ "type": "module" }');
+    writeFileSync(scriptPath, script);
+
+    return scriptPath;
+  }
+
   function startLauncher(args: readonly string[], searchPath: string): ChildProcess {
-    return spawn(process.execPath, [LAUNCHER, ...args], {
+    return spawn(process.execPath, [join(pluginFolder, 'launcher/run-pairview.mjs'), ...args], {
       env: { ...process.env, PATH: searchPath },
     });
   }
@@ -96,6 +111,21 @@ describe('the plugin launcher', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(finished.code).toBe(2);
   });
 
+  it('runs the copy installed with the plugin, not the command on PATH', async () => {
+    installPairview(AGENT_PID_SCRIPT);
+    const scriptPath = installWithPlugin(ECHO_SCRIPT);
+
+    const finished = await finish(startLauncher(['wait', '--idle'], folder), 'hook input');
+
+    expect(JSON.parse(finished.stdout)).toEqual({
+      script: scriptPath,
+      args: ['wait', '--idle'],
+      input: 'hook input',
+    });
+    expect(finished.stderr).toBe('a review arrived\n');
+    expect(finished.code).toBe(2);
+  });
+
   it('tells Pairview which process started the plugin', async () => {
     installPairview(AGENT_PID_SCRIPT);
     const searchPath = [folder, process.env.PATH].join(delimiter);
@@ -115,12 +145,20 @@ describe('the plugin launcher', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(finished.code).toBe(2);
   });
 
-  it('says which program it could not run', async () => {
-    const program = IS_WINDOWS ? 'cmd.exe' : 'pairview';
+  it('says how to install Pairview when it is missing', async () => {
+    const finished = await finish(startLauncher(['wait'], folder), '');
+
+    expect(finished.stderr).toContain('npm install -g pairview');
+    expect(finished.code).toBe(1);
+  });
+
+  // Windows has no permission bits.
+  it.skipIf(IS_WINDOWS)('says which program it could not run', async () => {
+    writeFileSync(join(folder, 'pairview'), '', { mode: OWNER_CANNOT_RUN });
 
     const finished = await finish(startLauncher(['wait'], folder), '');
 
-    expect(finished.stderr).toContain(`The Pairview plugin could not run ${program}: `);
+    expect(finished.stderr).toContain('The Pairview plugin could not run pairview: ');
     expect(finished.code).toBe(1);
   });
 
