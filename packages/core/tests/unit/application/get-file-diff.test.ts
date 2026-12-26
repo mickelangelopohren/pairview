@@ -24,6 +24,7 @@ describe('getFileDiff', () => {
       path: 'a.ts',
       status: 'modified',
       binary: false,
+      onlyEncodingChanged: false,
       hunks: [
         {
           lines: [
@@ -49,6 +50,17 @@ describe('getFileDiff', () => {
     expect(hunks[0]?.lines.map(({ text }) => text)).toEqual(['sent', 'fixed']);
   });
 
+  it('tells when only the encoding changed', async () => {
+    const app = new TestApp();
+    app.git.hasCommit('base-commit', { 'a.ts': { contentHash: 'old-hash', text: 'olá' } });
+    const loaded = await open(app, changes({ 'a.ts': { contentHash: 'new-hash', text: 'olá' } }));
+
+    expect(await diff(app, loaded, 'full')).toMatchObject({
+      status: 'modified',
+      onlyEncodingChanged: true,
+    });
+  });
+
   it('shows no lines for a binary file', async () => {
     const app = new TestApp();
     app.git.hasCommit('base-commit', { 'a.ts': binaryFile('hash-1') });
@@ -57,6 +69,7 @@ describe('getFileDiff', () => {
     expect(await diff(app, loaded, 'full')).toMatchObject({
       status: 'modified',
       binary: true,
+      onlyEncodingChanged: false,
       hunks: [],
     });
   });

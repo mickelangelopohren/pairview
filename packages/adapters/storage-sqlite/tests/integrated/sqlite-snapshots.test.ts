@@ -50,6 +50,16 @@ describe('save and findById', () => {
     expect(await snapshots.findById('snapshot-1')).toStrictEqual(snapshot);
   });
 
+  it('replaces a text that is now read in another way', async () => {
+    const { snapshots } = await openWithReviews();
+    await snapshots.save(aSnapshot({ files: [textFile('a.txt', 'hash-1', 'ol\ufffd')] }));
+    const better = aSnapshot({ id: 'snapshot-2', files: [textFile('a.txt', 'hash-1', 'olá')] });
+
+    await snapshots.save(better);
+
+    expect(await snapshots.findById('snapshot-2')).toStrictEqual(better);
+  });
+
   it('saves a snapshot without files', async () => {
     const { snapshots } = await openWithReviews();
     await snapshots.save(aSnapshot({ files: [] }));

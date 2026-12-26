@@ -13,7 +13,11 @@ const FIND_FILES = `
 `;
 const INSERT_SNAPSHOT =
   'INSERT INTO snapshots (id, review_id, base_commit, taken_at) VALUES (?, ?, ?, ?)';
-const INSERT_CONTENT = 'INSERT INTO contents (hash, text) VALUES (?, ?) ON CONFLICT DO NOTHING';
+// The same bytes can give another text after an update of Pairview that reads them better.
+const INSERT_CONTENT = `
+  INSERT INTO contents (hash, text) VALUES (?, ?)
+  ON CONFLICT DO UPDATE SET text = excluded.text WHERE text <> excluded.text
+`;
 const INSERT_FILE =
   'INSERT INTO snapshot_files (snapshot_id, path, version_hash, content_hash) VALUES (?, ?, ?, ?)';
 const DELETE_SNAPSHOTS = `

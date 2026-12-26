@@ -2,6 +2,7 @@ import {
   existed,
   getFileStatus,
   hasBinaryVersion,
+  hasOnlyNewEncoding,
   type FileStatus,
   type Hunk,
 } from '../domain/diff.js';
@@ -35,6 +36,7 @@ export interface FileDiff {
   readonly path: string;
   readonly status: FileStatus;
   readonly binary: boolean;
+  readonly onlyEncodingChanged: boolean;
   readonly hunks: readonly Hunk[];
   readonly oldLines: readonly string[];
   readonly newLines: readonly string[];
@@ -60,8 +62,18 @@ export function createGetFileDiff(dependencies: GetFileDiffDependencies): GetFil
 
     const status = getFileStatus(comparison);
     const binary = hasBinaryVersion(comparison);
+    const onlyEncodingChanged = hasOnlyNewEncoding(comparison);
     const hunks = binary ? [] : dependencies.lineDiff.compare(oldLines, newLines);
 
-    return succeed({ path, status, binary, hunks, oldLines, newLines, comments });
+    return succeed({
+      path,
+      status,
+      binary,
+      onlyEncodingChanged,
+      hunks,
+      oldLines,
+      newLines,
+      comments,
+    });
   };
 }

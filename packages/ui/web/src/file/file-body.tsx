@@ -106,6 +106,7 @@ function describeMissingCode(diff: FileDiffResponse, mode: FileMode): string | n
   if (mode !== 'diff' && diff.newLines.length === 0) return 'This file is empty.';
   if (mode !== 'diff' || diff.hunks.length > 0) return null;
   if (diff.status === 'unchanged') return 'This file has no changes.';
+  if (diff.onlyEncodingChanged) return 'Only the encoding of this file changed.';
 
   return 'No lines changed in this file.';
 }

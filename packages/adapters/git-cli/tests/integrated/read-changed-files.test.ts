@@ -47,6 +47,22 @@ describe('readChangedFiles on the current branch', () => {
     expect(await readTexts(repo)).toEqual({ 'a.ts': 'on disk' });
   });
 
+  it('reads accents in older encodings, on disk and in commits', async () => {
+    const oldWindows = Buffer.from('olá coração', 'latin1');
+    const utf16 = Buffer.from('\ufeffolá coração', 'utf16le');
+    const repo = createFeatureBranch();
+    repo.commit({ 'committed.txt': oldWindows, 'committed-16.txt': utf16 });
+    repo.git('switch', '--quiet', '--create', 'other');
+
+    const committed = await readTexts(repo);
+    repo.write({ 'disk.txt': oldWindows, 'disk-16.txt': utf16 });
+    const onDisk = await readTexts(repo, 'other');
+
+    expect(new Set(Object.values(committed))).toEqual(new Set(['olá coração']));
+    expect(Object.keys(onDisk)).toHaveLength(4);
+    expect(new Set(Object.values(onDisk))).toEqual(new Set(['olá coração']));
+  });
+
   it('reads no version for deleted files', async () => {
     const repo = createFeatureBranch({ 'a.ts': 'a', 'b.ts': 'b' });
     repo.remove('a.ts');
