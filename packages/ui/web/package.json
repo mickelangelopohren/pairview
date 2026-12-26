@@ -22,6 +22,7 @@
   "dependencies": {
     "@git-diff-view/react": "^0.1.8",
     "@pairview/shared": "workspace:*",
+    "mermaid": "13.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",

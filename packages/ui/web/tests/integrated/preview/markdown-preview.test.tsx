@@ -24,7 +24,7 @@ async function renderPreview(
   const diff = createDiff({ path: 'a.md', status, newLines, hunks: [...added, ...changed] });
 
   const { screen } = await renderWithSession(createFakeClient(), () => (
-    <MarkdownPreview diff={diff} comments={[]} />
+    <MarkdownPreview diff={diff} comments={[]} theme="dark" />
   ));
 
   return screen;

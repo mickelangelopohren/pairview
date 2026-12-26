@@ -17,6 +17,7 @@ async function renderLazily(
     <LazyMarkdownPreview
       diff={DIFF}
       comments={comments}
+      theme="dark"
       {...(loadPreview !== undefined && { loadPreview })}
     />
   ));

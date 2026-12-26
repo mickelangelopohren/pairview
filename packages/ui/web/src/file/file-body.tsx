@@ -76,7 +76,7 @@ function LoadedBody({ file, mode, theme }: LoadedBodyProps): ReactElement {
           </button>
         </p>
       )}
-      {showsPreview && <LazyMarkdownPreview diff={diff} comments={comments} />}
+      {showsPreview && <LazyMarkdownPreview diff={diff} comments={comments} theme={theme} />}
       {showsCode && (
         <CodeView
           key={codeMode}
