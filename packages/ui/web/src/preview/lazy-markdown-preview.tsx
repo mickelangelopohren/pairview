@@ -18,7 +18,7 @@ const LOADING: LoadState = Object.freeze({ Preview: null, failed: false });
 
 // The Markdown library is large, so the page gets it only when a preview opens.
 export function LazyMarkdownPreview(props: LazyMarkdownPreviewProps): ReactElement {
-  const { diff, comments, loadPreview = loadMarkdownPreview } = props;
+  const { diff, comments, theme, loadPreview = loadMarkdownPreview } = props;
   const [{ Preview, failed }, setState] = useState(LOADING);
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export function LazyMarkdownPreview(props: LazyMarkdownPreviewProps): ReactEleme
 
   if (Preview === null) return <Loading label="Loading preview…" />;
 
-  return <Preview diff={diff} comments={comments} />;
+  return <Preview diff={diff} comments={comments} theme={theme} />;
 }
 
 async function loadMarkdownPreview(): Promise<ComponentType<MarkdownPreviewProps>> {

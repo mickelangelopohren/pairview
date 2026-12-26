@@ -24,6 +24,7 @@ export const ADD_COMMENT = 'add-comment';
 export const BLOCK_COMMENTS = 'block-comments';
 export const ROW_COMMENTS = 'row-comments';
 export const CODE_BLOCK = 'code-block';
+export const MERMAID_DIAGRAM = 'mermaid-diagram';
 
 // What those elements know about their block.
 export interface BlockProperties {
@@ -46,6 +47,7 @@ export interface CodeBlockProperties extends BlockProperties {
 }
 
 const HTML_CODE = /<pre\b/i;
+const MERMAID_CLASS = 'language-mermaid';
 
 // Marked as a whole.
 const BLOCKS: ReadonlySet<string> = new Set([
@@ -159,6 +161,10 @@ class BlockMarker {
 
     // HTML can put anything in a code block. Then its lines are not known.
     if (code === null) return this.addSpot([block], span);
+
+    if (languageClass === MERMAID_CLASS) {
+      return this.addSpot([createElement(MERMAID_DIAGRAM, { code })], span);
+    }
 
     const lineCount = code.split('\n').length;
     const isHtml = HTML_CODE.test(this.markdown.lines[span.first - 1] ?? '');

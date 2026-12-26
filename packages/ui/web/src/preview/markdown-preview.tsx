@@ -3,6 +3,7 @@ import { useMemo, useRef, useState, type ReactElement } from 'react';
 import { CommentNote } from '../file/comment-note.js';
 import type { FileComment } from '../file/file-source.js';
 import { confirmLosingDraft } from '../review/confirm-losing-draft.js';
+import { DiagramThemeContext, type DiagramTheme } from './diagram-theme-context.js';
 import { MarkdownPage } from './markdown-page.js';
 import { PreviewCommentsContext } from './preview-comments-context.js';
 import type { LineRange } from './select-blocks.js';
@@ -10,6 +11,7 @@ import type { LineRange } from './select-blocks.js';
 export interface MarkdownPreviewProps {
   readonly diff: FileDiffResponse;
   readonly comments: readonly FileComment[];
+  readonly theme: DiagramTheme;
 }
 
 interface CommentLines extends LineRange {
@@ -19,7 +21,7 @@ interface CommentLines extends LineRange {
 
 // The new version of a Markdown file, as it reads, with its comments. Loaded only when a preview
 // opens: see LazyMarkdownPreview.
-export function MarkdownPreview({ diff, comments }: MarkdownPreviewProps): ReactElement {
+export function MarkdownPreview({ diff, comments, theme }: MarkdownPreviewProps): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   const [form, setForm] = useState<CommentLines | null>(null);
   const [dragged, setDragged] = useState<LineRange | null>(null);
@@ -58,7 +60,9 @@ export function MarkdownPreview({ diff, comments }: MarkdownPreviewProps): React
       ))}
       <div className="markdown" ref={box}>
         <PreviewCommentsContext value={previewComments}>
-          <MarkdownPage diff={diff} />
+          <DiagramThemeContext value={theme}>
+            <MarkdownPage diff={diff} />
+          </DiagramThemeContext>
         </PreviewCommentsContext>
       </div>
     </>

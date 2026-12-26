@@ -6,10 +6,12 @@ import {
   ADD_COMMENT,
   BLOCK_COMMENTS,
   CODE_BLOCK,
+  MERMAID_DIAGRAM,
   ROW_COMMENTS,
   type BlockProperties,
   type CodeBlockProperties,
 } from './mark-blocks.js';
+import { MermaidDiagram } from './mermaid-diagram.js';
 
 // What React shows for the elements that markBlocks adds to the page.
 export const BLOCK_ELEMENTS = Object.freeze({
@@ -17,6 +19,7 @@ export const BLOCK_ELEMENTS = Object.freeze({
   [BLOCK_COMMENTS]: BlockCommentsElement,
   [ROW_COMMENTS]: RowCommentsElement,
   [CODE_BLOCK]: CodeBlockElement,
+  [MERMAID_DIAGRAM]: MermaidDiagramElement,
 });
 
 function AddCommentElement({ node }: ExtraProps): ReactElement {
@@ -46,6 +49,10 @@ function RowCommentsElement({ node }: ExtraProps): ReactElement | null {
 
 function CodeBlockElement({ node }: ExtraProps): ReactElement {
   return <CodeBlock block={readCodeBlock(node)} />;
+}
+
+function MermaidDiagramElement({ node }: ExtraProps): ReactElement {
+  return <MermaidDiagram code={String(node?.properties.code)} />;
 }
 
 function readBlock(node: ExtraProps['node']): BlockProperties {

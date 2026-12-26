@@ -98,7 +98,7 @@
   border-radius: 6px;
 }
 /* Code follows the code theme, which can differ from the page's. */
-.markdown pre {
+.markdown :is(pre, .diagram) {
   --code-panel: #151b23;
   --code: #f0f6fc;
   padding: 12px 14px;
@@ -107,6 +107,18 @@
   background: var(--code-panel);
   border: 1px solid var(--line);
   border-radius: 6px;
+}
+.markdown .diagram {
+  margin: 0 0 14px;
+  text-align: center;
+}
+.markdown .diagram img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: top;
+}
+.markdown .diagram-problem {
+  margin: 0 0 8px;
 }
 .markdown pre code {
   padding: 0;
@@ -120,7 +132,7 @@
   font-weight: var(--diff-view-dark-font-weight, inherit);
   font-style: var(--diff-view-dark-font-style, inherit);
 }
-main[data-code='dimmed'] .markdown pre {
+main[data-code='dimmed'] .markdown :is(pre, .diagram) {
   --code-panel: #262c36;
   --code: #d1d7e0;
 }
@@ -129,7 +141,7 @@ main[data-code='dimmed'] .markdown .code-line > span {
   font-weight: var(--diff-view-dimmed-font-weight, inherit);
   font-style: var(--diff-view-dimmed-font-style, inherit);
 }
-main[data-code='light'] .markdown pre {
+main[data-code='light'] .markdown :is(pre, .diagram) {
   --code-panel: #f6f8fa;
   --code: #1f2328;
 }

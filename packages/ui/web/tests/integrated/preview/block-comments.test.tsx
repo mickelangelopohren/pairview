@@ -29,7 +29,7 @@ async function renderPreview(
   const diff = createMarkdownDiff(newLines);
   const { screen } = await renderWithSession(createFakeClient({ addComment }), () => (
     <ReviewEndedContext value={ended}>
-      <MarkdownPreview diff={diff} comments={comments} />
+      <MarkdownPreview diff={diff} comments={comments} theme="dark" />
     </ReviewEndedContext>
   ));
 
