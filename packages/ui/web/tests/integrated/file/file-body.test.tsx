@@ -171,7 +171,7 @@ describe('FileBody', () => {
     await expect.element(screen.getByText('line 1', { exact: true })).toBeVisible();
   });
 
-  describe('of an image', () => {
+  describe('of an image or a PDF', () => {
     const newLines = ['<svg xmlns="http://www.w3.org/2000/svg" width="22" height="10"/>'];
     const image = createDiff({ path: 'logo.png', binary: true, hunks: [], newLines: [] });
 
@@ -195,6 +195,20 @@ describe('FileBody', () => {
 
       const preview = await renderBody({ diff, mode: 'preview' });
       await expect.element(preview.screen.getByText('22 × 10')).toBeVisible();
+    });
+
+    it.each([true, false])('shows a PDF, with git taking it for binary: %s', async (binary) => {
+      const { screen } = await renderBody({ diff: createDiff({ path: 'plan.pdf', binary }) });
+
+      await expect.element(screen.getByText(/This PDF cannot be shown/)).toBeVisible();
+      await expect.element(screen.getByText('old two')).not.toBeInTheDocument();
+    });
+
+    it('says when an SVG image is empty', async () => {
+      const diff = createDiff({ path: 'logo.svg', status: 'added', oldLines: [], newLines: [] });
+      const { screen } = await renderBody({ diff, mode: 'preview' });
+
+      await expect.element(screen.getByText('This file is empty.')).toBeVisible();
     });
 
     it('still says that other files are not text', async () => {

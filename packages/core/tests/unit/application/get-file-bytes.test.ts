@@ -49,12 +49,11 @@ describe('getFileBytes', () => {
     expect(bytes).toEqual({ oldBytes: null, newBytes: NEW_BYTES });
   });
 
-  it('leaves out a version that is text, which the diff has', async () => {
+  it('reads a version that git takes for text, as it can do with a PDF', async () => {
     const app = new TestApp();
-    const text = textFile('a pointer to the image');
-    app.git.bytesByHash.set(text.contentHash, OLD_BYTES).set('new', NEW_BYTES);
-    app.git.hasCommit('base-commit', { 'logo.png': text });
-    const loaded = await open(app, changes({ 'logo.png': binaryFile('new') }));
+    const text = textFile('%PDF-1.7');
+    app.git.bytesByHash.set(text.contentHash, NEW_BYTES);
+    const loaded = await open(app, changes({ 'logo.png': text }));
 
     const bytes = expectSuccess(await app.getFileBytes(requestFor(loaded)));
 

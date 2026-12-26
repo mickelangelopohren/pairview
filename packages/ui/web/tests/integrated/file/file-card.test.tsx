@@ -1,4 +1,4 @@
-import type { ChangedFilesResponse, FileDiffResponse } from '@pairview/shared';
+import type { ChangedFilesResponse, FileBytesResponse, FileDiffResponse } from '@pairview/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { ClientContext } from '../../../src/client/client-context.js';
 import { ClientError } from '../../../src/client/client-error.js';
@@ -345,6 +345,19 @@ describe('FileCard', () => {
 
       await expect.element(button).toBeDisabled();
     });
+  });
+
+  it.each(['logo.png', 'plan.pdf'])('has no Diff and File to choose from for %s', async (path) => {
+    const getFileBytes = (): Promise<FileBytesResponse> =>
+      Promise.resolve({ oldBytes: null, newBytes: null });
+    const diff = createDiff({ path, binary: true });
+    const getFileDiff = (): Promise<FileDiffResponse> => Promise.resolve(diff);
+    const client = createClient([createFile({ path })], { getFileDiff, getFileBytes });
+    const { screen } = await renderCard(client);
+
+    await expect.element(screen.getByText(/cannot be shown/)).toBeVisible();
+    await expect.element(screen.getByRole('button', { name: 'Diff' })).not.toBeInTheDocument();
+    await expect.element(screen.getByRole('button', { name: 'File' })).not.toBeInTheDocument();
   });
 
   it('offers a preview of a Markdown file', async () => {

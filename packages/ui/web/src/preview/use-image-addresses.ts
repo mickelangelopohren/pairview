@@ -1,9 +1,8 @@
-import type { FileDiffResponse } from '@pairview/shared';
-import { useEffect, useState } from 'react';
-import { useClient } from '../client/client-context.js';
-import { describeError } from '../common/describe-error.js';
+import type { FileBytesResponse, FileDiffResponse } from '@pairview/shared';
+import { useMemo } from 'react';
 import type { FileSource } from '../file/file-source.js';
 import { findImageType } from './image-type.js';
+import { useFileBytes } from './use-file-bytes.js';
 
 export interface ImageAddresses {
   // Null when there is no such version, or it can no longer be read.
@@ -16,43 +15,24 @@ interface ImagesState {
   readonly error: string | null;
 }
 
-const NOT_LOADED: ImagesState = Object.freeze({ addresses: null, error: null });
-
 // The images as data addresses, since an address on the server would need the page's token.
 export function useImageAddresses(diff: FileDiffResponse, source: FileSource): ImagesState {
-  const client = useClient();
-  const [state, setState] = useState(NOT_LOADED);
+  const { bytes, error } = useFileBytes({ diff, source, enabled: diff.binary });
 
-  useEffect(() => {
-    let isCurrent = true;
+  const addresses = useMemo(() => {
+    if (!diff.binary) return createTextAddresses(diff);
 
-    async function load(): Promise<void> {
-      const addresses = diff.binary ? await loadAddresses(diff.path) : createTextAddresses(diff);
+    return bytes === null ? null : createAddresses(diff.path, bytes);
+  }, [diff, bytes]);
 
-      if (isCurrent) setState({ addresses, error: null });
-    }
+  return { addresses, error };
+}
 
-    async function loadAddresses(path: string): Promise<ImageAddresses> {
-      const { reviewId, snapshotId, comparison } = source;
-      const query = { snapshotId, path, mode: comparison };
-      const { oldBytes, newBytes } = await client.getFileBytes(reviewId, query);
-
-      return {
-        oldAddress: createAddress(path, oldBytes),
-        newAddress: createAddress(path, newBytes),
-      };
-    }
-
-    load().catch((error: unknown) => {
-      if (isCurrent) setState({ addresses: null, error: describeError(error) });
-    });
-
-    return () => {
-      isCurrent = false;
-    };
-  }, [client, diff, source]);
-
-  return state;
+function createAddresses(path: string, { oldBytes, newBytes }: FileBytesResponse): ImageAddresses {
+  return {
+    oldAddress: createAddress(path, oldBytes),
+    newAddress: createAddress(path, newBytes),
+  };
 }
 
 function createAddress(path: string, bytes: string | null): string | null {

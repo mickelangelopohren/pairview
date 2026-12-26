@@ -38,11 +38,10 @@ function answerWith(bytes: FileBytesResponse): Partial<ReviewClient> {
 function renderImages(
   client: Partial<ReviewClient>,
   diff = createImageDiff(),
-  showsOld = true,
 ): Promise<RenderResult> {
   return render(
     <ClientContext value={createFakeClient(client)}>
-      <ImagePreview diff={diff} source={SOURCE} showsOld={showsOld} />
+      <ImagePreview diff={diff} source={SOURCE} />
     </ClientContext>,
   );
 }
@@ -70,12 +69,13 @@ describe('ImagePreview', () => {
     expect(screen.getByRole('img').elements()).toHaveLength(1);
   });
 
-  it('shows only the image as it is now when asked to', async () => {
-    const bytes = { oldBytes: OLD_IMAGE, newBytes: NEW_IMAGE };
-    const screen = await renderImages(answerWith(bytes), createImageDiff(), false);
+  it('leaves out an old version that only stands for the image, as with Git LFS', async () => {
+    const bytes = { oldBytes: btoa('version https://git-lfs'), newBytes: NEW_IMAGE };
+    const diff = createImageDiff({ oldLines: ['version https://git-lfs'] });
+    const screen = await renderImages(answerWith(bytes), diff);
 
-    await expect.element(screen.getByText('60 × 40')).toBeVisible();
-    expect(screen.getByRole('img').elements()).toHaveLength(1);
+    await expect.element(screen.getByRole('img', { name: 'Replaced' })).toBeVisible();
+    await expect.element(screen.getByText('Before')).not.toBeInTheDocument();
   });
 
   it.each([
@@ -106,6 +106,17 @@ describe('ImagePreview', () => {
     const bytes = { oldBytes: null, newBytes: btoa('not an image') };
     const screen = await renderImages(answerWith(bytes));
 
+    await expect
+      .element(screen.getByText('This is not an image that the browser can show.'))
+      .toBeVisible();
+  });
+
+  it('says when a replaced image is no longer an image but text', async () => {
+    const bytes = { oldBytes: OLD_IMAGE, newBytes: btoa('now just text') };
+    const diff = createImageDiff({ newLines: ['now just text'] });
+    const screen = await renderImages(answerWith(bytes), diff);
+
+    await expect.element(screen.getByRole('img', { name: 'Before' })).toBeVisible();
     await expect
       .element(screen.getByText('This is not an image that the browser can show.'))
       .toBeVisible();
