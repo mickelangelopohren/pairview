@@ -3,6 +3,6 @@
   "private": true,
   "license": "MIT",
   "dependencies": {
-    "pairview": "0.3.2"
+    "pairview": "0.4.0"
   }
 }
