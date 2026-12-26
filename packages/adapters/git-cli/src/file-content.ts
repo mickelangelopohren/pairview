@@ -1,5 +1,6 @@
 import type { FileVersion } from '@pairview/core';
 import { createHash } from 'node:crypto';
+import { decodeText, decodeUtf16 } from './decode-text.js';
 
 export const MAX_TEXT_BYTES = 2 * 1024 * 1024;
 
@@ -7,9 +8,16 @@ export const MAX_TEXT_BYTES = 2 * 1024 * 1024;
 const BINARY_CHECK_BYTES = 8000;
 
 export function createFileVersion(contentHash: string, bytes: Buffer): FileVersion {
-  const text = isBinary(bytes) ? null : bytes.toString('utf8');
+  return { contentHash, text: readText(bytes) };
+}
 
-  return { contentHash, text };
+// UTF-16 comes first: most of it has NUL bytes, so it would count as binary.
+function readText(bytes: Buffer): string | null {
+  const utf16Text = decodeUtf16(bytes);
+
+  if (utf16Text !== null) return utf16Text;
+
+  return isBinary(bytes) ? null : decodeText(bytes);
 }
 
 export function isBinary(bytes: Buffer): boolean {

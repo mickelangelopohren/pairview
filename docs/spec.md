@@ -65,7 +65,7 @@ A Review belongs to one repo and one base/head pair; it holds Rounds, and each R
 | Snapshot  | id, files that differ from the base branch, with their content                                       | The files as the developer saw them when sending the review. Kept by Pairview, never in git.                                                                                                                                                                                                                      |
 | Listening | reviewId, sessionId, agentPid, startedAt, stoppedAt, deliveredRoundIds                               | An agent session waiting for the rounds sent in one Review. `agentPid` may be recorded after the start, since some agents change the session id while the process goes on. Kept after it stops, so a session that reconnects gets the rounds sent meanwhile. Agent-neutral; each agent gets an adapter (ADR-005). |
 
-Value objects (no identity): `ReviewTarget` (repoPath, baseRef, headRef), `FileVersion` (contentHash, text), `FileDiff` (path, status, binary, hunks, oldLines, newLines, comments), `Hunk`, `DiffLine` (kind, oldLine, newLine, text), `LineRange` (path, side, line, codeLines), `WholeFile` (path, wholeFile).
+Value objects (no identity): `ReviewTarget` (repoPath, baseRef, headRef), `FileVersion` (contentHash, text), `FileDiff` (path, status, binary, onlyEncodingChanged, hunks, oldLines, newLines, comments), `Hunk`, `DiffLine` (kind, oldLine, newLine, text), `LineRange` (path, side, line, codeLines), `WholeFile` (path, wholeFile).
 
 ### Invariants
 

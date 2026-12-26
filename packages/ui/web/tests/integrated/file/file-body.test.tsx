@@ -112,6 +112,12 @@ describe('FileBody', () => {
     ['an empty file', { newLines: [] }, 'file', 'This file is empty.'],
     ['an empty preview', { newLines: [] }, 'preview', 'This file is empty.'],
     ['an unchanged file', { status: 'unchanged', hunks: [] }, 'diff', 'This file has no changes.'],
+    [
+      'a file in another encoding',
+      { hunks: [], onlyEncodingChanged: true },
+      'diff',
+      'Only the encoding of this file changed.',
+    ],
     ['a file with no changed lines', { hunks: [] }, 'diff', 'No lines changed in this file.'],
   ])('says why %s shows no code', async (_, changes, mode, message) => {
     const { screen } = await renderBody({ diff: createDiff(changes), mode });

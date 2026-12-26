@@ -33,6 +33,14 @@ export function existed({ oldVersion, newVersion }: FileComparison): boolean {
   return oldVersion !== null || newVersion !== null;
 }
 
+// The bytes changed, but they still say the same text.
+export function hasOnlyNewEncoding({ oldVersion, newVersion }: FileComparison): boolean {
+  if (oldVersion === null || newVersion === null) return false;
+  if (oldVersion.contentHash === newVersion.contentHash) return false;
+
+  return oldVersion.text !== null && oldVersion.text === newVersion.text;
+}
+
 export function hasBinaryVersion({ oldVersion, newVersion }: FileComparison): boolean {
   return isBinary(oldVersion) || isBinary(newVersion);
 }
