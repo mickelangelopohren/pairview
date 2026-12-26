@@ -29,6 +29,10 @@ export function getFileStatus({ oldVersion, newVersion }: FileComparison): FileS
   return 'modified';
 }
 
+export function existed({ oldVersion, newVersion }: FileComparison): boolean {
+  return oldVersion !== null || newVersion !== null;
+}
+
 export function hasBinaryVersion({ oldVersion, newVersion }: FileComparison): boolean {
   return isBinary(oldVersion) || isBinary(newVersion);
 }

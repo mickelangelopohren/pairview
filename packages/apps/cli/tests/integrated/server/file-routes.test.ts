@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { TestApp } from '../../support/helpers/test-app.js';
 
+const PICTURE = Buffer.from([137, 80, 78, 71, 0, 1]);
+
 describe('file routes', () => {
   it('lists the changed files', async () => {
     const app = await TestApp.start();
@@ -34,6 +36,27 @@ describe('file routes', () => {
     const content = await app.callOk('GET', `/reviews/${review.id}/files/content?${query}`);
 
     expect(content).toMatchObject({ path: 'cart.ts', lines: ['one', '2'] });
+  });
+
+  it('sends the bytes of an image, also when it is not committed', async () => {
+    const app = await TestApp.start();
+    app.project.write('logo.png', PICTURE);
+    const { review, snapshot } = await app.openReview();
+    const query = `snapshotId=${snapshot.id}&path=logo.png&mode=full`;
+
+    const bytes = await app.callOk('GET', `/reviews/${review.id}/files/bytes?${query}`);
+
+    expect(bytes).toEqual({ oldBytes: null, newBytes: PICTURE.toString('base64') });
+  });
+
+  it('never sends the bytes of a file outside the review', async () => {
+    const app = await TestApp.start();
+    const { review, snapshot } = await app.openReview();
+    const query = `snapshotId=${snapshot.id}&path=../../../../../etc/passwd&mode=full`;
+
+    const response = await app.call('GET', `/reviews/${review.id}/files/bytes?${query}`);
+
+    expect(response).toMatchObject({ status: 404, body: { code: 'file-not-found' } });
   });
 
   it('never reads a file outside the project', async () => {

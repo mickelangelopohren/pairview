@@ -7,6 +7,8 @@ import type {
   EndReviewBody,
   ErrorResponse,
   ExportResponse,
+  FileBytesQuery,
+  FileBytesResponse,
   FileDiffQuery,
   FileDiffResponse,
   LastApprovalResponse,
@@ -83,6 +85,10 @@ export class HttpReviewClient implements ReviewClient {
 
   getFileDiff(reviewId: string, query: FileDiffQuery): Promise<FileDiffResponse> {
     return this.read(`${createAddress(reviewId, 'files/diff')}?${formatQuery({ ...query })}`);
+  }
+
+  getFileBytes(reviewId: string, query: FileBytesQuery): Promise<FileBytesResponse> {
+    return this.read(`${createAddress(reviewId, 'files/bytes')}?${formatQuery({ ...query })}`);
   }
 
   setViewed(reviewId: string, file: SetViewedBody): Promise<ReviewResponse> {

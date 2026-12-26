@@ -33,6 +33,7 @@ export const fileDiffQuery = z.strictObject({
   path: filePath,
   mode: comparisonMode,
 });
+export const fileBytesQuery = fileDiffQuery;
 export const fileContentQuery = z.strictObject({ snapshotId: id, path: filePath });
 
 export const setViewedBody = z.discriminatedUnion('viewed', [
@@ -69,6 +70,7 @@ export type ApproveReviewBody = z.infer<typeof approveReviewBody>;
 export type ExportQuery = z.infer<typeof exportQuery>;
 export type ChangedFilesQuery = z.infer<typeof changedFilesQuery>;
 export type FileDiffQuery = z.infer<typeof fileDiffQuery>;
+export type FileBytesQuery = z.infer<typeof fileBytesQuery>;
 export type FileContentQuery = z.infer<typeof fileContentQuery>;
 export type SetViewedBody = z.infer<typeof setViewedBody>;
 export type AddCommentBody = z.infer<typeof addCommentBody>;

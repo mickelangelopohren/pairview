@@ -55,6 +55,12 @@ export interface LastApprovalResponse {
   readonly message: string;
 }
 
+// Each version in base64, or null when there is none to show.
+export interface FileBytesResponse {
+  readonly oldBytes: string | null;
+  readonly newBytes: string | null;
+}
+
 export interface ExportResponse {
   readonly markdown: string;
 }

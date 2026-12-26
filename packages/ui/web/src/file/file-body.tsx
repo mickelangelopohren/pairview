@@ -1,9 +1,11 @@
 import type { FileDiffResponse } from '@pairview/shared';
 import { useMemo, useState, type CSSProperties, type ReactElement } from 'react';
+import { isImage } from '../preview/can-preview.js';
+import { ImagePreview } from '../preview/image-preview.js';
 import { LazyMarkdownPreview } from '../preview/lazy-markdown-preview.js';
 import { CodeView } from './code-view.js';
 import { CommentNote } from './comment-note.js';
-import type { FileMode } from './file-source.js';
+import type { FileMode, FileSource } from './file-source.js';
 import { placeComments } from './place-comments.js';
 import type { LoadedFile } from './use-file-diff.js';
 
@@ -14,22 +16,23 @@ interface FileBodyProps {
   readonly loaded: LoadedFile | null;
   readonly error: string | null;
   readonly expectedRows: number;
+  readonly source: FileSource;
   readonly mode: FileMode;
   readonly theme: 'dark' | 'light';
 }
 
-interface LoadedBodyProps extends Pick<FileBodyProps, 'mode' | 'theme'> {
+interface LoadedBodyProps extends Pick<FileBodyProps, 'mode' | 'theme' | 'source'> {
   readonly file: LoadedFile;
 }
 
 export function FileBody(props: FileBodyProps): ReactElement {
-  const { loaded, error, expectedRows, mode, theme } = props;
+  const { loaded, error, expectedRows, source, mode, theme } = props;
 
   if (loaded !== null) {
     return (
       <div className="file-body">
         {error !== null && <p className="file-message error">{error}</p>}
-        <LoadedBody file={loaded} mode={mode} theme={theme} />
+        <LoadedBody file={loaded} source={source} mode={mode} theme={theme} />
       </div>
     );
   }
@@ -43,15 +46,16 @@ export function FileBody(props: FileBodyProps): ReactElement {
   return <div className="file-body file-loading" style={style} />;
 }
 
-function LoadedBody({ file, mode, theme }: LoadedBodyProps): ReactElement {
+function LoadedBody({ file, source, mode, theme }: LoadedBodyProps): ReactElement {
   const { diff, comments, highlighter } = file;
   const [showsLarge, setShowsLarge] = useState(false);
   const isPreview = mode === 'preview';
   const codeMode = isPreview ? 'file' : mode;
   const placed = useMemo(() => placeComments(diff, comments, codeMode), [diff, comments, codeMode]);
-  const message = describeMissingCode(diff, mode);
-  const isLarge = countRows(diff, mode) > LARGE_FILE_ROWS && !showsLarge;
-  const showsFile = message === null && !isLarge;
+  const showsImage = isImage(diff.path) && (diff.binary || isPreview);
+  const message = showsImage ? null : describeMissingCode(diff, mode);
+  const isLarge = !showsImage && countRows(diff, mode) > LARGE_FILE_ROWS && !showsLarge;
+  const showsFile = message === null && !isLarge && !showsImage;
   const showsPreview = showsFile && isPreview;
   const showsCode = showsFile && !isPreview;
   const commentsAbove = showsCode ? placed.above : comments;
@@ -76,6 +80,7 @@ function LoadedBody({ file, mode, theme }: LoadedBodyProps): ReactElement {
           </button>
         </p>
       )}
+      {showsImage && <ImagePreview diff={diff} source={source} showsOld={mode !== 'file'} />}
       {showsPreview && <LazyMarkdownPreview diff={diff} comments={comments} theme={theme} />}
       {showsCode && (
         <CodeView

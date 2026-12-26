@@ -8,6 +8,7 @@ import {
   createFindLastApproval,
   createFindReview,
   createGetChangedFiles,
+  createGetFileBytes,
   createGetFileContent,
   createGetFileDiff,
   createHasActiveReview,
@@ -26,6 +27,7 @@ import {
   type FindLastApproval,
   type FindReview,
   type GetChangedFiles,
+  type GetFileBytes,
   type GetFileContent,
   type GetFileDiff,
   type HasActiveReview,
@@ -52,6 +54,7 @@ export interface UseCases {
   readonly refreshReview: RefreshReview;
   readonly getChangedFiles: GetChangedFiles;
   readonly getFileDiff: GetFileDiff;
+  readonly getFileBytes: GetFileBytes;
   readonly getFileContent: GetFileContent;
   readonly setViewed: SetViewed;
   readonly addComment: AddComment;
@@ -74,6 +77,7 @@ export function createUseCases(dependencies: UseCaseDependencies): UseCases {
     refreshReview: createRefreshReview(dependencies),
     getChangedFiles: createGetChangedFiles(dependencies),
     getFileDiff: createGetFileDiff(dependencies),
+    getFileBytes: createGetFileBytes(dependencies),
     getFileContent: createGetFileContent(dependencies),
     setViewed: createSetViewed(dependencies),
     addComment: createAddComment(dependencies),

@@ -25,7 +25,7 @@ export class TestProject {
     cpSync(inject('testProjectTemplate'), this.path, { recursive: true });
   }
 
-  write(path: string, content: string): void {
+  write(path: string, content: string | Buffer): void {
     writeFileSync(join(this.path, path), content);
   }
 

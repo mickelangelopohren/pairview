@@ -15,10 +15,18 @@ export interface CommitFiles {
   readonly paths: readonly string[];
 }
 
+export interface StoredFile {
+  readonly repoPath: string;
+  readonly path: string;
+  readonly contentHash: string;
+}
+
 export interface GitPort {
   findProjects(rootDir: string): Promise<Result<readonly Project[], RootNotFound>>;
   listRefs(repoPath: string): Promise<Result<ProjectRefs, RepoNotFound>>;
   readChangedFiles(target: ReviewTarget): Promise<Result<ChangedFiles, CompareError>>;
   // Files that do not exist in the commit are left out of the map.
   readFilesAtCommit(files: CommitFiles): Promise<ReadonlyMap<string, FileVersion>>;
+  // Null when this content is too large, or neither in the project's folder nor in git.
+  readBytes(file: StoredFile): Promise<Uint8Array | null>;
 }

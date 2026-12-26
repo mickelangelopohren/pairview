@@ -30,19 +30,19 @@ v0.1 is the local CLI shell, good enough for daily use. The other shells come af
 
 ### v0.1 — local CLI (MVP)
 
-| Feature         | Behaviour                                                                                                                                                                                                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Project picker  | Scan a root folder for git repos; pick one. The root is configurable and remembered. Projects with changes to review come first, then the last edited. Repeated names show their parent folder.                                                                          |
-| Branch compare  | Pick "compare with" (head, default: current branch) and "compare to" (base, default: `origin/<default branch>`). Diff uses the merge base. When head is the current branch, uncommitted changes are included.                                                            |
-| File tree       | Folder tree of changed files with status A / M / D / R and a viewed counter ("0 of 118 viewed").                                                                                                                                                                         |
-| File view       | Per file: Diff or full File, plus "Show all files as" in settings, remembered. Unified view first; split view later. Markdown files also have a Preview: the new version as it reads, Mermaid diagrams included, with the changed blocks marked.                         |
-| Viewed          | Checkbox per file. Stored with the file's content hash; un-checks itself when the file changes.                                                                                                                                                                          |
-| Inline comments | Comment on any line of the diff (added, removed or context), or on the blocks and code lines of a Markdown preview, which saves their source lines. The Comment button of a file comments on all of it, also when it is not text. Edit and delete. Count shown per file. |
-| Refresh diff    | Re-read the files without losing comments or viewed state.                                                                                                                                                                                                               |
-| Send review     | Register the round for the AI to read: its comments plus a snapshot of the files. The round becomes read-only and the next one opens. Never creates a commit.                                                                                                            |
-| Rounds          | Round 2+ shows only what changed since the last snapshot, with a toggle to switch between "since last round" and "full comparison" at any time. The choice is remembered per review.                                                                                     |
-| Copy for agent  | Copy the comments of the last sent round as Markdown, grouped by file, with each line number and its code, or "Whole file".                                                                                                                                              |
-| Themes          | UI theme (dark / light) and a separate code theme ("match page" or a Shiki theme).                                                                                                                                                                                       |
+| Feature         | Behaviour                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project picker  | Scan a root folder for git repos; pick one. The root is configurable and remembered. Projects with changes to review come first, then the last edited. Repeated names show their parent folder.                                                                                                                                                                               |
+| Branch compare  | Pick "compare with" (head, default: current branch) and "compare to" (base, default: `origin/<default branch>`). Diff uses the merge base. When head is the current branch, uncommitted changes are included.                                                                                                                                                                 |
+| File tree       | Folder tree of changed files with status A / M / D / R and a viewed counter ("0 of 118 viewed").                                                                                                                                                                                                                                                                              |
+| File view       | Per file: Diff or full File, plus "Show all files as" in settings, remembered. Unified view first; split view later. Markdown files also have a Preview: the new version as it reads, Mermaid diagrams included, with the changed blocks marked. Images show as pictures, the old one beside the new one, marked as new, replaced or deleted; SVG images do in their Preview. |
+| Viewed          | Checkbox per file. Stored with the file's content hash; un-checks itself when the file changes.                                                                                                                                                                                                                                                                               |
+| Inline comments | Comment on any line of the diff (added, removed or context), or on the blocks and code lines of a Markdown preview, which saves their source lines. The Comment button of a file comments on all of it, also when it is not text. Edit and delete. Count shown per file.                                                                                                      |
+| Refresh diff    | Re-read the files without losing comments or viewed state.                                                                                                                                                                                                                                                                                                                    |
+| Send review     | Register the round for the AI to read: its comments plus a snapshot of the files. The round becomes read-only and the next one opens. Never creates a commit.                                                                                                                                                                                                                 |
+| Rounds          | Round 2+ shows only what changed since the last snapshot, with a toggle to switch between "since last round" and "full comparison" at any time. The choice is remembered per review.                                                                                                                                                                                          |
+| Copy for agent  | Copy the comments of the last sent round as Markdown, grouped by file, with each line number and its code, or "Whole file".                                                                                                                                                                                                                                                   |
+| Themes          | UI theme (dark / light) and a separate code theme ("match page" or a Shiki theme).                                                                                                                                                                                                                                                                                            |
 
 ### Later
 
@@ -95,6 +95,7 @@ The core exposes use cases to the shells and depends only on driven ports; every
 | refreshReview               | reviewId                                        | Review + new Snapshot of the files on screen                                                                                  |
 | getChangedFiles             | reviewId, snapshotId, mode (round / full)       | summaries of changed files, and of those with comments unsent or sent in the last round                                       |
 | getFileDiff                 | reviewId, snapshotId, path, mode                | FileDiff with hunks + comments of every round on it                                                                           |
+| getFileBytes                | reviewId, snapshotId, path, mode                | the old and new bytes of a file that is not text, each null when it can no longer be read (ADR-010)                           |
 | getFileContent              | reviewId, snapshotId, path                      | full file as loaded + comments of every round on it                                                                           |
 | setViewed                   | reviewId, path, viewed, contentHash             | updated Review                                                                                                                |
 | addComment                  | reviewId, roundId, LineRange or WholeFile, body | updated Review                                                                                                                |
@@ -186,30 +187,31 @@ v0.1 builds only `core`, `shared`, the adapters, `web`, `client-http` and `apps/
 
 The CLI serves the React app and a JSON API under `/api` on `127.0.0.1` only. Each route maps to one use case; request and response types live in `packages/shared` and are validated at the boundary with Zod schemas, which the server runs for each route.
 
-| Method | Route                                                 | Use case                                                                                     |
-| ------ | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| GET    | `/api/projects-folder`                                | none: the folder searched for projects                                                       |
-| PUT    | `/api/projects-folder`                                | none: changes that folder (body: path)                                                       |
-| GET    | `/api/settings`                                       | none: the user's settings                                                                    |
-| PUT    | `/api/settings`                                       | none: changes them (body: the settings)                                                      |
-| GET    | `/api/status`                                         | hasActiveReview: `closing` when started for reviews and none is active                       |
-| GET    | `/api/projects`                                       | listProjects                                                                                 |
-| GET    | `/api/projects/:repoId/refs`                          | listRefs                                                                                     |
-| GET    | `/api/projects/:repoId/last-approval`                 | findLastApproval: its message, empty when there is none                                      |
-| POST   | `/api/reviews`                                        | openReview (body: repoId, baseRef, headRef)                                                  |
-| GET    | `/api/reviews/:id/target`                             | findReview; what a link needs to open the review, also for a project outside the root folder |
-| POST   | `/api/reviews/:id/refresh`                            | refreshReview                                                                                |
-| GET    | `/api/reviews/:id/files?snapshotId=&mode=round\|full` | getChangedFiles                                                                              |
-| GET    | `/api/reviews/:id/files/diff?snapshotId=&path=&mode=` | getFileDiff                                                                                  |
-| GET    | `/api/reviews/:id/files/content?snapshotId=&path=`    | getFileContent                                                                               |
-| PUT    | `/api/reviews/:id/files/viewed`                       | setViewed (body: path, viewed, contentHash)                                                  |
-| POST   | `/api/reviews/:id/comments`                           | addComment                                                                                   |
-| PATCH  | `/api/reviews/:id/comments/:commentId`                | editComment                                                                                  |
-| DELETE | `/api/reviews/:id/comments/:commentId`                | deleteComment                                                                                |
-| POST   | `/api/reviews/:id/send`                               | sendReview (body: roundId, snapshotId)                                                       |
-| POST   | `/api/reviews/:id/end`                                | endReview (body: allowUnsentComments)                                                        |
-| POST   | `/api/reviews/:id/approve`                            | approveReview (body: message, allowUnsentComments)                                           |
-| GET    | `/api/reviews/:id/export?roundId=`                    | exportForAgent                                                                               |
+| Method | Route                                                  | Use case                                                                                     |
+| ------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| GET    | `/api/projects-folder`                                 | none: the folder searched for projects                                                       |
+| PUT    | `/api/projects-folder`                                 | none: changes that folder (body: path)                                                       |
+| GET    | `/api/settings`                                        | none: the user's settings                                                                    |
+| PUT    | `/api/settings`                                        | none: changes them (body: the settings)                                                      |
+| GET    | `/api/status`                                          | hasActiveReview: `closing` when started for reviews and none is active                       |
+| GET    | `/api/projects`                                        | listProjects                                                                                 |
+| GET    | `/api/projects/:repoId/refs`                           | listRefs                                                                                     |
+| GET    | `/api/projects/:repoId/last-approval`                  | findLastApproval: its message, empty when there is none                                      |
+| POST   | `/api/reviews`                                         | openReview (body: repoId, baseRef, headRef)                                                  |
+| GET    | `/api/reviews/:id/target`                              | findReview; what a link needs to open the review, also for a project outside the root folder |
+| POST   | `/api/reviews/:id/refresh`                             | refreshReview                                                                                |
+| GET    | `/api/reviews/:id/files?snapshotId=&mode=round\|full`  | getChangedFiles                                                                              |
+| GET    | `/api/reviews/:id/files/diff?snapshotId=&path=&mode=`  | getFileDiff                                                                                  |
+| GET    | `/api/reviews/:id/files/bytes?snapshotId=&path=&mode=` | getFileBytes, in base64                                                                      |
+| GET    | `/api/reviews/:id/files/content?snapshotId=&path=`     | getFileContent                                                                               |
+| PUT    | `/api/reviews/:id/files/viewed`                        | setViewed (body: path, viewed, contentHash)                                                  |
+| POST   | `/api/reviews/:id/comments`                            | addComment                                                                                   |
+| PATCH  | `/api/reviews/:id/comments/:commentId`                 | editComment                                                                                  |
+| DELETE | `/api/reviews/:id/comments/:commentId`                 | deleteComment                                                                                |
+| POST   | `/api/reviews/:id/send`                                | sendReview (body: roundId, snapshotId)                                                       |
+| POST   | `/api/reviews/:id/end`                                 | endReview (body: allowUnsentComments)                                                        |
+| POST   | `/api/reviews/:id/approve`                             | approveReview (body: message, allowUnsentComments)                                           |
+| GET    | `/api/reviews/:id/export?roundId=`                     | exportForAgent                                                                               |
 
 Errors use one shape, `{ code, message, details? }`, with 400 for validation, 404 for unknown ids or refs, 409 for writes to a sent round or an ended review, or for ending or approving a review with unsent comments before the user confirmed, 503 when git cannot run, and 500 only for unexpected failures. `repoId` is an opaque id the server issues from the scanned list, or for the project of a linked review, so clients never choose a project by its path.
 

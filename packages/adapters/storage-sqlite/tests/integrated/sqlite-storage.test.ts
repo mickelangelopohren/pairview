@@ -76,6 +76,7 @@ describe('SqliteStorage', () => {
       findProjects: vi.fn(),
       listRefs: vi.fn(),
       readFilesAtCommit: vi.fn(),
+      readBytes: vi.fn(),
       readChangedFiles: () => Promise.resolve(succeed(changedFiles)),
     };
     const { reviews, snapshots } = storage;
