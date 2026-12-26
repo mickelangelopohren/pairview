@@ -160,6 +160,21 @@ describe('MarkdownPreview', () => {
     });
   });
 
+  it('leaves out the text of styles, scripts and page titles', async () => {
+    const screen = await renderPreview([
+      '<title>Page</title>',
+      '<style>',
+      'body { display: none }',
+      '</style>',
+      '<script>start()</script>',
+      '',
+      'Text <style>p { color: red }</style>',
+    ]);
+
+    await expect.element(screen.getByText('Text')).toBeVisible();
+    expect(screen.container.textContent.trim()).toBe('Text');
+  });
+
   describe('links and images', () => {
     it('opens web links in another tab', async () => {
       const screen = await renderPreview(['[Site](https://example.com)']);
