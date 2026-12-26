@@ -94,11 +94,15 @@
   border: 1px solid var(--line);
   border-radius: 6px;
 }
+/* Code follows the code theme, which can differ from the page's. */
 .markdown pre {
+  --code-panel: #151b23;
+  --code: #f0f6fc;
   padding: 12px 14px;
   overflow: auto;
   font: 12px/20px var(--mono);
-  background: var(--panel);
+  color: var(--code);
+  background: var(--code-panel);
   border: 1px solid var(--line);
   border-radius: 6px;
 }
@@ -108,6 +112,29 @@
   background: none;
   border: 0;
   overflow-wrap: normal;
+}
+.markdown pre span {
+  color: var(--diff-view-dark, inherit);
+  font-weight: var(--diff-view-dark-font-weight, inherit);
+  font-style: var(--diff-view-dark-font-style, inherit);
+}
+main[data-code='dimmed'] .markdown pre {
+  --code-panel: #262c36;
+  --code: #d1d7e0;
+}
+main[data-code='dimmed'] .markdown pre span {
+  color: var(--diff-view-dimmed, inherit);
+  font-weight: var(--diff-view-dimmed-font-weight, inherit);
+  font-style: var(--diff-view-dimmed-font-style, inherit);
+}
+main[data-code='light'] .markdown pre {
+  --code-panel: #f6f8fa;
+  --code: #1f2328;
+}
+main[data-code='light'] .markdown pre span {
+  color: var(--diff-view-light, inherit);
+  font-weight: var(--diff-view-light-font-weight, inherit);
+  font-style: var(--diff-view-light-font-style, inherit);
 }
 .markdown blockquote {
   padding: 0 14px;

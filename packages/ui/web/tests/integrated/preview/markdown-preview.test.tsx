@@ -160,6 +160,43 @@ describe('MarkdownPreview', () => {
     });
   });
 
+  describe('code', () => {
+    const COLORED = 'code span[style]';
+
+    it('colors a code block by its language', async () => {
+      const screen = await renderPreview(['```ts', 'const x = 1;', '```']);
+
+      await expect.poll(() => screen.container.querySelector(COLORED)).not.toBeNull();
+      expect(screen.container.querySelector('pre')?.textContent).toBe('const x = 1;\n');
+    });
+
+    it('shows the new code after a refresh', async () => {
+      const screen = await renderPreview(['```ts', 'const x = 1;', '```']);
+      await expect.poll(() => screen.container.querySelector(COLORED)).not.toBeNull();
+
+      const newLines = ['```ts', 'let y = 2;', '```'];
+      await screen.rerender(<MarkdownPreview diff={createDiff({ path: 'a.md', newLines })} />);
+
+      expect(screen.container.querySelector('pre')?.textContent).toBe('let y = 2;\n');
+    });
+
+    it.each([
+      ['a block without a language', ['```', 'const x = 1;', '```']],
+      ['a block in an unknown language', ['```nothing', 'const x = 1;', '```']],
+      ['code inside a text', ['Use `const x = 1;` here']],
+    ])('shows %s without colors', async (_, lines) => {
+      const coloredBlock = ['', '```ts', 'let y = 2;', '```'];
+      const screen = await renderPreview([...lines, ...coloredBlock]);
+
+      // Colors come later, so the block that gets them says when to look.
+      await expect.poll(() => screen.container.querySelector(COLORED)).not.toBeNull();
+
+      const [firstCode] = screen.container.querySelectorAll('code');
+      expect(firstCode?.textContent.trim()).toBe('const x = 1;');
+      expect(firstCode?.querySelector('span[style]')).toBeNull();
+    });
+  });
+
   it('leaves out the text of styles, scripts and page titles', async () => {
     const screen = await renderPreview([
       '<title>Page</title>',
