@@ -26,6 +26,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.comment-on-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .viewed {
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -163,5 +168,16 @@
 
   .viewed {
     margin-left: auto;
+  }
+}
+
+/* Its title still says what it does. */
+@container (max-width: 580px) {
+  .comment-on-file {
+    padding: 4px 8px;
+  }
+
+  .comment-on-file span {
+    display: none;
   }
 }
