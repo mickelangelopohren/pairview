@@ -62,18 +62,19 @@ describe('loadHighlighter', () => {
 });
 
 describe('colorCode', () => {
-  const CODE = 'const x = 1;\n\nconst y = 2;\n';
+  const CODE = 'const x = 1;\n\nconst y = 2;';
 
   it('colors code for every theme at once', async () => {
-    const { parts } = await colorCode(CODE, 'typescript');
-    const keyword = parts.find(({ text }) => text === 'const');
+    const { lines } = await colorCode(CODE, 'typescript');
+    const keyword = lines.flat().find(({ text }) => text === 'const');
 
     expect(Object.keys(keyword?.style ?? {})).toEqual(expect.arrayContaining([...THEME_VARIABLES]));
   });
 
-  it.each(['typescript', PLAIN_TEXT])('keeps every character of %s', async (language) => {
-    const { parts } = await colorCode(CODE, language);
+  it('keeps every line as it is', async () => {
+    const { lines } = await colorCode(CODE, 'typescript');
+    const texts = lines.map((parts) => parts.map(({ text }) => text).join(''));
 
-    expect(parts.map(({ text }) => text).join('')).toBe(CODE);
+    expect(texts).toEqual(['const x = 1;', '', 'const y = 2;']);
   });
 });

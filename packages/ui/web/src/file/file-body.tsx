@@ -51,14 +51,17 @@ function LoadedBody({ file, mode, theme }: LoadedBodyProps): ReactElement {
   const placed = useMemo(() => placeComments(diff, comments, codeMode), [diff, comments, codeMode]);
   const message = describeMissingCode(diff, mode);
   const isLarge = countRows(diff, mode) > LARGE_FILE_ROWS && !showsLarge;
-  const showsCode = message === null && !isLarge && !isPreview;
-  const notShown = showsCode ? placed.above : comments;
+  const showsFile = message === null && !isLarge;
+  const showsPreview = showsFile && isPreview;
+  const showsCode = showsFile && !isPreview;
+  const commentsAbove = showsCode ? placed.above : comments;
 
   return (
     <>
-      {notShown.map((comment) => (
-        <CommentNote key={comment.id} comment={comment} showsCode />
-      ))}
+      {!showsPreview &&
+        commentsAbove.map((comment) => (
+          <CommentNote key={comment.id} comment={comment} showsCode />
+        ))}
       {message !== null && <p className="file-message">{message}</p>}
       {message === null && isLarge && (
         <p className="file-message">
@@ -73,7 +76,7 @@ function LoadedBody({ file, mode, theme }: LoadedBodyProps): ReactElement {
           </button>
         </p>
       )}
-      {message === null && !isLarge && isPreview && <LazyMarkdownPreview diff={diff} />}
+      {showsPreview && <LazyMarkdownPreview diff={diff} comments={comments} />}
       {showsCode && (
         <CodeView
           key={codeMode}

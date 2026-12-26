@@ -26,22 +26,25 @@
   }
 }
 .markdown {
-  max-width: 900px;
-  padding: 20px 32px 28px;
+  max-width: 920px;
+  padding: 20px 32px 28px 52px;
   font-size: 15px;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
-.markdown > :first-child {
+.markdown > :first-child,
+.markdown > .block:first-child > :first-child {
   margin-top: 0;
 }
-.markdown > :last-child {
+.markdown > :last-child,
+.markdown > .block:last-child > * {
   margin-bottom: 0;
 }
 .markdown :is(p, ul, ol, pre, table, blockquote, details, dl) {
   margin: 0 0 14px;
 }
-.markdown :is(li, blockquote) > :last-child {
+.markdown :is(li, blockquote) > :last-child,
+.markdown :is(li, blockquote) > .block:last-child > * {
   margin-bottom: 0;
 }
 .markdown li :is(ul, ol) {
@@ -99,7 +102,6 @@
   --code-panel: #151b23;
   --code: #f0f6fc;
   padding: 12px 14px;
-  overflow: auto;
   font: 12px/20px var(--mono);
   color: var(--code);
   background: var(--code-panel);
@@ -113,7 +115,7 @@
   border: 0;
   overflow-wrap: normal;
 }
-.markdown pre span {
+.markdown .code-line > span {
   color: var(--diff-view-dark, inherit);
   font-weight: var(--diff-view-dark-font-weight, inherit);
   font-style: var(--diff-view-dark-font-style, inherit);
@@ -122,7 +124,7 @@ main[data-code='dimmed'] .markdown pre {
   --code-panel: #262c36;
   --code: #d1d7e0;
 }
-main[data-code='dimmed'] .markdown pre span {
+main[data-code='dimmed'] .markdown .code-line > span {
   color: var(--diff-view-dimmed, inherit);
   font-weight: var(--diff-view-dimmed-font-weight, inherit);
   font-style: var(--diff-view-dimmed-font-style, inherit);
@@ -131,7 +133,7 @@ main[data-code='light'] .markdown pre {
   --code-panel: #f6f8fa;
   --code: #1f2328;
 }
-main[data-code='light'] .markdown pre span {
+main[data-code='light'] .markdown .code-line > span {
   color: var(--diff-view-light, inherit);
   font-weight: var(--diff-view-light-font-weight, inherit);
   font-style: var(--diff-view-light-font-style, inherit);
@@ -141,14 +143,19 @@ main[data-code='light'] .markdown pre span {
   color: var(--muted);
   border-left: 4px solid var(--line);
 }
+/* Starts further left, so that the buttons of its rows are not cut off. */
 .markdown table {
+  --button-space: 40px;
   display: block;
   width: max-content;
-  max-width: 100%;
+  max-width: calc(100% + var(--button-space));
+  margin-left: calc(-1 * var(--button-space));
+  padding-left: var(--button-space);
   overflow: auto;
   border-collapse: collapse;
 }
 .markdown :is(th, td) {
+  position: relative;
   padding: 5px 12px;
   border: 1px solid var(--line);
 }
@@ -174,10 +181,11 @@ main[data-code='light'] .markdown pre span {
 .markdown [data-change='added'] {
   --change: #2ea043;
 }
-.markdown [data-change]:not(tr, pre) {
+.markdown .block,
+.markdown [data-change]:not(tr) {
   position: relative;
 }
-.markdown [data-change]:not(tr, pre)::before {
+.markdown [data-change]:not(tr)::before {
   content: '';
   position: absolute;
   top: 0;
@@ -186,11 +194,91 @@ main[data-code='light'] .markdown pre span {
   width: 3px;
   background: var(--change);
 }
-/* Left of the bullet or number. */
-.markdown li > [data-change]:first-child:not(pre)::before {
-  left: -30px;
-}
-.markdown pre[data-change],
 .markdown tr[data-change] > :first-child {
   box-shadow: inset 3px 0 var(--change);
+}
+/* As tall as the block, so that a drag can start anywhere on its left, as on the line numbers of
+   the code. Only the + shows. */
+.markdown .add-comment,
+.markdown .add-comment:hover:not(:disabled) {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40px;
+  display: flex;
+  align-items: flex-start;
+  width: 40px;
+  padding: 1px 0;
+  background: none;
+  border: 0;
+}
+/* Stays on the screen, below the file's header, while a long block scrolls. In a
+   narrow window that header has two lines. */
+.markdown .add-comment::before {
+  content: '+';
+  position: sticky;
+  top: 84px;
+  width: 22px;
+  height: 22px;
+  font: 18px/20px var(--ui);
+  color: #fff;
+  background: #1f6feb;
+  border-radius: 6px;
+  opacity: 0;
+}
+.markdown .add-comment:hover::before {
+  background: #388bfd;
+}
+/* Long lines wrap: scrolling sideways would cut off the buttons on the left. */
+.markdown .code-line {
+  min-height: 20px;
+  margin: 0 -14px;
+  padding: 0 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.markdown .code-line > .add-comment {
+  padding: 0;
+}
+.markdown .code-line > .add-comment::before {
+  height: 20px;
+  line-height: 18px;
+}
+.markdown pre .block-comments {
+  margin: 0;
+  white-space: normal;
+}
+/* Left of the bullet or number. */
+.markdown li > .block:first-child::before {
+  left: -30px;
+}
+.markdown li > .block:first-child > .add-comment {
+  left: -56px;
+  width: 56px;
+}
+.markdown :is(.block, tr):hover .add-comment::before,
+.markdown .add-comment:focus-visible::before {
+  opacity: 1;
+}
+.markdown .block:has(> .add-comment[data-selected='true']),
+.markdown tr:has(.add-comment[data-selected='true']) {
+  background: color-mix(in srgb, var(--mod) 18%, transparent);
+}
+.markdown .block-comments {
+  margin: 0 0 14px;
+}
+/* Room to write, even in a narrow table. */
+.markdown .row-comments .block-comments {
+  min-width: 380px;
+  margin: 0;
+}
+.markdown .note p {
+  margin: 4px 0;
+}
+.markdown .note pre {
+  margin: 6px 0;
+  padding: 8px;
+  color: inherit;
+  background: var(--bg);
+  border: 0;
 }

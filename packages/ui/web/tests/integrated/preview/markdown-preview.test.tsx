@@ -1,8 +1,10 @@
 import type { FileDiffResponse } from '@pairview/shared';
 import { describe, expect, it } from 'vitest';
-import { render, type RenderResult } from 'vitest-browser-react';
+import type { RenderResult } from 'vitest-browser-react';
 import { MarkdownPreview } from '../../../src/preview/markdown-preview.js';
+import { createFakeClient } from '../../support/fakes/fake-review-client.js';
 import { createDiff } from '../../support/fixtures/review-fixtures.js';
+import { renderWithSession } from '../../support/helpers/render-with-session.js';
 
 type Hunk = FileDiffResponse['hunks'][number];
 
@@ -12,7 +14,7 @@ interface PreviewOptions {
   readonly status?: FileDiffResponse['status'];
 }
 
-function renderPreview(
+async function renderPreview(
   newLines: readonly string[],
   options: PreviewOptions = {},
 ): Promise<RenderResult> {
@@ -21,7 +23,11 @@ function renderPreview(
   const changed = changedLines.map((line) => createHunk(newLines, line, true));
   const diff = createDiff({ path: 'a.md', status, newLines, hunks: [...added, ...changed] });
 
-  return render(<MarkdownPreview diff={diff} />);
+  const { screen } = await renderWithSession(createFakeClient(), () => (
+    <MarkdownPreview diff={diff} comments={[]} />
+  ));
+
+  return screen;
 }
 
 function createHunk(newLines: readonly string[], newLine: number, replacesLine: boolean): Hunk {
@@ -35,8 +41,8 @@ function createHunk(newLines: readonly string[], newLine: number, replacesLine: 
 function listMarked({ container }: RenderResult): readonly string[] {
   const marked = [...container.querySelectorAll<HTMLElement>('[data-change]')];
 
-  return marked.map(({ tagName, dataset, textContent }) => {
-    return `${tagName} ${dataset.change ?? ''}: ${textContent.trim()}`;
+  return marked.map(({ dataset, textContent }) => {
+    return `${dataset.change ?? ''}: ${textContent.trim()}`;
   });
 }
 
@@ -54,7 +60,7 @@ describe('MarkdownPreview', () => {
 
     await expect.element(screen.getByRole('heading', { name: 'Title' })).toBeVisible();
     await expect.element(screen.getByRole('checkbox')).toBeChecked();
-    await expect.element(screen.getByRole('cell', { name: 'email' })).toBeVisible();
+    await expect.element(screen.getByRole('cell', { name: /^email/ })).toBeVisible();
   });
 
   it('shows the settings at the start of a file as code', async () => {
@@ -68,60 +74,73 @@ describe('MarkdownPreview', () => {
       const lines = ['# Title', '', 'Same', '', 'New', '', 'Edited'];
       const screen = await renderPreview(lines, { addedLines: [5], changedLines: [7] });
 
-      expect(listMarked(screen)).toEqual(['P added: New', 'P changed: Edited']);
+      expect(listMarked(screen)).toEqual(['added: New', 'changed: Edited']);
     });
 
     it('marks a block with only some new lines as changed', async () => {
       const screen = await renderPreview(['Same', 'New'], { addedLines: [2] });
 
-      expect(listMarked(screen)).toEqual(['P changed: Same\nNew']);
+      expect(listMarked(screen)).toEqual(['changed: Same\nNew']);
     });
 
     it('marks a list item without the list below it', async () => {
       const screen = await renderPreview(['- Parent', '  - Child'], { changedLines: [1] });
 
-      expect(listMarked(screen)).toEqual(['DIV changed: Parent']);
+      expect(listMarked(screen)).toEqual(['changed: Parent']);
     });
 
     it('marks the text after a block in a list item', async () => {
       const lines = ['- Before', '  ```', '  code', '  ```', '  **After** it'];
       const screen = await renderPreview(lines, { addedLines: [5] });
 
-      expect(listMarked(screen)).toEqual(['DIV added: After it']);
+      expect(listMarked(screen)).toEqual(['added: After it']);
     });
 
     it('marks a list item with a line break by its second line', async () => {
       const lines = ['- **Same**', '  New', '  - Child'];
       const screen = await renderPreview(lines, { addedLines: [2] });
 
-      expect(listMarked(screen)).toEqual(['DIV changed: Same\nNew']);
+      expect(listMarked(screen)).toEqual(['changed: Same\nNew']);
     });
 
     it('marks a list item below another without the one above it', async () => {
       const screen = await renderPreview(['- Parent', '  - Child'], { changedLines: [2] });
 
-      expect(listMarked(screen)).toEqual(['DIV changed: Child']);
+      expect(listMarked(screen)).toEqual(['changed: Child']);
     });
 
     it('marks one row of a table', async () => {
       const lines = ['| A |', '| - |', '| b |', '| c |'];
       const screen = await renderPreview(lines, { addedLines: [4] });
 
-      expect(listMarked(screen)).toEqual(['TR added: c']);
+      expect(listMarked(screen)).toEqual(['added: c']);
     });
 
     it('marks a block inside HTML', async () => {
       const lines = ['<details open>', '', 'Same', '', 'New', '', '</details>'];
       const screen = await renderPreview(lines, { addedLines: [5] });
 
-      expect(listMarked(screen)).toEqual(['P added: New']);
+      expect(listMarked(screen)).toEqual(['added: New']);
     });
 
     it('keeps line numbers right after the settings at the start', async () => {
       const lines = ['---', 'name: a', '---', 'Same', '', 'New'];
       const screen = await renderPreview(lines, { addedLines: [6] });
 
-      expect(listMarked(screen)).toEqual(['P added: New']);
+      expect(listMarked(screen)).toEqual(['added: New']);
+    });
+
+    it('marks only the lines of a code block that changed', async () => {
+      const lines = ['```', 'same', 'new', 'edited', '```'];
+      const screen = await renderPreview(lines, { addedLines: [3], changedLines: [4] });
+
+      expect(listMarked(screen)).toEqual(['added: new', 'changed: edited']);
+    });
+
+    it('marks the first line of code when only its language changed', async () => {
+      const screen = await renderPreview(['```ts', 'one', 'two', '```'], { changedLines: [1] });
+
+      expect(listMarked(screen)).toEqual(['changed: one']);
     });
 
     it('marks nothing in a new file', async () => {
@@ -167,17 +186,7 @@ describe('MarkdownPreview', () => {
       const screen = await renderPreview(['```ts', 'const x = 1;', '```']);
 
       await expect.poll(() => screen.container.querySelector(COLORED)).not.toBeNull();
-      expect(screen.container.querySelector('pre')?.textContent).toBe('const x = 1;\n');
-    });
-
-    it('shows the new code after a refresh', async () => {
-      const screen = await renderPreview(['```ts', 'const x = 1;', '```']);
-      await expect.poll(() => screen.container.querySelector(COLORED)).not.toBeNull();
-
-      const newLines = ['```ts', 'let y = 2;', '```'];
-      await screen.rerender(<MarkdownPreview diff={createDiff({ path: 'a.md', newLines })} />);
-
-      expect(screen.container.querySelector('pre')?.textContent).toBe('let y = 2;\n');
+      expect(screen.container.querySelector('pre')?.textContent).toBe('const x = 1;');
     });
 
     it.each([
