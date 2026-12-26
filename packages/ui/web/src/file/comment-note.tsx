@@ -13,12 +13,12 @@ interface CommentNoteProps {
 }
 
 export function CommentNote({ comment, showsCode = false }: CommentNoteProps): ReactElement {
-  const { id, body, line, side, codeLines, roundNumber, roundStatus, outdated } = comment;
+  const { id, body, wholeFile, roundNumber, roundStatus, outdated } = comment;
   const session = useSession();
   const ended = useReviewEnded();
   const canChange = roundStatus === 'open' && !ended;
   const [isEditing, setIsEditing] = useState(false);
-  const lastLine = getLastLine(comment);
+  const place = describePlace(comment);
 
   async function save(newBody: string): Promise<boolean> {
     const saved = await session.editComment(id, newBody);
@@ -31,8 +31,7 @@ export function CommentNote({ comment, showsCode = false }: CommentNoteProps): R
   if (isEditing) {
     return (
       <CommentForm
-        firstLine={line}
-        lastLine={lastLine}
+        place={place}
         action="Save"
         initialBody={body}
         onSave={save}
@@ -46,12 +45,11 @@ export function CommentNote({ comment, showsCode = false }: CommentNoteProps): R
   return (
     <div className="note">
       <small>
-        {formatLines(line, lastLine)}
-        {side === 'old' && ' of the old version'}
+        {place}
         {roundStatus === 'sent' && ` · Sent in round ${String(roundNumber)}`}
       </small>
       {outdated && <span className="pill">Outdated</span>}
-      {showsCode && <pre>{codeLines.join('\n')}</pre>}
+      {showsCode && !wholeFile && <pre>{comment.codeLines.join('\n')}</pre>}
       <p>{body}</p>
       {canChange && (
         <div className="note-actions">
@@ -77,4 +75,12 @@ export function CommentNote({ comment, showsCode = false }: CommentNoteProps): R
       )}
     </div>
   );
+}
+
+function describePlace(comment: FileComment): string {
+  if (comment.wholeFile) return 'Whole file';
+
+  const lines = formatLines(comment.line, getLastLine(comment));
+
+  return comment.side === 'old' ? `${lines} of the old version` : lines;
 }

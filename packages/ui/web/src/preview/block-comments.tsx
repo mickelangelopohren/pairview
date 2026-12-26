@@ -2,7 +2,7 @@ import type { MouseEvent, ReactElement } from 'react';
 import { formatLines } from '../common/format.js';
 import { CommentForm } from '../file/comment-form.js';
 import { CommentNote } from '../file/comment-note.js';
-import type { FileComment } from '../file/file-source.js';
+import type { LineFileComment } from '../file/file-source.js';
 import { getLastLine } from '../file/place-comments.js';
 import { useReviewEnded } from '../review/review-ended-context.js';
 import { useSession } from '../review/session-context.js';
@@ -110,8 +110,7 @@ function NewComment({ lines }: { readonly lines: LineRange }): ReactElement {
     <div className="new-comment">
       <CommentForm
         key={`${String(firstLine)} ${String(lastLine)}`}
-        firstLine={firstLine}
-        lastLine={lastLine}
+        place={formatLines(firstLine, lastLine)}
         action="Add comment"
         onSave={save}
         onCancel={closeForm}
@@ -121,7 +120,7 @@ function NewComment({ lines }: { readonly lines: LineRange }): ReactElement {
 }
 
 // As in Diff and File, a comment shows under the last of its lines.
-function isOwnedBy({ ownsFrom, ownsTo }: BlockProperties, comment: FileComment): boolean {
+function isOwnedBy({ ownsFrom, ownsTo }: BlockProperties, comment: LineFileComment): boolean {
   const lastLine = getLastLine(comment);
 
   return lastLine >= ownsFrom && lastLine <= ownsTo;
@@ -141,7 +140,7 @@ function findNewCommentLines(
 
 function isAboutWholeBlock(
   { firstLine, lastLine }: BlockProperties,
-  comment: FileComment,
+  comment: LineFileComment,
 ): boolean {
   return comment.line === firstLine && getLastLine(comment) === lastLine;
 }

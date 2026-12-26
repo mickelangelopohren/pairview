@@ -1,4 +1,4 @@
-import { isBlank, type Comment, type LineRange } from './comment.js';
+import { isBlank, type Comment, type CommentPlace } from './comment.js';
 import { fail, succeed, type Result } from './result.js';
 import {
   changeActiveReview,
@@ -8,12 +8,14 @@ import {
   type ReadOnlyReview,
 } from './review.js';
 
-export interface AddCommentInput extends LineRange {
+interface NewCommentText {
   readonly id: string;
   readonly roundId: string;
   readonly body: string;
   readonly createdAt: Date;
 }
+
+export type AddCommentInput = CommentPlace & NewCommentText;
 
 export interface EditCommentInput {
   readonly commentId: string;
@@ -57,11 +59,8 @@ function addToOpenRound(
   if (isBlank(input.body)) return fail('blank-comment');
 
   const comment: Comment = {
+    ...readPlace(input),
     id: input.id,
-    path: input.path,
-    side: input.side,
-    line: input.line,
-    codeLines: input.codeLines,
     body: input.body,
     createdAt: input.createdAt,
     updatedAt: input.createdAt,
@@ -70,6 +69,14 @@ function addToOpenRound(
   const comments = [...review.openRound.comments, comment];
 
   return replaceOpenComments(review, comments);
+}
+
+function readPlace(input: CommentPlace): CommentPlace {
+  if (input.wholeFile) return { path: input.path, wholeFile: true };
+
+  const { path, side, line, codeLines } = input;
+
+  return { path, side, line, codeLines };
 }
 
 function editInOpenRound(

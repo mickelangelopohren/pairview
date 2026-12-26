@@ -1,5 +1,5 @@
 import type { FileDiffResponse, ReviewResponse } from '@pairview/shared';
-import type { FileComment } from '../../../src/file/file-source.js';
+import type { FileComment, LineFileComment } from '../../../src/file/file-source.js';
 import type { ChangedFile } from '../../../src/review/review-session.js';
 
 const DATE = '2026-01-01T00:00:00.000Z';
@@ -64,7 +64,7 @@ export function createFile(changes: Partial<ChangedFile> = {}): ChangedFile {
   };
 }
 
-export function createComment(changes: Partial<FileComment> = {}): FileComment {
+export function createComment(changes: Partial<LineFileComment> = {}): LineFileComment {
   return {
     id: 'comment-1',
     path: 'a.ts',
@@ -78,6 +78,20 @@ export function createComment(changes: Partial<FileComment> = {}): FileComment {
     roundStatus: 'open',
     outdated: false,
     ...changes,
+  };
+}
+
+export function createWholeFileComment(): FileComment {
+  return {
+    id: 'comment-whole',
+    path: 'a.ts',
+    wholeFile: true,
+    body: 'Split this file',
+    createdAt: DATE,
+    updatedAt: DATE,
+    roundNumber: 1,
+    roundStatus: 'open',
+    outdated: false,
   };
 }
 

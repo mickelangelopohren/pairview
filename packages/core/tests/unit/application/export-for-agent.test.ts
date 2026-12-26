@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { AddCommentInput } from '../../../src/domain/review-comments.js';
 import { addComment } from '../../../src/domain/review-comments.js';
 import type { Review } from '../../../src/index.js';
 import {
   aCommentInput,
+  COMMENTED_AT,
   aReview,
   expectSuccess,
   sent,
 } from '../../support/fixtures/review-fixtures.js';
 import { TestApp } from '../../support/helpers/test-app.js';
 
-function withComments(review: Review, ...comments: Partial<AddCommentInput>[]): Review {
+function withComments(review: Review, ...comments: Parameters<typeof aCommentInput>[0][]): Review {
   return comments.reduce((current, comment, index) => {
     const id = `comment-${String(index)}`;
     const input = aCommentInput({ id, roundId: review.openRound.id, ...comment });
@@ -78,6 +78,28 @@ let name;
 
 Use const
 `);
+  });
+
+  it('puts comments on the whole file before those on its lines', async () => {
+    const commented = withComments(aReview(), {
+      line: 5,
+      codeLines: ['let a;'],
+      body: 'Use const',
+    });
+    const { openRound } = commented;
+    const wholeFile = {
+      id: 'comment-whole',
+      roundId: openRound.id,
+      path: 'src/cart.ts',
+      wholeFile: true,
+      body: 'Split this file',
+      createdAt: COMMENTED_AT,
+    } as const;
+    const review = expectSuccess(addComment(commented, wholeFile));
+
+    expect(await exportText(sent(review))).toContain(
+      '## src/cart.ts\n\n### Whole file\n\nSplit this file\n\n### Line 5\n',
+    );
   });
 
   it('names the project of a Windows path', async () => {

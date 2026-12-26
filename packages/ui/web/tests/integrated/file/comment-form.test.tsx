@@ -4,7 +4,6 @@ import { render, type RenderResult } from 'vitest-browser-react';
 import { CommentForm } from '../../../src/file/comment-form.js';
 
 interface FormOptions {
-  readonly lastLine?: number;
   readonly initialBody?: string;
   readonly onSave?: (body: string) => Promise<boolean>;
   readonly onCancel?: () => void;
@@ -13,12 +12,11 @@ interface FormOptions {
 const saveSucceeds = (): Promise<boolean> => Promise.resolve(true);
 
 function renderForm(options: FormOptions = {}): Promise<RenderResult> {
-  const { lastLine = 3, initialBody = '', onSave = saveSucceeds, onCancel = vi.fn() } = options;
+  const { initialBody = '', onSave = saveSucceeds, onCancel = vi.fn() } = options;
 
   return render(
     <CommentForm
-      firstLine={3}
-      lastLine={lastLine}
+      place="Line 3"
       action="Add comment"
       initialBody={initialBody}
       onSave={onSave}
@@ -28,16 +26,10 @@ function renderForm(options: FormOptions = {}): Promise<RenderResult> {
 }
 
 describe('CommentForm', () => {
-  it('names the commented line', async () => {
+  it('names what the comment is about', async () => {
     const screen = await renderForm();
 
     await expect.element(screen.getByText('Line 3')).toBeVisible();
-  });
-
-  it('names the first and last of several lines', async () => {
-    const screen = await renderForm({ lastLine: 5 });
-
-    await expect.element(screen.getByText('Lines 3 to 5')).toBeVisible();
   });
 
   it('is ready to type in', async () => {

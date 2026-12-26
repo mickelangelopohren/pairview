@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { placeComments } from '../../../src/file/place-comments.js';
-import { createComment, createDiff } from '../../support/fixtures/review-fixtures.js';
+import {
+  createComment,
+  createDiff,
+  createWholeFileComment,
+} from '../../support/fixtures/review-fixtures.js';
 
 const diff = createDiff();
 
@@ -43,6 +47,15 @@ describe('placeComments', () => {
 
     expect(placeComments(diff, [comment], 'diff').above).toEqual([comment]);
     expect(placeComments(diff, [comment], 'file').above).toEqual([]);
+  });
+
+  it.each(['diff', 'file'] as const)('shows a comment on the whole file above, in %s', (mode) => {
+    const comment = createWholeFileComment();
+
+    const { inline, above } = placeComments(diff, [comment], mode);
+
+    expect(above).toEqual([comment]);
+    expect(inline).toEqual({ oldFile: {}, newFile: {} });
   });
 
   it('shows comments on removed lines above the whole file', () => {

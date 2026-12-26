@@ -2,11 +2,13 @@ import { isOutdated, type Comment, type DiffSide } from './comment.js';
 import type { Review } from './review.js';
 import type { Round } from './round.js';
 
-export interface FileComment extends Comment {
+interface CommentState {
   readonly roundNumber: number;
   readonly roundStatus: Round['status'];
   readonly outdated: boolean;
 }
+
+export type FileComment = Comment & CommentState;
 
 export type LinesBySide = Readonly<Record<DiffSide, readonly string[]>>;
 
@@ -48,7 +50,8 @@ function listRoundComments(
 }
 
 function describeComment(comment: Comment, round: Round, linesBySide: LinesBySide): FileComment {
-  const outdated = isOutdated(comment, linesBySide[comment.side]);
+  // A comment on the whole file is about no line that could change.
+  const outdated = !comment.wholeFile && isOutdated(comment, linesBySide[comment.side]);
 
   return { ...comment, roundNumber: round.number, roundStatus: round.status, outdated };
 }

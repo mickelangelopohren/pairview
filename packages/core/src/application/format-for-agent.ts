@@ -1,4 +1,4 @@
-import { getLastLine, type Comment } from '../domain/comment.js';
+import { getLastLine, type Comment, type LineComment } from '../domain/comment.js';
 import type { Review } from '../domain/review.js';
 import type { SentRound } from '../domain/round.js';
 
@@ -30,12 +30,18 @@ function formatComments(comments: readonly Comment[]): readonly string[] {
 
 function formatFile(path: string, comments: readonly Comment[]): readonly string[] {
   const fileComments = comments.filter((comment) => comment.path === path);
-  fileComments.sort((first, second) => first.line - second.line);
+  const onWholeFile = fileComments.filter((comment) => comment.wholeFile);
+  const onLines = fileComments.filter((comment) => !comment.wholeFile);
+  onLines.sort((first, second) => first.line - second.line);
 
-  return [`## ${path}`, ...fileComments.map(formatComment)];
+  return [
+    `## ${path}`,
+    ...onWholeFile.map(({ body }) => `### Whole file\n\n${body}`),
+    ...onLines.map(formatLineComment),
+  ];
 }
 
-function formatComment(comment: Comment): string {
+function formatLineComment(comment: LineComment): string {
   const { side, codeLines, body } = comment;
   const removedLabel = side === 'old' ? ' (removed)' : '';
   const heading = `### ${formatLines(comment)}${removedLabel}`;
@@ -44,7 +50,7 @@ function formatComment(comment: Comment): string {
   return [heading, formatCode(code), body].join('\n\n');
 }
 
-function formatLines(comment: Comment): string {
+function formatLines(comment: LineComment): string {
   const firstLine = String(comment.line);
   const lastLine = String(getLastLine(comment));
 

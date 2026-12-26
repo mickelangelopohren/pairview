@@ -77,6 +77,19 @@ describe('getFileDiff', () => {
     ]);
   });
 
+  it('never shows a comment on the whole file as outdated', async () => {
+    const app = new TestApp();
+    const opened = await open(app, changes({ 'a.ts': textFile('1') }));
+    const { id: reviewId, openRound } = opened.review;
+    const place = { path: 'a.ts', wholeFile: true } as const;
+    await app.addComment({ ...place, reviewId, roundId: openRound.id, body: 'Split it' });
+    const loaded = await sendThenRefresh(app, opened, changes({ 'a.ts': textFile('2') }));
+
+    const { comments } = await diff(app, loaded, 'full');
+
+    expect(comments).toMatchObject([{ ...place, body: 'Split it', outdated: false }]);
+  });
+
   it('checks comments on removed lines against the old file', async () => {
     const app = new TestApp();
     app.git.hasCommit('base-commit', { 'a.ts': textFile('old') });

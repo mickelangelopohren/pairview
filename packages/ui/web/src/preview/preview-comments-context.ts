@@ -1,12 +1,12 @@
 import type { FileDiffResponse } from '@pairview/shared';
 import { createContext, useContext } from 'react';
-import type { FileComment } from '../file/file-source.js';
+import type { LineFileComment } from '../file/file-source.js';
 import type { LineRange } from './select-blocks.js';
 
 export interface PreviewComments {
   readonly diff: FileDiffResponse;
   // Those that show under a block.
-  readonly comments: readonly FileComment[];
+  readonly comments: readonly LineFileComment[];
   // The lines that a comment is being written on.
   readonly formLines: LineRange | null;
   // The same ones, or those the mouse is being dragged over.

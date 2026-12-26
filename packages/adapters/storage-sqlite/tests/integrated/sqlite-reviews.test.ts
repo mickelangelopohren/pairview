@@ -1,4 +1,4 @@
-import { fail, succeed, type Review } from '@pairview/core';
+import { fail, succeed, type Comment, type Review } from '@pairview/core';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
@@ -42,6 +42,54 @@ describe('findById', () => {
     await reviews.findOrCreate(TARGET, aSentReview);
 
     expect(await reviews.findById('review-1')).toStrictEqual(aSentReview());
+  });
+
+  describe('with comments on a whole file', () => {
+    const wholeFile: Comment = {
+      id: 'comment-whole',
+      path: 'logo.png',
+      wholeFile: true,
+      body: 'Too dark',
+      createdAt: new Date('2026-01-01T10:05:00Z'),
+      updatedAt: new Date('2026-01-01T10:06:00Z'),
+    };
+
+    // One was sent, the other was not.
+    function aReviewOfWholeFiles(): Review {
+      const { openRound, sentRounds, ...review } = aSentReview();
+      const comments = [aComment('comment-2'), wholeFile];
+
+      return {
+        ...review,
+        openRound: { ...openRound, comments },
+        sentRounds: sentRounds.map((round) => ({ ...round, comments })),
+      };
+    }
+
+    it('returns the review exactly as it was saved', async () => {
+      const { reviews } = openStorage();
+      await reviews.findOrCreate(TARGET, aReviewOfWholeFiles);
+
+      expect(await reviews.findById('review-1')).toStrictEqual(aReviewOfWholeFiles());
+    });
+
+    it('stores what Pairview 0.3.2 can read, with a note for the agent', async () => {
+      const path = createDatabasePath();
+      const { reviews } = openStorage(path);
+      await reviews.findOrCreate(TARGET, aReviewOfWholeFiles);
+      const database = new DatabaseSync(path);
+      onTestFinished(() => {
+        database.close();
+      });
+
+      const row = database.prepare('SELECT data FROM reviews').get();
+      const stored = JSON.parse(String(row?.data)) as Review;
+
+      const note = '(This comment is about the whole file, not a line.)';
+      const readable = { side: 'new', line: 1, codeLines: [note], body: 'Too dark' };
+      expect(stored.openRound.comments[1]).toMatchObject(readable);
+      expect(stored.sentRounds[0]?.comments[1]).toMatchObject(readable);
+    });
   });
 
   it('reads a review saved before approvals existed as not approved', async () => {

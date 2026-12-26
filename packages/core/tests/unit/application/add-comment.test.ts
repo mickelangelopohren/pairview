@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { AddCommentRequest } from '../../../src/index.js';
+import type { CommentPlace } from '../../../src/index.js';
 import { COMMENTED_AT, expectSuccess, TARGET } from '../../support/fixtures/review-fixtures.js';
 import { TestApp } from '../../support/helpers/test-app.js';
 
-const COMMENT: Omit<AddCommentRequest, 'reviewId' | 'roundId'> = {
+const COMMENT: CommentPlace & { readonly body: string } = {
   path: 'src/cart.ts',
   side: 'new',
   line: 12,
@@ -23,6 +23,18 @@ describe('addComment', () => {
 
     expect(commented.openRound.comments).toMatchObject([{ ...COMMENT, createdAt: COMMENTED_AT }]);
     expect(app.reviews.all).toEqual([commented]);
+  });
+
+  it('stores a comment on the whole file', async () => {
+    const app = new TestApp();
+    const { review } = expectSuccess(await app.openReview(TARGET));
+    const ids = { reviewId: review.id, roundId: review.openRound.id };
+    const comment = { path: 'logo.png', wholeFile: true, body: 'Too dark' } as const;
+
+    const { openRound } = expectSuccess(await app.addComment({ ...comment, ...ids }));
+
+    expect(openRound.comments).toMatchObject([comment]);
+    expect(openRound.comments[0]).not.toHaveProperty('line');
   });
 
   it('gives each comment its own id', async () => {
