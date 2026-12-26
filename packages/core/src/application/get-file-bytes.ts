@@ -20,8 +20,8 @@ export interface GetFileBytesRequest extends LoadedReviewIds {
   readonly mode: ComparisonMode;
 }
 
-// The versions of a file that is not text. One is null when the file did not exist, or when its
-// bytes can no longer be read: snapshots keep only text (ADR-010).
+// One is null when the file did not exist, or when its bytes can no longer be read: snapshots keep
+// only text (ADR-010).
 export interface FileBytes {
   readonly oldBytes: Uint8Array | null;
   readonly newBytes: Uint8Array | null;
@@ -42,7 +42,7 @@ export function createGetFileBytes(dependencies: GetFileBytesDependencies): GetF
     if (!existed(comparison)) return fail('file-not-found');
 
     async function readBytes(version: FileVersion | null): Promise<Uint8Array | null> {
-      if (version?.text !== null) return null;
+      if (version === null) return null;
 
       const { contentHash } = version;
 

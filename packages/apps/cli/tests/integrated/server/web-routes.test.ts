@@ -42,6 +42,15 @@ describe('web routes', () => {
     expect(response.headers.get('content-security-policy')).toContain("default-src 'self'");
   });
 
+  it('shows no other address in a frame', async () => {
+    const app = await TestApp.start({ webFolder: createWebFolder() });
+
+    const response = await fetch(app.origin);
+    const rules = response.headers.get('content-security-policy')?.split('; ');
+
+    expect(rules).toContain('frame-src blob:');
+  });
+
   it.each(['/../secret.txt', '/%2e%2e/secret.txt', '/..%2fsecret.txt', '/missing.js'])(
     'serves nothing else: %s',
     async (path) => {

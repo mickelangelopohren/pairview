@@ -2,7 +2,7 @@ import { memo, useRef, useState, type ReactElement } from 'react';
 import { formatCount } from '../common/format.js';
 import { Icon } from '../common/icon.js';
 import { Segmented, type SegmentedOption } from '../common/segmented.js';
-import { canPreview } from '../preview/can-preview.js';
+import { canPreview, hasCode } from '../preview/can-preview.js';
 import { confirmLosingDraft } from '../review/confirm-losing-draft.js';
 import { measureDistance } from '../review/files-pane.js';
 import type { ChangedFile } from '../review/review-session.js';
@@ -89,7 +89,9 @@ export const FileCard = memo(function FileCard(props: FileCardProps): ReactEleme
         <span className="counts">
           <ins>+{addedLines}</ins> <del>−{removedLines}</del>
         </span>
-        <Segmented label="Show as" value={mode} options={listModes(file)} onChange={changeMode} />
+        {hasCode(path) && (
+          <Segmented label="Show as" value={mode} options={listModes(file)} onChange={changeMode} />
+        )}
         {!ended && (
           <button
             type="button"

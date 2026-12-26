@@ -2,13 +2,12 @@ import type { FileDiffResponse } from '@pairview/shared';
 import { useState, type ReactElement, type SyntheticEvent } from 'react';
 import { Loading } from '../common/loading.js';
 import type { FileSource } from '../file/file-source.js';
+import { STATUS_LABELS } from './status-labels.js';
 import { useImageAddresses } from './use-image-addresses.js';
 
 interface ImagePreviewProps {
   readonly diff: FileDiffResponse;
   readonly source: FileSource;
-  // False to show only the file as it is now.
-  readonly showsOld: boolean;
 }
 
 interface PictureProps {
@@ -18,14 +17,7 @@ interface PictureProps {
 
 type PictureState = 'loading' | 'shown' | 'failed';
 
-const STATUS_LABELS = Object.freeze({
-  added: 'New',
-  modified: 'Replaced',
-  deleted: 'Deleted',
-  unchanged: 'Unchanged',
-});
-
-export function ImagePreview({ diff, source, showsOld }: ImagePreviewProps): ReactElement {
+export function ImagePreview({ diff, source }: ImagePreviewProps): ReactElement {
   const { addresses, error } = useImageAddresses(diff, source);
 
   if (error !== null) return <p className="file-message error">{error}</p>;
@@ -35,7 +27,9 @@ export function ImagePreview({ diff, source, showsOld }: ImagePreviewProps): Rea
   const { oldAddress, newAddress } = addresses;
   const status = STATUS_LABELS[diff.status];
   const isDeleted = diff.status === 'deleted';
-  const hasBoth = diff.status === 'modified' && showsOld && oldAddress !== null;
+  // An old version that is text only stands for the image, such as a Git LFS pointer.
+  const oldIsImage = !diff.binary || diff.oldLines.length === 0;
+  const hasBoth = diff.status === 'modified' && oldIsImage && oldAddress !== null;
   const address = isDeleted ? oldAddress : newAddress;
 
   return (

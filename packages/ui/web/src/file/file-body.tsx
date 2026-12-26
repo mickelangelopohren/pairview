@@ -1,8 +1,9 @@
 import type { FileDiffResponse } from '@pairview/shared';
 import { useMemo, useState, type CSSProperties, type ReactElement } from 'react';
-import { isImage } from '../preview/can-preview.js';
+import { isImage, isPdf } from '../preview/can-preview.js';
 import { ImagePreview } from '../preview/image-preview.js';
 import { LazyMarkdownPreview } from '../preview/lazy-markdown-preview.js';
+import { PdfPreview } from '../preview/pdf-preview.js';
 import { CodeView } from './code-view.js';
 import { CommentNote } from './comment-note.js';
 import type { FileMode, FileSource } from './file-source.js';
@@ -52,10 +53,13 @@ function LoadedBody({ file, source, mode, theme }: LoadedBodyProps): ReactElemen
   const isPreview = mode === 'preview';
   const codeMode = isPreview ? 'file' : mode;
   const placed = useMemo(() => placeComments(diff, comments, codeMode), [diff, comments, codeMode]);
-  const showsImage = isImage(diff.path) && (diff.binary || isPreview);
-  const message = showsImage ? null : describeMissingCode(diff, mode);
-  const isLarge = !showsImage && countRows(diff, mode) > LARGE_FILE_ROWS && !showsLarge;
-  const showsFile = message === null && !isLarge && !showsImage;
+  const isDrawing = isPreview && diff.newLines.length > 0;
+  const showsImage = isImage(diff.path) && (diff.binary || isDrawing);
+  const showsPdf = isPdf(diff.path);
+  const showsPicture = showsImage || showsPdf;
+  const message = showsPicture ? null : describeMissingCode(diff, mode);
+  const isLarge = !showsPicture && countRows(diff, mode) > LARGE_FILE_ROWS && !showsLarge;
+  const showsFile = message === null && !isLarge && !showsPicture;
   const showsPreview = showsFile && isPreview;
   const showsCode = showsFile && !isPreview;
   const commentsAbove = showsCode ? placed.above : comments;
@@ -80,7 +84,8 @@ function LoadedBody({ file, source, mode, theme }: LoadedBodyProps): ReactElemen
           </button>
         </p>
       )}
-      {showsImage && <ImagePreview diff={diff} source={source} showsOld={mode !== 'file'} />}
+      {showsImage && <ImagePreview diff={diff} source={source} />}
+      {showsPdf && <PdfPreview diff={diff} source={source} />}
       {showsPreview && <LazyMarkdownPreview diff={diff} comments={comments} theme={theme} />}
       {showsCode && (
         <CodeView
