@@ -101,6 +101,7 @@ export function createDiff(changes: Partial<FileDiffResponse> = {}): FileDiffRes
     path: 'a.ts',
     status: 'modified',
     binary: false,
+    encodingChanged: false,
     onlyEncodingChanged: false,
     hunks: [
       {

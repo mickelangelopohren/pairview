@@ -63,6 +63,36 @@ describe('readChangedFiles on the current branch', () => {
     expect(new Set(Object.values(onDisk))).toEqual(new Set(['olá coração']));
   });
 
+  it('reads files with a declared encoding as git commits them', async () => {
+    const encodings = [
+      'windows.txt working-tree-encoding=windows-1252',
+      'utf-16.txt working-tree-encoding=UTF-16',
+      'lines.txt text eol=crlf working-tree-encoding=windows-1252',
+      'wrong.txt working-tree-encoding=nonsense',
+    ];
+    const repo = createFeatureBranch({ '.gitattributes': encodings.join('\n') });
+    repo.write({
+      'windows.txt': Buffer.from('olá\n', 'latin1'),
+      'utf-16.txt': Buffer.from('\ufeffolá\n', 'utf16le'),
+      'lines.txt': Buffer.from('olá\r\n', 'latin1'),
+      'wrong.txt': Buffer.from('olá\n', 'latin1'),
+    });
+
+    const { files } = await readChanges(repo);
+    const encodingsByPath = files.map(({ path, version }) => [
+      path,
+      version?.text,
+      version === null ? null : new GitCli().findEncoding(version),
+    ]);
+
+    expect(encodingsByPath.sort()).toEqual([
+      ['lines.txt', 'olá\n', 'utf-8'],
+      ['utf-16.txt', 'olá\n', 'utf-8'],
+      ['windows.txt', 'olá\n', 'utf-8'],
+      ['wrong.txt', 'olá\n', 'older'],
+    ]);
+  });
+
   it('reads no version for deleted files', async () => {
     const repo = createFeatureBranch({ 'a.ts': 'a', 'b.ts': 'b' });
     repo.remove('a.ts');

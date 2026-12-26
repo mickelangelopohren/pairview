@@ -13,6 +13,7 @@ import {
   type ReviewTarget,
   type RootNotFound,
   type StoredFile,
+  type TextEncoding,
 } from '../../../src/index.js';
 
 export class FakeGit implements GitPort {
@@ -20,6 +21,7 @@ export class FakeGit implements GitPort {
   readonly projectsByRoot = new Map<string, readonly Project[]>();
   readonly refsByRepo = new Map<string, ProjectRefs>();
   readonly bytesByHash = new Map<string, Uint8Array>();
+  readonly encodingsByHash = new Map<string, TextEncoding>();
   private readonly filesByCommit = new Map<string, ReadonlyMap<string, FileVersion>>();
   private changedFiles: Result<ChangedFiles, CompareError> = succeed({
     baseCommit: 'base-commit',
@@ -50,6 +52,10 @@ export class FakeGit implements GitPort {
 
   readBytes({ contentHash }: StoredFile): Promise<Uint8Array | null> {
     return Promise.resolve(this.bytesByHash.get(contentHash) ?? null);
+  }
+
+  findEncoding({ contentHash }: FileVersion): TextEncoding {
+    return this.encodingsByHash.get(contentHash) ?? 'utf-8';
   }
 
   willReturn(changedFiles: ChangedFiles): void {

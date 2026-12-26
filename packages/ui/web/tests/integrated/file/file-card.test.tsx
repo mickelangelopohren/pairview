@@ -132,6 +132,21 @@ describe('FileCard', () => {
     });
   });
 
+  it('tells when the encoding of the file changed', async () => {
+    const getFileDiff = (): Promise<FileDiffResponse> =>
+      Promise.resolve(createDiff({ encodingChanged: true }));
+    const { screen } = await renderCard(createClient([createFile()], { getFileDiff }));
+
+    await expect.element(screen.getByText('encoding changed')).toBeVisible();
+  });
+
+  it('tells nothing about an encoding that did not change', async () => {
+    const { screen } = await renderCard(createClient());
+    await expect.element(screen.getByText('old two')).toBeVisible();
+
+    await expect.element(screen.getByText('encoding changed')).not.toBeInTheDocument();
+  });
+
   it('cannot mark a file of an ended review as viewed', async () => {
     const { screen } = await renderCard(createClient(), { ended: true });
 

@@ -3,6 +3,7 @@ import type { Project, ProjectRefs } from '../domain/project.js';
 import type { Result } from '../domain/result.js';
 import type { ReviewTarget } from '../domain/review.js';
 import type { ChangedFiles } from '../domain/snapshot.js';
+import type { TextEncoding } from '../domain/text-encoding.js';
 
 export type RootNotFound = 'root-not-found';
 export type RepoNotFound = 'repo-not-found';
@@ -29,4 +30,6 @@ export interface GitPort {
   readFilesAtCommit(files: CommitFiles): Promise<ReadonlyMap<string, FileVersion>>;
   // Null when this content is too large, or neither in the project's folder nor in git.
   readBytes(file: StoredFile): Promise<Uint8Array | null>;
+  // Null when the version is not text.
+  findEncoding(version: FileVersion): TextEncoding | null;
 }

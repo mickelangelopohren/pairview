@@ -12,7 +12,7 @@ export function createFileVersion(contentHash: string, bytes: Buffer): FileVersi
 }
 
 // UTF-16 comes first: most of it has NUL bytes, so it would count as binary.
-function readText(bytes: Buffer): string | null {
+export function readText(bytes: Buffer): string | null {
   const utf16Text = decodeUtf16(bytes);
 
   if (utf16Text !== null) return utf16Text;
