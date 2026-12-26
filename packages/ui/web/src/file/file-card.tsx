@@ -86,6 +86,11 @@ export const FileCard = memo(function FileCard(props: FileCardProps): ReactEleme
         <h2 title={path}>{path}</h2>
         {commentCount > 0 && <span className="pill">{formatCount(commentCount, 'comment')}</span>}
         <span className="pill">{status}</span>
+        {loading.file?.diff.encodingChanged === true && (
+          <span className="pill" title="The text of this file is now saved in another encoding">
+            encoding changed
+          </span>
+        )}
         <span className="counts">
           <ins>+{addedLines}</ins> <del>−{removedLines}</del>
         </span>

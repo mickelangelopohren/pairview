@@ -2,15 +2,15 @@ import type { FileVersion } from '@pairview/core';
 import { lstat, readFile, readlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isMissingFile } from './errors.js';
-import { createFileVersion, hashBlob, isBinary, MAX_TEXT_BYTES } from './file-content.js';
+import { createFileVersion, hashBlob, isBinary, MAX_TEXT_BYTES, readText } from './file-content.js';
 import type { GitConfig } from './git-environment.js';
-import { runGitText } from './run-git.js';
+import type { ConvertedPaths } from './git-filters.js';
+import { runGitText, tryGitText } from './run-git.js';
 
-export interface WorkingFolder {
+export interface WorkingFolder extends ConvertedPaths {
   readonly repoPath: string;
   readonly hashAlgorithm: string;
   readonly config: GitConfig;
-  readonly filteredPaths: ReadonlySet<string>;
 }
 
 export async function readWorkingFile(
@@ -54,7 +54,7 @@ async function readLargeFile(folder: WorkingFolder, path: string): Promise<FileV
 
 async function readRegularFile(folder: WorkingFolder, path: string): Promise<FileVersion> {
   const bytes = await readFile(join(folder.repoPath, path));
-  const committableBytes = await convertLineEndings(folder, path, bytes);
+  const committableBytes = await convertAsGitDoes(folder, path, bytes);
   const contentHash = hashBlob(committableBytes, folder.hashAlgorithm);
 
   if (folder.filteredPaths.has(path)) return { contentHash, text: null };
@@ -62,25 +62,41 @@ async function readRegularFile(folder: WorkingFolder, path: string): Promise<Fil
   return createFileVersion(contentHash, committableBytes);
 }
 
-// Git can be set to turn CRLF into LF when committing. Without doing the same here, every line of
-// such a file would look changed.
-async function convertLineEndings(
+// Git can be set to turn CRLF into LF, or another encoding into UTF-8, when committing. Without
+// doing the same here, lines of such a file that did not change would look changed.
+async function convertAsGitDoes(
   folder: WorkingFolder,
   path: string,
   bytes: Buffer,
 ): Promise<Buffer> {
-  const hasWindowsLineEndings = bytes.includes('\r\n') && !isBinary(bytes);
+  const conversions = listPossibleConversions(bytes, folder.encodedPaths.has(path));
 
-  if (!hasWindowsLineEndings) return bytes;
+  if (conversions.length === 0) return bytes;
 
-  const unixText = bytes.toString('latin1').replaceAll('\r\n', '\n');
-  const unixBytes = Buffer.from(unixText, 'latin1');
-  const committedHash = await runGitText(
+  const committedHash = await tryGitText(
     folder.repoPath,
     ['hash-object', '--stdin', `--path=${path}`],
     { input: bytes, config: folder.config },
   );
-  const isConverted = hashBlob(unixBytes, folder.hashAlgorithm) === committedHash;
+  const committed = conversions.find((converted) => {
+    return hashBlob(converted, folder.hashAlgorithm) === committedHash;
+  });
 
-  return isConverted ? unixBytes : bytes;
+  return committed ?? bytes;
+}
+
+function listPossibleConversions(bytes: Buffer, hasDeclaredEncoding: boolean): readonly Buffer[] {
+  const text = hasDeclaredEncoding ? readText(bytes) : null;
+
+  if (text !== null) return [Buffer.from(text), Buffer.from(useUnixLineEndings(text))];
+
+  const hasWindowsLineEndings = bytes.includes('\r\n') && !isBinary(bytes);
+
+  if (!hasWindowsLineEndings) return [];
+
+  return [Buffer.from(useUnixLineEndings(bytes.toString('latin1')), 'latin1')];
+}
+
+function useUnixLineEndings(text: string): string {
+  return text.replaceAll('\r\n', '\n');
 }

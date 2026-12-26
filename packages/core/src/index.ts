@@ -42,6 +42,7 @@ export type { DiffLine, FileStatus, Hunk } from './domain/diff.js';
 export type { FileComment } from './domain/file-comments.js';
 export type { ContentHash, FileState } from './domain/file-state.js';
 export type { FileVersion } from './domain/file-version.js';
+export type { TextEncoding } from './domain/text-encoding.js';
 export type { AlreadyDelivered, Listener, Listening, NotListening } from './domain/listening.js';
 export type { Project, ProjectRefs } from './domain/project.js';
 export { fail, succeed } from './domain/result.js';

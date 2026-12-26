@@ -3,12 +3,15 @@ import {
   getFileStatus,
   hasBinaryVersion,
   hasOnlyNewEncoding,
+  type FileComparison,
   type FileStatus,
   type Hunk,
 } from '../domain/diff.js';
 import { listFileComments, type FileComment } from '../domain/file-comments.js';
 import { splitLines } from '../domain/file-version.js';
 import { fail, succeed, type Result } from '../domain/result.js';
+import { isNewEncoding } from '../domain/text-encoding.js';
+import type { GitPort } from '../ports/git-port.js';
 import type { LineDiff } from '../ports/line-diff.js';
 import {
   compareFile,
@@ -36,6 +39,7 @@ export interface FileDiff {
   readonly path: string;
   readonly status: FileStatus;
   readonly binary: boolean;
+  readonly encodingChanged: boolean;
   readonly onlyEncodingChanged: boolean;
   readonly hunks: readonly Hunk[];
   readonly oldLines: readonly string[];
@@ -63,12 +67,14 @@ export function createGetFileDiff(dependencies: GetFileDiffDependencies): GetFil
     const status = getFileStatus(comparison);
     const binary = hasBinaryVersion(comparison);
     const onlyEncodingChanged = hasOnlyNewEncoding(comparison);
+    const encodingChanged = onlyEncodingChanged || hasNewEncoding(dependencies.git, comparison);
     const hunks = binary ? [] : dependencies.lineDiff.compare(oldLines, newLines);
 
     return succeed({
       path,
       status,
       binary,
+      encodingChanged,
       onlyEncodingChanged,
       hunks,
       oldLines,
@@ -76,4 +82,10 @@ export function createGetFileDiff(dependencies: GetFileDiffDependencies): GetFil
       comments,
     });
   };
+}
+
+function hasNewEncoding(git: GitPort, { oldVersion, newVersion }: FileComparison): boolean {
+  if (oldVersion === null || newVersion === null) return false;
+
+  return isNewEncoding(git.findEncoding(oldVersion), git.findEncoding(newVersion));
 }

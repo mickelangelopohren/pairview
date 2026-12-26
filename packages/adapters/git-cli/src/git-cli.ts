@@ -11,7 +11,9 @@ import type {
   ReviewTarget,
   RootNotFound,
   StoredFile,
+  TextEncoding,
 } from '@pairview/core';
+import { findEncoding } from './find-encoding.js';
 import { findProjects } from './find-projects.js';
 import { listRefs } from './list-refs.js';
 import { readBytes } from './read-bytes.js';
@@ -38,6 +40,10 @@ export class GitCli implements GitPort {
 
   readBytes(file: StoredFile): Promise<Uint8Array | null> {
     return readBytes(file);
+  }
+
+  findEncoding(version: FileVersion): TextEncoding | null {
+    return findEncoding(version);
   }
 
   // Not part of GitPort: only shells need it, to turn a working folder into a project path.

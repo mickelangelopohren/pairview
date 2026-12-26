@@ -7,7 +7,7 @@ import {
   type ReviewTarget,
   type SnapshotFile,
 } from '@pairview/core';
-import { disableFilters, findFilteredPaths } from './git-filters.js';
+import { disableFilters, findConvertedPaths } from './git-filters.js';
 import { readFilesAtCommit } from './read-files-at-commit.js';
 import { readWorkingFile, type WorkingFolder } from './read-working-file.js';
 import { findCurrentBranch, findMergeBase, isRepository, resolveCommit } from './repository.js';
@@ -95,8 +95,8 @@ async function readWorkingFiles(
   ]);
   const statuses = await listStatuses(repoPath, baseCommit, config);
   const { present, deleted } = sortWorkingPaths(statuses, untracked);
-  const filteredPaths = await findFilteredPaths(repoPath, [...present]);
-  const folder: WorkingFolder = { repoPath, hashAlgorithm, config, filteredPaths };
+  const convertedPaths = await findConvertedPaths(repoPath, [...present]);
+  const folder: WorkingFolder = { repoPath, hashAlgorithm, config, ...convertedPaths };
 
   const files: SnapshotFile[] = [...deleted].map((path) => ({ path, version: null }));
 
