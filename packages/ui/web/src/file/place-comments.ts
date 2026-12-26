@@ -1,8 +1,8 @@
 import type { FileDiffResponse } from '@pairview/shared';
-import type { CodeMode, FileComment } from './file-source.js';
+import type { CodeMode, FileComment, LineFileComment } from './file-source.js';
 
 export interface LineComments {
-  readonly data: readonly FileComment[];
+  readonly data: readonly LineFileComment[];
   // git-diff-view highlights from this line to the one that has the comments.
   readonly fromLine: number;
 }
@@ -21,23 +21,28 @@ export function placeComments(
   mode: CodeMode,
 ): PlacedComments {
   const visibleLines = listVisibleLines(diff, mode);
-  const placeable = comments.filter((comment) => {
-    return !comment.outdated && visibleLines[comment.side].has(getLastLine(comment));
-  });
+
+  function isPlaceable(comment: FileComment): comment is LineFileComment {
+    if (comment.wholeFile || comment.outdated) return false;
+
+    return visibleLines[comment.side].has(getLastLine(comment));
+  }
+
+  const placeable = comments.filter(isPlaceable);
   const oldComments = placeable.filter((comment) => comment.side === 'old');
   const newComments = placeable.filter((comment) => comment.side === 'new');
 
   return {
     inline: { oldFile: groupByLine(oldComments), newFile: groupByLine(newComments) },
-    above: comments.filter((comment) => !placeable.includes(comment)),
+    above: comments.filter((comment) => !isPlaceable(comment)),
   };
 }
 
-export function getLastLine({ line, codeLines }: FileComment): number {
+export function getLastLine({ line, codeLines }: LineFileComment): number {
   return line + codeLines.length - 1;
 }
 
-function groupByLine(comments: readonly FileComment[]): CommentsByLine {
+function groupByLine(comments: readonly LineFileComment[]): CommentsByLine {
   const groups = Map.groupBy(comments, getLastLine);
   const entries = [...groups].map(([line, data]) => {
     const fromLine = Math.min(...data.map((comment) => comment.line));

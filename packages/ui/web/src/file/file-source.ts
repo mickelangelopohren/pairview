@@ -4,6 +4,7 @@ import type { Comparison } from '../review/review-session.js';
 export type CodeMode = 'diff' | 'file';
 export type FileMode = CodeMode | 'preview';
 export type FileComment = FileDiffResponse['comments'][number];
+export type LineFileComment = Exclude<FileComment, { readonly wholeFile: true }>;
 
 // Where a file's diff comes from. A new one means the file must be loaded again.
 export interface FileSource {

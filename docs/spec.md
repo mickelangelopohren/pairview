@@ -41,7 +41,7 @@ v0.1 is the local CLI shell, good enough for daily use. The other shells come af
 | Refresh diff    | Re-read the files without losing comments or viewed state.                                                                                                                                                                                       |
 | Send review     | Register the round for the AI to read: its comments plus a snapshot of the files. The round becomes read-only and the next one opens. Never creates a commit.                                                                                    |
 | Rounds          | Round 2+ shows only what changed since the last snapshot, with a toggle to switch between "since last round" and "full comparison" at any time. The choice is remembered per review.                                                             |
-| Copy for agent  | Copy the comments of the last sent round as Markdown, grouped by file, with each line number and its code.                                                                                                                                       |
+| Copy for agent  | Copy the comments of the last sent round as Markdown, grouped by file, with each line number and its code, or "Whole file".                                                                                                                      |
 | Themes          | UI theme (dark / light) and a separate code theme ("match page" or a Shiki theme).                                                                                                                                                               |
 
 ### Later
@@ -60,12 +60,12 @@ A Review belongs to one repo and one base/head pair; it holds Rounds, and each R
 | --------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Review    | id, repoPath, baseRef, headRef, createdAt, status (active / ended), endedAt, approval                | At most one active Review per (repoPath, baseRef, headRef). Reopening the pair resumes the active one, or creates a new one if there is none. An ended Review is never reopened. `approval` holds what the user wrote when approving; null when the Review ended without an approval (ADR-006).                   |
 | Round     | id, number, status (open / sent), baseSnapshotId, startedAt, comments; once sent: snapshotId, sentAt | `baseSnapshotId` is where the round starts; null in round 1, which starts at the base branch. `snapshotId` is saved by "Send review".                                                                                                                                                                             |
-| Comment   | id, path, side (old / new), line, codeLines, body, createdAt, updatedAt                              | Covers one or more lines, starting at `line`. `codeLines` = their text when commented, used to detect outdated comments. Status (open / replied / resolved) arrives in v0.2.                                                                                                                                      |
+| Comment   | id, path, side (old / new), line, codeLines, body, createdAt, updatedAt                              | Covers one or more lines, starting at `line`. `codeLines` = their text when commented, used to detect outdated comments. A comment on the whole file has `wholeFile: true` and no side, line or codeLines. Status (open / replied / resolved) arrives in v0.2.                                                    |
 | FileState | path, viewedContentHash                                                                              | Exists only for files marked as viewed. A null hash means the file was viewed as deleted.                                                                                                                                                                                                                         |
 | Snapshot  | id, files that differ from the base branch, with their content                                       | The files as the developer saw them when sending the review. Kept by Pairview, never in git.                                                                                                                                                                                                                      |
 | Listening | reviewId, sessionId, agentPid, startedAt, stoppedAt, deliveredRoundIds                               | An agent session waiting for the rounds sent in one Review. `agentPid` may be recorded after the start, since some agents change the session id while the process goes on. Kept after it stops, so a session that reconnects gets the rounds sent meanwhile. Agent-neutral; each agent gets an adapter (ADR-005). |
 
-Value objects (no identity): `ReviewTarget` (repoPath, baseRef, headRef), `FileVersion` (contentHash, text), `FileDiff` (path, status, binary, hunks, oldLines, newLines, comments), `Hunk`, `DiffLine` (kind, oldLine, newLine, text), `LineRange` (path, side, line, codeLines).
+Value objects (no identity): `ReviewTarget` (repoPath, baseRef, headRef), `FileVersion` (contentHash, text), `FileDiff` (path, status, binary, hunks, oldLines, newLines, comments), `Hunk`, `DiffLine` (kind, oldLine, newLine, text), `LineRange` (path, side, line, codeLines), `WholeFile` (path, wholeFile).
 
 ### Invariants
 
@@ -73,7 +73,7 @@ Value objects (no identity): `ReviewTarget` (repoPath, baseRef, headRef), `FileV
 2. Comments are added, edited or deleted only in the open Round of an active Review; sent Rounds and ended Reviews are read-only. A Comment cannot be blank.
 3. Round 1 compares `merge-base(base, head)` with the current files. Round N+1 compares Round N's snapshot with the current files. No commit is needed between rounds.
 4. Sending a review snapshots the files as last loaded on screen, so edits the developer has not seen appear in the next Round, which opens immediately.
-5. A Comment whose `codeLines` no longer match the current text of those lines is shown as outdated, never silently moved or dropped.
+5. A Comment whose `codeLines` no longer match the current text of those lines is shown as outdated, never silently moved or dropped. One on the whole file is never outdated.
 6. A file shows as viewed only while its current content hash equals `viewedContentHash`.
 7. Pairview never changes git: no commits, branches, staging, stashes or fetches, and nothing written inside `.git`.
 8. Reviews, comments and snapshots are stored in the user config folder, never inside the reviewed project, so they cannot be committed.
@@ -87,32 +87,32 @@ The core exposes use cases to the shells and depends only on driven ports; every
 
 ### Use cases (`core/application`)
 
-| Use case                    | Input                                     | Output                                                                                                                        |
-| --------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| listProjects                | rootDir                                   | repos found under rootDir, each with its last edit and whether it has changes                                                 |
-| listRefs                    | repoPath                                  | local and remote branches, current branch, default base (a local branch when there is no remote one)                          |
-| openReview                  | repoPath, baseRef, headRef                | the active Review (resumed, or created if there is none) + Snapshot of the files on screen                                    |
-| refreshReview               | reviewId                                  | Review + new Snapshot of the files on screen                                                                                  |
-| getChangedFiles             | reviewId, snapshotId, mode (round / full) | summaries of changed files, and of those with comments unsent or sent in the last round                                       |
-| getFileDiff                 | reviewId, snapshotId, path, mode          | FileDiff with hunks + comments of every round on it                                                                           |
-| getFileContent              | reviewId, snapshotId, path                | full file as loaded + comments of every round on it                                                                           |
-| setViewed                   | reviewId, path, viewed, contentHash       | updated Review                                                                                                                |
-| addComment                  | reviewId, roundId, LineRange, body        | updated Review                                                                                                                |
-| editComment / deleteComment | reviewId, commentId, body (edit only)     | updated Review                                                                                                                |
-| sendReview                  | reviewId, roundId, snapshotId             | Review with the sent Round + new open Round                                                                                   |
-| exportForAgent              | reviewId, roundId? (default: last sent)   | Markdown text of the round's comments                                                                                         |
-| findReview                  | reviewId                                  | the Review, or `review-not-found`                                                                                             |
-| listReviews                 | repoPath                                  | the project's reviews, active and ended, last sent first, with their sent rounds                                              |
-| endReview                   | reviewId, allowUnsentComments             | the ended Review, or `unsent-comments` when its open Round has comments and `allowUnsentComments` is false                    |
-| approveReview               | reviewId, message, allowUnsentComments    | the ended Review with its approval, or `unsent-comments` as in endReview                                                      |
-| findLastApproval            | repoPath                                  | what the user wrote the last time they approved a review of the project, or none                                              |
-| startListening              | reviewId, sessionId, agentPid?            | the Listening; the session takes over the Review and stops listening to any other                                             |
-| stopListening               | sessionId, agentPid?                      | the stopped Listening, or `not-listening` when the session no longer listens                                                  |
-| recordAgentPid              | sessionId, agentPid                       | the Listening with the agent pid of its session                                                                               |
-| startReviewSession          | repoPath, baseRef?, headRef?, sessionId   | the active Review of the branches (or a new one) and its Listening; refs left out are the current branch and the default base |
-| endListenedReview           | sessionId, agentPid?, allowUnsentComments | endReview on the Review the session listens to, or `not-listening`                                                            |
-| takeApproval                | sessionId, agentPid?                      | the approval of the Review the session listens to, which stops the Listening, or none; a Round not delivered yet goes first   |
-| takeUndeliveredRound        | sessionId, agentPid?                      | the next sent Round the session has not had, marked delivered, or none                                                        |
+| Use case                    | Input                                           | Output                                                                                                                        |
+| --------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| listProjects                | rootDir                                         | repos found under rootDir, each with its last edit and whether it has changes                                                 |
+| listRefs                    | repoPath                                        | local and remote branches, current branch, default base (a local branch when there is no remote one)                          |
+| openReview                  | repoPath, baseRef, headRef                      | the active Review (resumed, or created if there is none) + Snapshot of the files on screen                                    |
+| refreshReview               | reviewId                                        | Review + new Snapshot of the files on screen                                                                                  |
+| getChangedFiles             | reviewId, snapshotId, mode (round / full)       | summaries of changed files, and of those with comments unsent or sent in the last round                                       |
+| getFileDiff                 | reviewId, snapshotId, path, mode                | FileDiff with hunks + comments of every round on it                                                                           |
+| getFileContent              | reviewId, snapshotId, path                      | full file as loaded + comments of every round on it                                                                           |
+| setViewed                   | reviewId, path, viewed, contentHash             | updated Review                                                                                                                |
+| addComment                  | reviewId, roundId, LineRange or WholeFile, body | updated Review                                                                                                                |
+| editComment / deleteComment | reviewId, commentId, body (edit only)           | updated Review                                                                                                                |
+| sendReview                  | reviewId, roundId, snapshotId                   | Review with the sent Round + new open Round                                                                                   |
+| exportForAgent              | reviewId, roundId? (default: last sent)         | Markdown text of the round's comments                                                                                         |
+| findReview                  | reviewId                                        | the Review, or `review-not-found`                                                                                             |
+| listReviews                 | repoPath                                        | the project's reviews, active and ended, last sent first, with their sent rounds                                              |
+| endReview                   | reviewId, allowUnsentComments                   | the ended Review, or `unsent-comments` when its open Round has comments and `allowUnsentComments` is false                    |
+| approveReview               | reviewId, message, allowUnsentComments          | the ended Review with its approval, or `unsent-comments` as in endReview                                                      |
+| findLastApproval            | repoPath                                        | what the user wrote the last time they approved a review of the project, or none                                              |
+| startListening              | reviewId, sessionId, agentPid?                  | the Listening; the session takes over the Review and stops listening to any other                                             |
+| stopListening               | sessionId, agentPid?                            | the stopped Listening, or `not-listening` when the session no longer listens                                                  |
+| recordAgentPid              | sessionId, agentPid                             | the Listening with the agent pid of its session                                                                               |
+| startReviewSession          | repoPath, baseRef?, headRef?, sessionId         | the active Review of the branches (or a new one) and its Listening; refs left out are the current branch and the default base |
+| endListenedReview           | sessionId, agentPid?, allowUnsentComments       | endReview on the Review the session listens to, or `not-listening`                                                            |
+| takeApproval                | sessionId, agentPid?                            | the approval of the Review the session listens to, which stops the Listening, or none; a Round not delivered yet goes first   |
+| takeUndeliveredRound        | sessionId, agentPid?                            | the next sent Round the session has not had, marked delivered, or none                                                        |
 
 ### Driven ports (`core/ports`)
 

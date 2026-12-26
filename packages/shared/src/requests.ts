@@ -41,14 +41,23 @@ export const setViewedBody = z.discriminatedUnion('viewed', [
 ]);
 
 // Core decides whether a comment's body is blank.
-export const addCommentBody = z.strictObject({
-  roundId: id,
-  path: filePath,
-  side: diffSide,
-  line: z.int().min(1),
-  codeLines: z.array(z.string()).min(1),
-  body: z.string(),
-});
+export const addCommentBody = z.discriminatedUnion('wholeFile', [
+  z.strictObject({
+    wholeFile: z.literal(false).exactOptional(),
+    roundId: id,
+    path: filePath,
+    side: diffSide,
+    line: z.int().min(1),
+    codeLines: z.array(z.string()).min(1),
+    body: z.string(),
+  }),
+  z.strictObject({
+    wholeFile: z.literal(true),
+    roundId: id,
+    path: filePath,
+    body: z.string(),
+  }),
+]);
 export const editCommentBody = z.strictObject({ body: z.string() });
 
 export type ChangeFolderBody = z.infer<typeof changeFolderBody>;

@@ -95,18 +95,8 @@ export function createFakeBackend(files: readonly FakeFile[]): FakeBackend {
 
   function addComment(_: string, body: AddCommentBody): Promise<ReviewResponse> {
     commentCount++;
-    const { path, side, line, codeLines } = body;
     const id = `comment-${String(commentCount)}`;
-    const added = {
-      id,
-      path,
-      side,
-      line,
-      codeLines,
-      body: body.body,
-      createdAt: DATE,
-      updatedAt: DATE,
-    };
+    const added = { ...body, id, createdAt: DATE, updatedAt: DATE };
     changeOpenComments((comments) => [...comments, added]);
 
     return answer();

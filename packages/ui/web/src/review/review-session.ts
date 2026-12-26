@@ -15,7 +15,9 @@ import { sortLikeTree } from '../tree/build-tree.js';
 
 export type Comparison = ChangedFilesQuery['mode'];
 export type ChangedFile = ChangedFilesResponse[number];
-export type NewComment = Omit<AddCommentBody, 'roundId'>;
+// Omit alone would join the two kinds of comment into one.
+type WithoutRound<Body> = Body extends unknown ? Omit<Body, 'roundId'> : never;
+export type NewComment = WithoutRound<AddCommentBody>;
 export type EndingSettings = SettingsResponse;
 
 export interface LoadedReview {

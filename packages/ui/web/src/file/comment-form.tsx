@@ -1,9 +1,8 @@
 import { useState, type KeyboardEvent, type ReactElement } from 'react';
-import { formatLines } from '../common/format.js';
 
 interface CommentFormProps {
-  readonly firstLine: number;
-  readonly lastLine: number;
+  // What the comment is about, such as its lines.
+  readonly place: string;
   readonly action: string;
   readonly initialBody?: string;
   readonly onSave: (body: string) => Promise<boolean>;
@@ -11,7 +10,7 @@ interface CommentFormProps {
 }
 
 export function CommentForm(props: CommentFormProps): ReactElement {
-  const { firstLine, lastLine, action, initialBody = '', onSave, onCancel } = props;
+  const { place, action, initialBody = '', onSave, onCancel } = props;
   const [body, setBody] = useState(initialBody);
   const [isSaving, setIsSaving] = useState(false);
   const canSave = body.trim() !== '' && !isSaving;
@@ -31,7 +30,7 @@ export function CommentForm(props: CommentFormProps): ReactElement {
 
   return (
     <div className="note">
-      <small>{formatLines(firstLine, lastLine)}</small>
+      <small>{place}</small>
       <textarea
         autoFocus
         value={body}

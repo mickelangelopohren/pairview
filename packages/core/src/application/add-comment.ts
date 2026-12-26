@@ -1,4 +1,4 @@
-import type { LineRange } from '../domain/comment.js';
+import type { CommentPlace } from '../domain/comment.js';
 import type { Result } from '../domain/result.js';
 import { addComment, type AddCommentError } from '../domain/review-comments.js';
 import type { Review } from '../domain/review.js';
@@ -12,11 +12,13 @@ export interface AddCommentDependencies {
   readonly ids: IdGenerator;
 }
 
-export interface AddCommentRequest extends LineRange {
+interface CommentDetails {
   readonly reviewId: string;
   readonly roundId: string;
   readonly body: string;
 }
+
+export type AddCommentRequest = CommentPlace & CommentDetails;
 
 export type AddComment = (
   request: AddCommentRequest,

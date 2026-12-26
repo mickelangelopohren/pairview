@@ -58,6 +58,20 @@ describe('checkRequestPart', () => {
     expect(details).toMatchObject([{ field: 'codeLines.0' }]);
   });
 
+  it('refuses lines in a comment on the whole file', () => {
+    const { details } = errorOf(addCommentBody, { ...VALID_COMMENT, wholeFile: true }).response;
+
+    expect(details?.map(({ field }) => field)).toEqual(['side', 'line', 'codeLines']);
+  });
+
+  it('refuses a comment that is on no lines and not on the whole file', () => {
+    const comment = { roundId: 'round', path: 'greet.js', body: 'Rename this.' };
+
+    const { details } = errorOf(addCommentBody, comment).response;
+
+    expect(details?.map(({ field }) => field)).toEqual(['side', 'line', 'codeLines']);
+  });
+
   it('reports a rule on the whole request with an empty field', () => {
     const { details } = errorOf(changeSettingsBody, {}).response;
 

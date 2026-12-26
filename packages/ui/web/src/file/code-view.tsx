@@ -15,6 +15,7 @@ import { markChangedLines } from '../code/mark-changed-lines.js';
 import { markRangeEnds } from '../code/mark-range-ends.js';
 import { startSelecting } from '../code/select-lines.js';
 import { findLanguage } from '../highlight/languages.js';
+import { formatLines } from '../common/format.js';
 import { useReviewEnded } from '../review/review-ended-context.js';
 import { useSession } from '../review/session-context.js';
 import { CommentForm } from './comment-form.js';
@@ -124,8 +125,7 @@ export function CodeView(props: CodeViewProps): ReactElement {
     return (
       <CommentForm
         key={`${lineSide} ${String(firstLine)} ${String(lastLine)}`}
-        firstLine={firstLine}
-        lastLine={lastLine}
+        place={formatLines(firstLine, lastLine)}
         action="Add comment"
         onSave={save}
         onCancel={close}

@@ -1,7 +1,7 @@
 import type { FileDiffResponse } from '@pairview/shared';
 import { useMemo, useRef, useState, type ReactElement } from 'react';
 import { CommentNote } from '../file/comment-note.js';
-import type { FileComment } from '../file/file-source.js';
+import type { FileComment, LineFileComment } from '../file/file-source.js';
 import { confirmLosingDraft } from '../review/confirm-losing-draft.js';
 import { DiagramThemeContext, type DiagramTheme } from './diagram-theme-context.js';
 import { MarkdownPage } from './markdown-page.js';
@@ -70,8 +70,8 @@ export function MarkdownPreview({ diff, comments, theme }: MarkdownPreviewProps)
 }
 
 // The preview has no lines of the old version, nor lines that changed since the comment.
-function hasPlace({ side, outdated }: FileComment): boolean {
-  return side === 'new' && !outdated;
+function hasPlace(comment: FileComment): comment is LineFileComment {
+  return !comment.wholeFile && comment.side === 'new' && !comment.outdated;
 }
 
 function isSameRange(one: LineRange, other: LineRange | null): boolean {

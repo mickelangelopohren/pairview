@@ -1,3 +1,4 @@
+import type { LineRange } from '../../../src/domain/comment.js';
 import { addComment, type AddCommentInput } from '../../../src/domain/review-comments.js';
 import {
   approveReview,
@@ -31,7 +32,9 @@ export function aReview(): Review {
   });
 }
 
-export function aCommentInput(overrides: Partial<AddCommentInput> = {}): AddCommentInput {
+type LineCommentInput = Extract<AddCommentInput, LineRange>;
+
+export function aCommentInput(overrides: Partial<LineCommentInput> = {}): LineCommentInput {
   return {
     id: 'comment-1',
     roundId: 'round-1',

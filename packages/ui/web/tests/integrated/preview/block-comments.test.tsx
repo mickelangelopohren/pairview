@@ -6,7 +6,12 @@ import type { FileComment } from '../../../src/file/file-source.js';
 import { MarkdownPreview } from '../../../src/preview/markdown-preview.js';
 import { ReviewEndedContext } from '../../../src/review/review-ended-context.js';
 import { createFakeClient } from '../../support/fakes/fake-review-client.js';
-import { createComment, createDiff, createReview } from '../../support/fixtures/review-fixtures.js';
+import {
+  createComment,
+  createDiff,
+  createReview,
+  createWholeFileComment,
+} from '../../support/fixtures/review-fixtures.js';
 import { renderWithSession } from '../../support/helpers/render-with-session.js';
 import '../../../src/styles/base.css';
 import '../../../src/styles/preview.css';
@@ -416,6 +421,13 @@ describe('showing comments', () => {
 
     await expect.element(screen.getByText('Why?')).toBeVisible();
     expect(findTextBefore(screen)).toBe(textBefore);
+  });
+
+  it('shows a comment on the whole file above the page', async () => {
+    const screen = await renderPreview(['# Title'], { comments: [createWholeFileComment()] });
+
+    await expect.element(screen.getByText('Split this file')).toBeVisible();
+    expect(screen.container.querySelector('.markdown .note')).toBeNull();
   });
 
   it('shows the comments of a file with nothing to read', async () => {

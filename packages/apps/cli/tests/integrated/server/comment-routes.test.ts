@@ -22,6 +22,24 @@ describe('comment routes', () => {
     expect(deleted).toMatchObject({ openRound: { comments: [] } });
   });
 
+  it('sends a comment on a whole file to the agent, also for a file with no text', async () => {
+    const app = await TestApp.start();
+    const opened = await app.openReview();
+    const { review } = opened;
+    const comment = { path: 'logo.png', wholeFile: true, body: 'Too dark' };
+
+    const commented = await app.callOk('POST', `/reviews/${review.id}/comments`, {
+      ...comment,
+      roundId: review.openRound.id,
+    });
+    await app.send(opened);
+    const exported = await app.call('GET', `/reviews/${review.id}/export`);
+
+    expect(commented).toMatchObject({ openRound: { comments: [comment] } });
+    expect(JSON.stringify(exported.body)).toContain('Whole file');
+    expect(JSON.stringify(exported.body)).toContain('Too dark');
+  });
+
   it('refuses to change a comment that was sent', async () => {
     const app = await TestApp.start();
     const opened = await app.openReview();

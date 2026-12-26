@@ -6,7 +6,11 @@ import { CommentNote } from '../../../src/file/comment-note.js';
 import { ReviewEndedContext } from '../../../src/review/review-ended-context.js';
 import type { FileComment } from '../../../src/file/file-source.js';
 import { createFakeClient } from '../../support/fakes/fake-review-client.js';
-import { createComment, createReview } from '../../support/fixtures/review-fixtures.js';
+import {
+  createComment,
+  createReview,
+  createWholeFileComment,
+} from '../../support/fixtures/review-fixtures.js';
 import {
   renderWithSession,
   type SessionScreen,
@@ -45,6 +49,23 @@ describe('CommentNote', () => {
     const { screen } = await renderNote(comment);
 
     await expect.element(screen.getByText('Lines 2 to 4')).toBeVisible();
+  });
+
+  it('says when the comment is on the whole file, which has no code to show', async () => {
+    const { screen } = await renderNote(createWholeFileComment(), createFakeClient(), true);
+
+    await expect.element(screen.getByText('Whole file')).toBeVisible();
+    await expect.element(screen.getByText('Split this file')).toBeVisible();
+    expect(screen.container.querySelector('pre')).toBeNull();
+  });
+
+  it('edits a comment on the whole file', async () => {
+    const { screen } = await renderNote(createWholeFileComment());
+
+    await screen.getByRole('button', { name: 'Edit' }).click();
+
+    await expect.element(screen.getByText('Whole file')).toBeVisible();
+    await expect.element(screen.getByLabelText('Comment')).toHaveValue('Split this file');
   });
 
   it('says when the comment is on the old version', async () => {
