@@ -9,6 +9,7 @@ import {
   createFindLastApproval,
   createFindReview,
   createGetChangedFiles,
+  createGetFileBytes,
   createGetFileContent,
   createGetFileDiff,
   createHasActiveReview,
@@ -35,6 +36,7 @@ import {
   type FindLastApproval,
   type FindReview,
   type GetChangedFiles,
+  type GetFileBytes,
   type GetFileContent,
   type GetFileDiff,
   type HasActiveReview,
@@ -85,6 +87,7 @@ export class TestApp {
   readonly listReviews: ListReviews = createListReviews(this);
   readonly getChangedFiles: GetChangedFiles = createGetChangedFiles(this);
   readonly getFileDiff: GetFileDiff = createGetFileDiff(this);
+  readonly getFileBytes: GetFileBytes = createGetFileBytes(this);
   readonly getFileContent: GetFileContent = createGetFileContent(this);
   readonly exportForAgent: ExportForAgent = createExportForAgent(this);
   readonly findReview: FindReview = createFindReview(this);

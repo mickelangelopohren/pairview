@@ -1,7 +1,7 @@
 import {
+  existed,
   getFileStatus,
   hasBinaryVersion,
-  type FileComparison,
   type FileStatus,
   type Hunk,
 } from '../domain/diff.js';
@@ -64,8 +64,4 @@ export function createGetFileDiff(dependencies: GetFileDiffDependencies): GetFil
 
     return succeed({ path, status, binary, hunks, oldLines, newLines, comments });
   };
-}
-
-function existed({ oldVersion, newVersion }: FileComparison): boolean {
-  return oldVersion !== null || newVersion !== null;
 }

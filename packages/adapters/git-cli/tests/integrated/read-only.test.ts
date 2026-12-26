@@ -27,6 +27,8 @@ describe('read-only access', () => {
     await readChanges(repo);
     await readChanges(repo, 'feature', 'main');
     await git.readFilesAtCommit({ repoPath: repo.path, commit, paths: ['a.ts'] });
+    const contentHash = repo.git('rev-parse', `${commit}:a.ts`);
+    await git.readBytes({ repoPath: repo.path, path: 'a.ts', contentHash });
 
     expect(repo.fingerprintGitFolder()).toEqual(before);
   });

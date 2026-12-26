@@ -1,9 +1,14 @@
-import type { FileDiffResponse } from '@pairview/shared';
+import type { FileBytesResponse, FileDiffResponse } from '@pairview/shared';
 import { describe, expect, it } from 'vitest';
+import { ClientContext } from '../../../src/client/client-context.js';
 import { FileBody } from '../../../src/file/file-body.js';
 import type { FileComment, FileMode } from '../../../src/file/file-source.js';
 import { createFakeClient } from '../../support/fakes/fake-review-client.js';
-import { createComment, createDiff } from '../../support/fixtures/review-fixtures.js';
+import {
+  createComment,
+  createDiff,
+  createWholeFileComment,
+} from '../../support/fixtures/review-fixtures.js';
 import {
   renderWithSession,
   type SessionScreen,
@@ -18,20 +23,32 @@ interface BodyOptions {
 }
 
 const LARGE_FILE_ROWS = 3000;
+const SOURCE = Object.freeze({
+  reviewId: 'review-1',
+  snapshotId: 'snapshot-1',
+  comparison: 'full',
+} as const);
 const LOADING = '.file-loading';
+
+function getFileBytes(): Promise<FileBytesResponse> {
+  return Promise.resolve({ oldBytes: null, newBytes: null });
+}
 
 function renderBody(options: BodyOptions = {}): Promise<SessionScreen> {
   const { diff = createDiff(), comments = [], error = null, expectedRows = 2 } = options;
   const loaded = diff === null ? null : { diff, comments, highlighter: null };
 
   return renderWithSession(createFakeClient(), () => (
-    <FileBody
-      loaded={loaded}
-      error={error}
-      expectedRows={expectedRows}
-      mode={options.mode ?? 'diff'}
-      theme="dark"
-    />
+    <ClientContext value={createFakeClient({ getFileBytes })}>
+      <FileBody
+        loaded={loaded}
+        error={error}
+        expectedRows={expectedRows}
+        source={SOURCE}
+        mode={options.mode ?? 'diff'}
+        theme="dark"
+      />
+    </ClientContext>
   ));
 }
 
@@ -152,5 +169,38 @@ describe('FileBody', () => {
     await screen.getByRole('button', { name: 'Show it' }).click();
 
     await expect.element(screen.getByText('line 1', { exact: true })).toBeVisible();
+  });
+
+  describe('of an image', () => {
+    const newLines = ['<svg xmlns="http://www.w3.org/2000/svg" width="22" height="10"/>'];
+    const image = createDiff({ path: 'logo.png', binary: true, hunks: [], newLines: [] });
+
+    it.each(['diff', 'file'] as const)('shows the image itself as %s', async (mode) => {
+      const { screen } = await renderBody({ diff: image, mode });
+
+      await expect.element(screen.getByText(/^Replaced\./)).toBeVisible();
+      await expect.element(screen.getByText(/not a text file/)).not.toBeInTheDocument();
+    });
+
+    it('shows the comments on the whole file', async () => {
+      const { screen } = await renderBody({ diff: image, comments: [createWholeFileComment()] });
+
+      await expect.element(screen.getByText('Split this file')).toBeVisible();
+    });
+
+    it('shows an SVG image as code, and drawn in the preview', async () => {
+      const diff = createDiff({ path: 'logo.svg', newLines });
+      const { screen } = await renderBody({ diff, mode: 'diff' });
+      await expect.element(screen.getByText('old two')).toBeVisible();
+
+      const preview = await renderBody({ diff, mode: 'preview' });
+      await expect.element(preview.screen.getByText('22 × 10')).toBeVisible();
+    });
+
+    it('still says that other files are not text', async () => {
+      const { screen } = await renderBody({ diff: { ...image, path: 'data.bin' } });
+
+      await expect.element(screen.getByText(/not a text file/)).toBeVisible();
+    });
   });
 });

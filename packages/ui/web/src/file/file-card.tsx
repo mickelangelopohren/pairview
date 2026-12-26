@@ -111,6 +111,7 @@ export const FileCard = memo(function FileCard(props: FileCardProps): ReactEleme
         <FileBody
           loaded={loading.file}
           error={loading.error}
+          source={source}
           expectedRows={addedLines + removedLines}
           mode={mode}
           theme={theme}

@@ -5,6 +5,8 @@ import type {
   ChangeSettingsBody,
   ChangedFilesResponse,
   EndReviewBody,
+  FileBytesQuery,
+  FileBytesResponse,
   FileDiffQuery,
   FileDiffResponse,
   LastApprovalResponse,
@@ -36,6 +38,7 @@ export interface ReviewClient {
   refreshReview(reviewId: string): Promise<LoadedReviewResponse>;
   getChangedFiles(reviewId: string, query: ChangedFilesQuery): Promise<ChangedFilesResponse>;
   getFileDiff(reviewId: string, query: FileDiffQuery): Promise<FileDiffResponse>;
+  getFileBytes(reviewId: string, query: FileBytesQuery): Promise<FileBytesResponse>;
   setViewed(reviewId: string, file: SetViewedBody): Promise<ReviewResponse>;
   addComment(reviewId: string, comment: AddCommentBody): Promise<ReviewResponse>;
   editComment(reviewId: string, commentId: string, body: string): Promise<ReviewResponse>;

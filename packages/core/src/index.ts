@@ -10,6 +10,7 @@ export * from './application/export-for-agent.js';
 export * from './application/find-last-approval.js';
 export * from './application/find-review.js';
 export * from './application/get-changed-files.js';
+export * from './application/get-file-bytes.js';
 export * from './application/get-file-content.js';
 export * from './application/get-file-diff.js';
 export * from './application/list-projects.js';
@@ -75,6 +76,7 @@ export type {
   GitPort,
   RepoNotFound,
   RootNotFound,
+  StoredFile,
 } from './ports/git-port.js';
 export type { IdGenerator } from './ports/id-generator.js';
 export type { LineDiff } from './ports/line-diff.js';

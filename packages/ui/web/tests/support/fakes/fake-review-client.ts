@@ -37,6 +37,7 @@ export function createFakeClient(changes: Partial<ReviewClient> = {}): ReviewCli
     refreshReview: () => Promise.resolve(loadReview(createReview())),
     getChangedFiles: () => Promise.resolve(files),
     getFileDiff: unused,
+    getFileBytes: unused,
     setViewed: () => Promise.resolve(createReview()),
     addComment: () => Promise.resolve(createReview()),
     editComment: unused,

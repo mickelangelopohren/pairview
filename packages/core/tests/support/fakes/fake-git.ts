@@ -12,12 +12,14 @@ import {
   type Result,
   type ReviewTarget,
   type RootNotFound,
+  type StoredFile,
 } from '../../../src/index.js';
 
 export class FakeGit implements GitPort {
   readonly comparedTargets: ReviewTarget[] = [];
   readonly projectsByRoot = new Map<string, readonly Project[]>();
   readonly refsByRepo = new Map<string, ProjectRefs>();
+  readonly bytesByHash = new Map<string, Uint8Array>();
   private readonly filesByCommit = new Map<string, ReadonlyMap<string, FileVersion>>();
   private changedFiles: Result<ChangedFiles, CompareError> = succeed({
     baseCommit: 'base-commit',
@@ -44,6 +46,10 @@ export class FakeGit implements GitPort {
     const files = [...(this.filesByCommit.get(commit) ?? [])];
     const requestedFiles = files.filter(([path]) => paths.includes(path));
     return Promise.resolve(new Map(requestedFiles));
+  }
+
+  readBytes({ contentHash }: StoredFile): Promise<Uint8Array | null> {
+    return Promise.resolve(this.bytesByHash.get(contentHash) ?? null);
   }
 
   willReturn(changedFiles: ChangedFiles): void {

@@ -32,8 +32,11 @@ export function createTempFolder(): string {
 }
 
 export class TempRepo {
-  constructor(readonly path = createTempFolder()) {
-    this.git('init', '--quiet', '--initial-branch=main');
+  constructor(
+    readonly path = createTempFolder(),
+    hashes: 'sha1' | 'sha256' = 'sha1',
+  ) {
+    this.git('init', '--quiet', '--initial-branch=main', `--object-format=${hashes}`);
     this.git('config', 'user.name', 'Test');
     this.git('config', 'user.email', 'test@example.com');
   }
