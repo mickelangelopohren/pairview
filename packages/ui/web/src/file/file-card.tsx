@@ -1,6 +1,7 @@
 import { memo, useRef, type ReactElement } from 'react';
 import { formatCount } from '../common/format.js';
-import { Segmented } from '../common/segmented.js';
+import { Segmented, type SegmentedOption } from '../common/segmented.js';
+import { canPreview } from '../preview/can-preview.js';
 import { confirmLosingDraft } from '../review/confirm-losing-draft.js';
 import { measureDistance } from '../review/files-pane.js';
 import type { ChangedFile } from '../review/review-session.js';
@@ -63,15 +64,7 @@ export const FileCard = memo(function FileCard(props: FileCardProps): ReactEleme
         <span className="counts">
           <ins>+{addedLines}</ins> <del>−{removedLines}</del>
         </span>
-        <Segmented
-          label="Show as"
-          value={mode}
-          options={[
-            { value: 'diff', label: 'Diff' },
-            { value: 'file', label: 'File', disabled: status === 'deleted' },
-          ]}
-          onChange={changeMode}
-        />
+        <Segmented label="Show as" value={mode} options={listModes(file)} onChange={changeMode} />
         <label className="viewed">
           <input type="checkbox" checked={viewed} disabled={ended} onChange={toggleViewed} /> Viewed
         </label>
@@ -88,3 +81,16 @@ export const FileCard = memo(function FileCard(props: FileCardProps): ReactEleme
     </section>
   );
 });
+
+// A deleted file has no new version to show.
+function listModes({ path, status }: ChangedFile): readonly SegmentedOption<FileMode>[] {
+  const disabled = status === 'deleted';
+  const codeModes = [
+    { value: 'diff', label: 'Diff' },
+    { value: 'file', label: 'File', disabled },
+  ] as const;
+
+  if (!canPreview(path)) return codeModes;
+
+  return [...codeModes, { value: 'preview', label: 'Preview', disabled }];
+}

@@ -1,5 +1,5 @@
 import type { FileDiffResponse } from '@pairview/shared';
-import type { FileComment, FileMode } from './file-source.js';
+import type { CodeMode, FileComment } from './file-source.js';
 
 export interface LineComments {
   readonly data: readonly FileComment[];
@@ -18,7 +18,7 @@ export interface PlacedComments {
 export function placeComments(
   diff: FileDiffResponse,
   comments: readonly FileComment[],
-  mode: FileMode,
+  mode: CodeMode,
 ): PlacedComments {
   const visibleLines = listVisibleLines(diff, mode);
   const placeable = comments.filter((comment) => {
@@ -50,7 +50,7 @@ function groupByLine(comments: readonly FileComment[]): CommentsByLine {
 
 function listVisibleLines(
   { hunks, newLines }: FileDiffResponse,
-  mode: FileMode,
+  mode: CodeMode,
 ): Readonly<Record<'old' | 'new', ReadonlySet<number>>> {
   if (mode === 'file') return { old: new Set(), new: new Set(newLines.map((_, i) => i + 1)) };
 

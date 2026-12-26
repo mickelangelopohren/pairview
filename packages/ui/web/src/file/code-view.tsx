@@ -19,7 +19,7 @@ import { useReviewEnded } from '../review/review-ended-context.js';
 import { useSession } from '../review/session-context.js';
 import { CommentForm } from './comment-form.js';
 import { CommentNote } from './comment-note.js';
-import type { FileComment, FileMode } from './file-source.js';
+import type { CodeMode, FileComment } from './file-source.js';
 import type { PlacedComments } from './place-comments.js';
 import { formatHunks, formatWholeFile } from './unified-text.js';
 
@@ -27,7 +27,7 @@ const FONT_SIZE = 12;
 
 interface CodeViewProps {
   readonly diff: FileDiffResponse;
-  readonly mode: FileMode;
+  readonly mode: CodeMode;
   readonly theme: 'dark' | 'light';
   readonly comments: PlacedComments['inline'];
   readonly highlighter: DiffFileHighlighter | null;
@@ -162,7 +162,7 @@ export function CodeView(props: CodeViewProps): ReactElement {
   );
 }
 
-function createViewData(diff: FileDiffResponse, mode: FileMode): ViewData {
+function createViewData(diff: FileDiffResponse, mode: CodeMode): ViewData {
   const { path, hunks, oldLines, newLines } = diff;
   const fileLang = findLanguage(path);
   const oldContent = joinLines(mode === 'file' ? newLines : oldLines);

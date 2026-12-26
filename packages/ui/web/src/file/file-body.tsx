@@ -1,5 +1,6 @@
 import type { FileDiffResponse } from '@pairview/shared';
 import { useMemo, useState, type CSSProperties, type ReactElement } from 'react';
+import { LazyMarkdownPreview } from '../preview/lazy-markdown-preview.js';
 import { CodeView } from './code-view.js';
 import { CommentNote } from './comment-note.js';
 import type { FileMode } from './file-source.js';
@@ -45,10 +46,13 @@ export function FileBody(props: FileBodyProps): ReactElement {
 function LoadedBody({ file, mode, theme }: LoadedBodyProps): ReactElement {
   const { diff, comments, highlighter } = file;
   const [showsLarge, setShowsLarge] = useState(false);
-  const placed = useMemo(() => placeComments(diff, comments, mode), [diff, comments, mode]);
+  const isPreview = mode === 'preview';
+  const codeMode = isPreview ? 'file' : mode;
+  const placed = useMemo(() => placeComments(diff, comments, codeMode), [diff, comments, codeMode]);
   const message = describeMissingCode(diff, mode);
   const isLarge = countRows(diff, mode) > LARGE_FILE_ROWS && !showsLarge;
-  const notShown = message !== null || isLarge ? comments : placed.above;
+  const showsCode = message === null && !isLarge && !isPreview;
+  const notShown = showsCode ? placed.above : comments;
 
   return (
     <>
@@ -69,11 +73,12 @@ function LoadedBody({ file, mode, theme }: LoadedBodyProps): ReactElement {
           </button>
         </p>
       )}
-      {message === null && !isLarge && (
+      {message === null && !isLarge && isPreview && <LazyMarkdownPreview diff={diff} />}
+      {showsCode && (
         <CodeView
-          key={mode}
+          key={codeMode}
           diff={diff}
-          mode={mode}
+          mode={codeMode}
           theme={theme}
           comments={placed.inline}
           highlighter={highlighter}
@@ -85,15 +90,15 @@ function LoadedBody({ file, mode, theme }: LoadedBodyProps): ReactElement {
 
 function describeMissingCode(diff: FileDiffResponse, mode: FileMode): string | null {
   if (diff.binary) return 'This is not a text file, so it cannot be shown.';
-  if (mode === 'file' && diff.newLines.length === 0) return 'This file is empty.';
-  if (mode === 'file' || diff.hunks.length > 0) return null;
+  if (mode !== 'diff' && diff.newLines.length === 0) return 'This file is empty.';
+  if (mode !== 'diff' || diff.hunks.length > 0) return null;
   if (diff.status === 'unchanged') return 'This file has no changes.';
 
   return 'No lines changed in this file.';
 }
 
 function countRows({ hunks, newLines }: FileDiffResponse, mode: FileMode): number {
-  if (mode === 'file') return newLines.length;
+  if (mode !== 'diff') return newLines.length;
 
   return hunks.reduce((total, hunk) => total + hunk.lines.length, 0);
 }

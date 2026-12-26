@@ -1,0 +1,206 @@
+import type { FileDiffResponse } from '@pairview/shared';
+import { describe, expect, it } from 'vitest';
+import { render, type RenderResult } from 'vitest-browser-react';
+import { MarkdownPreview } from '../../../src/preview/markdown-preview.js';
+import { createDiff } from '../../support/fixtures/review-fixtures.js';
+
+type Hunk = FileDiffResponse['hunks'][number];
+
+interface PreviewOptions {
+  readonly addedLines?: readonly number[];
+  readonly changedLines?: readonly number[];
+  readonly status?: FileDiffResponse['status'];
+}
+
+function renderPreview(
+  newLines: readonly string[],
+  options: PreviewOptions = {},
+): Promise<RenderResult> {
+  const { addedLines = [], changedLines = [], status = 'modified' } = options;
+  const added = addedLines.map((line) => createHunk(newLines, line, false));
+  const changed = changedLines.map((line) => createHunk(newLines, line, true));
+  const diff = createDiff({ path: 'a.md', status, newLines, hunks: [...added, ...changed] });
+
+  return render(<MarkdownPreview diff={diff} />);
+}
+
+function createHunk(newLines: readonly string[], newLine: number, replacesLine: boolean): Hunk {
+  const text = newLines[newLine - 1] ?? '';
+  const added = { kind: 'added', newLine, text } as const;
+  const removed = { kind: 'removed', oldLine: newLine, text: 'old' } as const;
+
+  return { lines: replacesLine ? [removed, added] : [added] };
+}
+
+function listMarked({ container }: RenderResult): readonly string[] {
+  const marked = [...container.querySelectorAll<HTMLElement>('[data-change]')];
+
+  return marked.map(({ tagName, dataset, textContent }) => {
+    return `${tagName} ${dataset.change ?? ''}: ${textContent.trim()}`;
+  });
+}
+
+describe('MarkdownPreview', () => {
+  it('shows the file as it reads', async () => {
+    const screen = await renderPreview([
+      '# Title',
+      '',
+      '- [x] Done',
+      '',
+      '| Field |',
+      '| ----- |',
+      '| email |',
+    ]);
+
+    await expect.element(screen.getByRole('heading', { name: 'Title' })).toBeVisible();
+    await expect.element(screen.getByRole('checkbox')).toBeChecked();
+    await expect.element(screen.getByRole('cell', { name: 'email' })).toBeVisible();
+  });
+
+  it('shows the settings at the start of a file as code', async () => {
+    const screen = await renderPreview(['---', 'name: review', '---', '# Title']);
+
+    expect(screen.container.querySelector('pre')?.textContent.trim()).toBe('name: review');
+  });
+
+  describe('marks what changed', () => {
+    it('marks new blocks as added and edited ones as changed', async () => {
+      const lines = ['# Title', '', 'Same', '', 'New', '', 'Edited'];
+      const screen = await renderPreview(lines, { addedLines: [5], changedLines: [7] });
+
+      expect(listMarked(screen)).toEqual(['P added: New', 'P changed: Edited']);
+    });
+
+    it('marks a block with only some new lines as changed', async () => {
+      const screen = await renderPreview(['Same', 'New'], { addedLines: [2] });
+
+      expect(listMarked(screen)).toEqual(['P changed: Same\nNew']);
+    });
+
+    it('marks a list item without the list below it', async () => {
+      const screen = await renderPreview(['- Parent', '  - Child'], { changedLines: [1] });
+
+      expect(listMarked(screen)).toEqual(['DIV changed: Parent']);
+    });
+
+    it('marks the text after a block in a list item', async () => {
+      const lines = ['- Before', '  ```', '  code', '  ```', '  **After** it'];
+      const screen = await renderPreview(lines, { addedLines: [5] });
+
+      expect(listMarked(screen)).toEqual(['DIV added: After it']);
+    });
+
+    it('marks a list item with a line break by its second line', async () => {
+      const lines = ['- **Same**', '  New', '  - Child'];
+      const screen = await renderPreview(lines, { addedLines: [2] });
+
+      expect(listMarked(screen)).toEqual(['DIV changed: Same\nNew']);
+    });
+
+    it('marks a list item below another without the one above it', async () => {
+      const screen = await renderPreview(['- Parent', '  - Child'], { changedLines: [2] });
+
+      expect(listMarked(screen)).toEqual(['DIV changed: Child']);
+    });
+
+    it('marks one row of a table', async () => {
+      const lines = ['| A |', '| - |', '| b |', '| c |'];
+      const screen = await renderPreview(lines, { addedLines: [4] });
+
+      expect(listMarked(screen)).toEqual(['TR added: c']);
+    });
+
+    it('marks a block inside HTML', async () => {
+      const lines = ['<details open>', '', 'Same', '', 'New', '', '</details>'];
+      const screen = await renderPreview(lines, { addedLines: [5] });
+
+      expect(listMarked(screen)).toEqual(['P added: New']);
+    });
+
+    it('keeps line numbers right after the settings at the start', async () => {
+      const lines = ['---', 'name: a', '---', 'Same', '', 'New'];
+      const screen = await renderPreview(lines, { addedLines: [6] });
+
+      expect(listMarked(screen)).toEqual(['P added: New']);
+    });
+
+    it('marks nothing in a new file', async () => {
+      const screen = await renderPreview(['New'], { addedLines: [1], status: 'added' });
+
+      expect(listMarked(screen)).toEqual([]);
+    });
+  });
+
+  describe('is safe with files from anyone', () => {
+    it('runs no code from the file', async () => {
+      const screen = await renderPreview([
+        '<script>window.name = "attacked"</script>',
+        '<img src="x" onerror="window.name = \'attacked\'">',
+        '<iframe srcdoc="<script>parent.name = 1</script>"></iframe>',
+        '',
+        '[Click](javascript:window.name=1)',
+        '',
+        'Safe',
+      ]);
+
+      await expect.element(screen.getByText('Safe')).toBeVisible();
+      expect(screen.container.querySelector('script, iframe, [onerror], a')).toBeNull();
+      expect(window.name).not.toBe('attacked');
+    });
+
+    it('does not let the file change how the page looks', async () => {
+      const screen = await renderPreview([
+        '<style>body { display: none }</style>',
+        '',
+        '<div class="toast" id="root" style="position: fixed">Text</div>',
+      ]);
+
+      await expect.element(screen.getByText('Text')).toBeVisible();
+      expect(screen.container.querySelector('style, [style], .toast, #root')).toBeNull();
+    });
+  });
+
+  describe('links and images', () => {
+    it('opens web links in another tab', async () => {
+      const screen = await renderPreview(['[Site](https://example.com)']);
+      const link = screen.getByRole('link', { name: 'Site' });
+
+      await expect.element(link).toHaveAttribute('target', '_blank');
+      await expect.element(link).toHaveAttribute('rel', 'noreferrer');
+    });
+
+    it.each(['docs/spec.md', '#title', '/etc/passwd'])(
+      'does not leave the review for %s',
+      async (address) => {
+        const screen = await renderPreview([`[Text](${address})`]);
+
+        await expect.element(screen.getByText('Text')).toBeVisible();
+        expect(screen.container.querySelector('a')).toBeNull();
+        expect(screen.container.querySelector('.local-link')).toHaveAttribute('title', address);
+      },
+    );
+
+    it('links to an image from the web instead of loading it', async () => {
+      const screen = await renderPreview(['![Logo](https://example.com/logo.png)']);
+      const link = screen.getByRole('link', { name: 'Image: Logo' });
+
+      await expect.element(link).toHaveAttribute('href', 'https://example.com/logo.png');
+      expect(screen.container.querySelector('img')).toBeNull();
+    });
+
+    it('shows the address of an image without a description', async () => {
+      const screen = await renderPreview(['![](docs/logo.png)']);
+
+      await expect.element(screen.getByText('Image: docs/logo.png')).toBeVisible();
+    });
+
+    it('keeps the link around an image', async () => {
+      const badge = '[![Build](https://example.com/badge.svg)](https://example.com/build)';
+      const screen = await renderPreview([badge]);
+      const links = [...screen.container.querySelectorAll('a')];
+
+      expect(links.map((link) => link.href)).toEqual(['https://example.com/build']);
+      await expect.element(screen.getByText('Image: Build')).toBeVisible();
+    });
+  });
+});
