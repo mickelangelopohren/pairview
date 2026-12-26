@@ -1,5 +1,6 @@
 import type { LoadedReviewResponse } from '@pairview/shared';
 import { describe, expect, it, vi } from 'vitest';
+import type { RenderResult } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 import { ClientError, PairviewClosedError } from '../../../src/client/client-error.js';
 import { createFakeBackend, type FakeFile } from '../../support/fakes/fake-review-backend.js';
@@ -112,6 +113,53 @@ describe('ReviewPage', () => {
       .element(screen.getByRole('button', { name: 'Since last round' }))
       .toHaveAttribute('aria-pressed', 'true');
     expect(backend.getReview().sentRounds[0]?.comments).toHaveLength(1);
+  });
+
+  describe('commenting on a whole file', () => {
+    async function startComment(): Promise<RenderResult> {
+      const screen = await renderReviewPage(createFakeBackend([CART_FILE]).client);
+      await screen.getByRole('button', { name: 'Comment', exact: true }).click();
+      await screen.getByLabelText('Comment').fill('Split this file');
+
+      return screen;
+    }
+
+    it('shows the comment at the start of the file, in every view', async () => {
+      const screen = await startComment();
+      await screen.getByRole('button', { name: 'Add comment' }).click();
+
+      await expect.element(screen.getByText('Split this file')).toBeVisible();
+      await expect.element(screen.getByText('1 comment')).toBeVisible();
+
+      await screen.getByRole('button', { name: 'File', exact: true }).click();
+      await expect.element(screen.getByText('Whole file')).toBeVisible();
+      await expect.element(screen.getByText('Split this file')).toBeVisible();
+    });
+
+    it.each(['File', 'Refresh'])('drops the draft with %s, once the user agrees', async (name) => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const screen = await startComment();
+      const button = screen.getByRole('button', { name, exact: true });
+
+      await button.click();
+      await expect.element(screen.getByLabelText('Comment')).toHaveValue('Split this file');
+
+      confirm.mockReturnValue(true);
+      await button.click();
+      await expect.element(screen.getByLabelText('Comment')).not.toBeInTheDocument();
+    });
+
+    it('does not bring a dropped draft back when a viewed file opens again', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const screen = await startComment();
+
+      await screen.getByLabelText('Viewed').click();
+      await expect.element(screen.getByLabelText('Viewed')).toBeChecked();
+      await screen.getByLabelText('Viewed').click();
+
+      await expect.element(screen.getByText('export const total = 0;')).toBeVisible();
+      await expect.element(screen.getByLabelText('Comment')).not.toBeInTheDocument();
+    });
   });
 
   it('shows comments of sent rounds as sent', async () => {

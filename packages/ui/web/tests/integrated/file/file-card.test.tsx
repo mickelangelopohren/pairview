@@ -1,6 +1,7 @@
 import type { ChangedFilesResponse, FileDiffResponse } from '@pairview/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { ClientContext } from '../../../src/client/client-context.js';
+import { ClientError } from '../../../src/client/client-error.js';
 import type { ReviewClient } from '../../../src/client/review-client.js';
 import { FileCard } from '../../../src/file/file-card.js';
 import type { FileMode } from '../../../src/file/file-source.js';
@@ -250,6 +251,99 @@ describe('FileCard', () => {
       await rendered.screen.getByRole('button', { name: 'File' }).click();
 
       expect(onChangeMode).toHaveBeenCalledExactlyOnceWith('a.ts', 'file');
+    });
+  });
+
+  describe('commenting on the whole file', () => {
+    async function startComment({ screen }: SessionScreen): Promise<void> {
+      await screen.getByRole('button', { name: 'Comment', exact: true }).click();
+    }
+
+    it('saves the comment and closes the form', async () => {
+      const addComment = vi.fn(() => Promise.resolve(createReview()));
+      const rendered = await renderCard(createClient(undefined, { addComment }));
+      const { screen } = rendered;
+
+      await startComment(rendered);
+      await expect.element(screen.getByText('Whole file')).toBeVisible();
+      await screen.getByLabelText('Comment').fill('Split this file');
+      await screen.getByRole('button', { name: 'Add comment' }).click();
+
+      await expect.element(screen.getByLabelText('Comment')).not.toBeInTheDocument();
+      expect(addComment).toHaveBeenCalledExactlyOnceWith('review-1', {
+        roundId: 'round-1',
+        path: 'a.ts',
+        wholeFile: true,
+        body: 'Split this file',
+      });
+    });
+
+    it('keeps the form and the text when saving fails', async () => {
+      const addComment = vi.fn(() => Promise.reject(new ClientError('Refused.')));
+      const rendered = await renderCard(createClient(undefined, { addComment }));
+      const { screen } = rendered;
+
+      await startComment(rendered);
+      await screen.getByLabelText('Comment').fill('Split this file');
+      await screen.getByRole('button', { name: 'Add comment' }).click();
+
+      await expect.poll(() => rendered.session.getState().error).toBe('Refused.');
+      await expect.element(screen.getByLabelText('Comment')).toHaveValue('Split this file');
+    });
+
+    it('closes the form on Cancel', async () => {
+      const rendered = await renderCard(createClient());
+      await startComment(rendered);
+
+      await rendered.screen.getByRole('button', { name: 'Cancel' }).click();
+
+      await expect.element(rendered.screen.getByLabelText('Comment')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['a file that is not text', { status: 'modified', binary: true } as const],
+      ['a deleted file', { status: 'deleted', newLines: [] } as const],
+    ])('works on %s', async (_, changes) => {
+      const diff = createDiff({ hunks: [], ...changes });
+      const getFileDiff = (): Promise<FileDiffResponse> => Promise.resolve(diff);
+      const files = [createFile({ status: changes.status })];
+      const rendered = await renderCard(createClient(files, { getFileDiff }));
+
+      await startComment(rendered);
+
+      await expect.element(rendered.screen.getByLabelText('Comment')).toBeVisible();
+    });
+
+    it('brings the form on the screen from the middle of a long file', async () => {
+      const getFileDiff = (): Promise<FileDiffResponse> => Promise.resolve(createTallDiff());
+      const rendered = await renderCard(createClient(undefined, { getFileDiff }));
+      const { screen } = rendered;
+      await expect.element(screen.getByText('line 1', { exact: true })).toBeVisible();
+      const card = getCard(rendered);
+      card.parentElement?.scrollTo(0, SCROLLED_PAST_START);
+
+      // A user click would first scroll the button into view, which is the case this test avoids.
+      card.querySelector<HTMLButtonElement>('.comment-on-file')?.click();
+
+      await expect.poll(() => measureDistance(card)).toBeCloseTo(0, 0);
+      await expect.element(screen.getByLabelText('Comment')).toHaveFocus();
+    });
+
+    it('is not possible in an ended review', async () => {
+      const { screen } = await renderCard(createClient(), { ended: true });
+      await expect.element(screen.getByText('old two')).toBeVisible();
+
+      const button = screen.getByRole('button', { name: 'Comment', exact: true });
+
+      await expect.element(button).not.toBeInTheDocument();
+    });
+
+    it('waits until a viewed file is open again', async () => {
+      const { screen } = await renderCard(createClient([createFile({ viewed: true })]));
+
+      const button = screen.getByRole('button', { name: 'Comment', exact: true });
+
+      await expect.element(button).toBeDisabled();
     });
   });
 

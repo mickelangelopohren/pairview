@@ -14,7 +14,7 @@ Review your agent's changes in **rounds**: leave inline comments, send the revie
 - File tree with A / M / D / R status and a viewed counter
 - Per-file diff or full file view, and a preview of Markdown files, Mermaid diagrams included, with the changed parts marked
 - "Viewed" checkbox that resets when the file changes
-- Inline comments on any diff line, or on the blocks and code lines of a Markdown preview
+- Inline comments on any diff line, on the blocks and code lines of a Markdown preview, or on a whole file
 - Review rounds: "since last round" or the full comparison
 - Claude Code plugin: each review you send reaches Claude, which fixes its comments
 - Copy a sent review as Markdown, for any other agent

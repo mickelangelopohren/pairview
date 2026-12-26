@@ -1,5 +1,6 @@
-import { memo, useRef, type ReactElement } from 'react';
+import { memo, useRef, useState, type ReactElement } from 'react';
 import { formatCount } from '../common/format.js';
+import { Icon } from '../common/icon.js';
 import { Segmented, type SegmentedOption } from '../common/segmented.js';
 import { canPreview } from '../preview/can-preview.js';
 import { confirmLosingDraft } from '../review/confirm-losing-draft.js';
@@ -11,6 +12,7 @@ import { FileBody } from './file-body.js';
 import { countComments, type FileMode, type FileSource } from './file-source.js';
 import { useFileDiff } from './use-file-diff.js';
 import { useNearScreen } from './use-near-screen.js';
+import { WholeFileComment } from './whole-file-comment.js';
 
 interface FileCardProps {
   readonly file: ChangedFile;
@@ -19,6 +21,12 @@ interface FileCardProps {
   readonly theme: 'dark' | 'light';
   readonly commentsKey: string;
   readonly onChangeMode: (path: string, mode: FileMode) => void;
+}
+
+// What was on the screen when the comment was started. Changing it discards the comment.
+interface CommentedView {
+  readonly source: FileSource;
+  readonly mode: FileMode;
 }
 
 export const FileCard = memo(function FileCard(props: FileCardProps): ReactElement {
@@ -30,6 +38,8 @@ export const FileCard = memo(function FileCard(props: FileCardProps): ReactEleme
   const isNear = useNearScreen(card);
   const loading = useFileDiff({ path, source, commentsKey, enabled: isNear && !viewed });
   const commentCount = countComments(commentsKey);
+  const [commentedView, setCommentedView] = useState<CommentedView | null>(null);
+  const isCommenting = commentedView?.source === source && commentedView.mode === mode;
 
   function canDiscard(): boolean {
     return card.current === null || confirmLosingDraft(card.current);
@@ -39,20 +49,35 @@ export const FileCard = memo(function FileCard(props: FileCardProps): ReactEleme
     if (canDiscard()) onChangeMode(path, newMode);
   }
 
-  // Closing a file scrolled past its start would leave the screen in the middle of another file.
-  function toggleViewed(): void {
-    if (!canDiscard()) return;
-
+  function returnToStart(): void {
     const element = card.current;
     const startIsHidden = element !== null && measureDistance(element) < 0;
 
-    void session.setViewed(file, !viewed);
-
-    if (!viewed && startIsHidden) {
+    if (startIsHidden) {
       requestAnimationFrame(() => {
         element.scrollIntoView();
       });
     }
+  }
+
+  // The form opens at the start of the file.
+  function startComment(): void {
+    setCommentedView({ source, mode });
+    returnToStart();
+  }
+
+  function closeComment(): void {
+    setCommentedView(null);
+  }
+
+  // Closing a file scrolled past its start would leave the screen in the middle of another file.
+  function toggleViewed(): void {
+    if (!canDiscard()) return;
+
+    closeComment();
+    void session.setViewed(file, !viewed);
+
+    if (!viewed) returnToStart();
   }
 
   return (
@@ -65,10 +90,23 @@ export const FileCard = memo(function FileCard(props: FileCardProps): ReactEleme
           <ins>+{addedLines}</ins> <del>−{removedLines}</del>
         </span>
         <Segmented label="Show as" value={mode} options={listModes(file)} onChange={changeMode} />
+        {!ended && (
+          <button
+            type="button"
+            className="comment-on-file"
+            title="Comment on the whole file"
+            disabled={viewed}
+            onClick={startComment}
+          >
+            <Icon name="comment" />
+            <span>Comment</span>
+          </button>
+        )}
         <label className="viewed">
           <input type="checkbox" checked={viewed} disabled={ended} onChange={toggleViewed} /> Viewed
         </label>
       </div>
+      {isCommenting && !ended && !viewed && <WholeFileComment path={path} onClose={closeComment} />}
       {!viewed && (
         <FileBody
           loaded={loading.file}

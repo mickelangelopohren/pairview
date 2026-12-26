@@ -4,6 +4,7 @@ const PATHS = Object.freeze({
   arrow: 'M3 8h10M9 4l4 4-4 4',
   check: 'M3 8.5l3.5 3.5L13 4.5',
   chevron: 'M4 6l4 4 4-4',
+  comment: 'M2.5 3h11v8H8l-3.5 2.8V11h-2z',
   cross: 'M4 4l8 8M12 4l-8 8',
   delete: 'M2.5 4h11M6 4V2.5h4V4M4 4l.6 9.5h6.8L12 4M6.7 7v4M9.3 7v4',
   edit: 'M3 13l.7-3 6.8-6.8a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2L6 12.3z',

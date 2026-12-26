@@ -104,7 +104,11 @@ export function createFakeBackend(files: readonly FakeFile[]): FakeBackend {
 
   const client = createFakeClient({
     openReview: load,
-    refreshReview: load,
+    refreshReview: () => {
+      snapshotCount++;
+
+      return load();
+    },
     getChangedFiles: () => {
       const changed = files.map((file) => ({
         path: file.path,
