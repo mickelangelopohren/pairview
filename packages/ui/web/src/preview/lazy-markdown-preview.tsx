@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType, type ReactElement } from 'react';
 import { Loading } from '../common/loading.js';
+import { CommentNote } from '../file/comment-note.js';
 import type { MarkdownPreviewProps } from './markdown-preview.js';
 
 type LoadPreview = () => Promise<ComponentType<MarkdownPreviewProps>>;
@@ -17,7 +18,7 @@ const LOADING: LoadState = Object.freeze({ Preview: null, failed: false });
 
 // The Markdown library is large, so the page gets it only when a preview opens.
 export function LazyMarkdownPreview(props: LazyMarkdownPreviewProps): ReactElement {
-  const { diff, loadPreview = loadMarkdownPreview } = props;
+  const { diff, comments, loadPreview = loadMarkdownPreview } = props;
   const [{ Preview, failed }, setState] = useState(LOADING);
 
   useEffect(() => {
@@ -44,13 +45,20 @@ export function LazyMarkdownPreview(props: LazyMarkdownPreviewProps): ReactEleme
 
   if (failed) {
     return (
-      <p className="file-message error">
-        The preview could not be loaded. Check that Pairview is running, then reload the page.
-      </p>
+      <>
+        {comments.map((comment) => (
+          <CommentNote key={comment.id} comment={comment} showsCode />
+        ))}
+        <p className="file-message error">
+          The preview could not be loaded. Check that Pairview is running, then reload the page.
+        </p>
+      </>
     );
   }
 
-  return Preview === null ? <Loading label="Loading preview…" /> : <Preview diff={diff} />;
+  if (Preview === null) return <Loading label="Loading preview…" />;
+
+  return <Preview diff={diff} comments={comments} />;
 }
 
 async function loadMarkdownPreview(): Promise<ComponentType<MarkdownPreviewProps>> {

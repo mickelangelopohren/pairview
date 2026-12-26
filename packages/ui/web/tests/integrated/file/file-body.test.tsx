@@ -110,12 +110,10 @@ describe('FileBody', () => {
     await expect.element(screen.getByText('old two')).not.toBeInTheDocument();
   });
 
-  it('shows every comment above a preview, with its code', async () => {
+  it('shows each comment of a preview once', async () => {
     const { screen } = await renderBody({ comments: [createComment()], mode: 'preview' });
-    const note = screen.container.querySelector('.note');
 
     await expect.element(screen.getByText('Why?')).toBeVisible();
-    expect(note?.querySelector('pre')?.textContent).toBe('two');
   });
 
   it('shows the whole file when no lines changed', async () => {

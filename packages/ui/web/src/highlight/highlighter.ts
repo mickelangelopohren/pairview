@@ -16,7 +16,7 @@ export interface CodePart {
 export interface ColoredCode {
   readonly code: string;
   readonly language: string;
-  readonly parts: readonly CodePart[];
+  readonly lines: readonly (readonly CodePart[])[];
 }
 
 // Each theme's colors go in CSS variables with these names, so changing themes needs no new work.
@@ -28,7 +28,6 @@ const COLOR_OPTIONS = Object.freeze({
   defaultColor: false,
 } as const);
 const MAX_HIGHLIGHTED_LINES = 10_000;
-const LINE_BREAK: CodePart = Object.freeze({ text: '\n', style: Object.freeze({}) });
 
 let loadingShiki: Promise<HighlighterCore> | null = null;
 
@@ -40,14 +39,10 @@ export async function loadHighlighter(language: string): Promise<DiffFileHighlig
 
 // For code shown outside git-diff-view.
 export async function colorCode(code: string, language: string): Promise<ColoredCode> {
-  if (language === PLAIN_TEXT) return { code, language, parts: [{ text: code, style: {} }] };
-
   const shiki = await loadShiki(language);
-  const { tokens: lines } = shiki.codeToTokens(code, { lang: language, ...COLOR_OPTIONS });
-  const partsWithLastBreak = lines.flatMap((line) => [...line.map(createPart), LINE_BREAK]);
-  const parts = partsWithLastBreak.slice(0, -1);
+  const { tokens } = shiki.codeToTokens(code, { lang: language, ...COLOR_OPTIONS });
 
-  return { code, language, parts };
+  return { code, language, lines: tokens.map((line) => line.map(createPart)) };
 }
 
 function createPart({ content, htmlStyle = {} }: ThemedToken): CodePart {
