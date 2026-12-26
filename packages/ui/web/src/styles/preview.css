@@ -1,0 +1,169 @@
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 24px;
+  color: var(--muted);
+  animation: appear 0.15s 0.2s both;
+}
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+  border-top-color: var(--link);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 1s linear infinite;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.markdown {
+  max-width: 900px;
+  padding: 20px 32px 28px;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.markdown > :first-child {
+  margin-top: 0;
+}
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+.markdown :is(p, ul, ol, pre, table, blockquote, details, dl) {
+  margin: 0 0 14px;
+}
+.markdown :is(li, blockquote) > :last-child {
+  margin-bottom: 0;
+}
+.markdown li :is(ul, ol) {
+  margin-bottom: 0;
+}
+.markdown :is(ul, ol) {
+  padding-left: 28px;
+}
+.markdown li + li {
+  margin-top: 4px;
+}
+.markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin: 24px 0 14px;
+  line-height: 1.25;
+}
+.markdown h1 {
+  font-size: 1.8em;
+}
+.markdown h2 {
+  font-size: 1.4em;
+}
+.markdown h3 {
+  font-size: 1.15em;
+}
+.markdown :is(h4, h5, h6) {
+  font-size: 1em;
+}
+.markdown :is(h1, h2) {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.markdown a {
+  color: var(--link);
+}
+/* Not a link's color, since it cannot be opened. */
+.markdown .local-link {
+  text-decoration: underline dotted var(--muted);
+}
+.markdown .image-description {
+  padding: 1px 8px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.markdown :is(code, kbd) {
+  padding: 2px 5px;
+  font: 0.87em var(--mono);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.markdown pre {
+  padding: 12px 14px;
+  overflow: auto;
+  font: 12px/20px var(--mono);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.markdown pre code {
+  padding: 0;
+  font: inherit;
+  background: none;
+  border: 0;
+  overflow-wrap: normal;
+}
+.markdown blockquote {
+  padding: 0 14px;
+  color: var(--muted);
+  border-left: 4px solid var(--line);
+}
+.markdown table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow: auto;
+  border-collapse: collapse;
+}
+.markdown :is(th, td) {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+}
+.markdown hr {
+  height: 1px;
+  margin: 24px 0;
+  background: var(--line);
+  border: 0;
+}
+.markdown .contains-task-list {
+  padding-left: 24px;
+}
+.markdown .task-list-item {
+  list-style: none;
+}
+.markdown .task-list-item input {
+  margin: 0 6px 0 -20px;
+  vertical-align: middle;
+}
+.markdown [data-change] {
+  --change: #1f6feb;
+}
+.markdown [data-change='added'] {
+  --change: #2ea043;
+}
+.markdown [data-change]:not(tr, pre) {
+  position: relative;
+}
+.markdown [data-change]:not(tr, pre)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -12px;
+  width: 3px;
+  background: var(--change);
+}
+/* Left of the bullet or number. */
+.markdown li > [data-change]:first-child:not(pre)::before {
+  left: -30px;
+}
+.markdown pre[data-change],
+.markdown tr[data-change] > :first-child {
+  box-shadow: inset 3px 0 var(--change);
+}

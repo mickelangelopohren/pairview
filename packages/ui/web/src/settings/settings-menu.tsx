@@ -1,7 +1,7 @@
 import { useRef, type ReactElement, type ToggleEvent } from 'react';
 import { Icon } from '../common/icon.js';
 import { Segmented } from '../common/segmented.js';
-import type { FileMode } from '../file/file-source.js';
+import type { CodeMode } from '../file/file-source.js';
 import type { EndingSettings } from '../review/review-session.js';
 import type { ChangeSettings, Settings, Theme } from './settings.js';
 
@@ -16,7 +16,7 @@ interface SettingsMenuProps {
   readonly settings: Settings;
   readonly endingSettings: EndingSettings;
   readonly onChange: ChangeSettings;
-  readonly onChangeAllFilesMode: (mode: FileMode) => void;
+  readonly onChangeAllFilesMode: (mode: CodeMode) => void;
   readonly onChangeEndingSettings: (changes: Partial<EndingSettings>) => void;
 }
 

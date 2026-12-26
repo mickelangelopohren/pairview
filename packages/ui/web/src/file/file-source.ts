@@ -1,7 +1,8 @@
 import type { FileDiffResponse, ReviewResponse } from '@pairview/shared';
 import type { Comparison } from '../review/review-session.js';
 
-export type FileMode = 'diff' | 'file';
+export type CodeMode = 'diff' | 'file';
+export type FileMode = CodeMode | 'preview';
 export type FileComment = FileDiffResponse['comments'][number];
 
 // Where a file's diff comes from. A new one means the file must be loaded again.

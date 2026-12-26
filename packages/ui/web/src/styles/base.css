@@ -114,6 +114,8 @@ button:disabled {
 }
 .segmented button:last-child {
   border-radius: 0 6px 6px 0;
+}
+.segmented button + button {
   border-left: 0;
 }
 .segmented button[aria-pressed='true'],

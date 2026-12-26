@@ -2,7 +2,7 @@ import type { DiffFileHighlighter } from '@git-diff-view/react';
 import type { FileDiffResponse } from '@pairview/shared';
 import type { ReviewClient } from '../../../src/client/review-client.js';
 import { CodeView } from '../../../src/file/code-view.js';
-import type { FileMode } from '../../../src/file/file-source.js';
+import type { CodeMode } from '../../../src/file/file-source.js';
 import type { PlacedComments } from '../../../src/file/place-comments.js';
 import { ReviewEndedContext } from '../../../src/review/review-ended-context.js';
 import { createFakeClient } from '../fakes/fake-review-client.js';
@@ -14,7 +14,7 @@ import '../../../src/styles/code.css';
 export interface CodeViewOptions {
   readonly client?: ReviewClient;
   readonly diff?: FileDiffResponse;
-  readonly mode?: FileMode;
+  readonly mode?: CodeMode;
   readonly comments?: PlacedComments['inline'];
   readonly highlighter?: DiffFileHighlighter | null;
   readonly ended?: boolean;

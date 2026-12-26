@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { readSaved, save } from '../common/storage.js';
-import type { FileMode } from '../file/file-source.js';
+import type { CodeMode } from '../file/file-source.js';
 
 export type Theme = 'dark' | 'dimmed' | 'light';
 
 export interface Settings {
   readonly theme: Theme;
   readonly codeTheme: Theme | 'match';
-  readonly allFilesMode: FileMode;
+  readonly allFilesMode: CodeMode;
   readonly compactDiff: boolean;
   readonly compactFile: boolean;
 }

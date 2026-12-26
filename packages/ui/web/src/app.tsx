@@ -14,6 +14,7 @@ import './styles/review.css';
 import './styles/tree.css';
 import './styles/file.css';
 import './styles/code.css';
+import './styles/preview.css';
 
 const TARGET_KEY = 'pairview-target';
 

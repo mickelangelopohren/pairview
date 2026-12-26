@@ -93,12 +93,29 @@ describe('FileBody', () => {
   it.each<[string, Partial<FileDiffResponse>, FileMode, string]>([
     ['a binary file', { binary: true }, 'diff', 'This is not a text file, so it cannot be shown.'],
     ['an empty file', { newLines: [] }, 'file', 'This file is empty.'],
+    ['an empty preview', { newLines: [] }, 'preview', 'This file is empty.'],
     ['an unchanged file', { status: 'unchanged', hunks: [] }, 'diff', 'This file has no changes.'],
     ['a file with no changed lines', { hunks: [] }, 'diff', 'No lines changed in this file.'],
   ])('says why %s shows no code', async (_, changes, mode, message) => {
     const { screen } = await renderBody({ diff: createDiff(changes), mode });
 
     await expect.element(screen.getByText(message)).toBeVisible();
+  });
+
+  it('shows a Markdown file as it reads', async () => {
+    const diff = createDiff({ path: 'a.md', newLines: ['# Title'] });
+    const { screen } = await renderBody({ diff, mode: 'preview' });
+
+    await expect.element(screen.getByRole('heading', { name: 'Title' })).toBeVisible();
+    await expect.element(screen.getByText('old two')).not.toBeInTheDocument();
+  });
+
+  it('shows every comment above a preview, with its code', async () => {
+    const { screen } = await renderBody({ comments: [createComment()], mode: 'preview' });
+    const note = screen.container.querySelector('.note');
+
+    await expect.element(screen.getByText('Why?')).toBeVisible();
+    expect(note?.querySelector('pre')?.textContent).toBe('two');
   });
 
   it('shows the whole file when no lines changed', async () => {

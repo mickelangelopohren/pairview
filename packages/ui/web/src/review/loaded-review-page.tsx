@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type CSSProperties, type ReactElement } from 'react';
 import { FileCard } from '../file/file-card.js';
-import { getCommentsKey, type FileMode } from '../file/file-source.js';
+import { getCommentsKey, type CodeMode, type FileMode } from '../file/file-source.js';
 import { getCodeTheme, type ChangeSettings, type Settings } from '../settings/settings.js';
 import type { Target } from '../start/target.js';
 import { FileTree } from '../tree/file-tree.js';
@@ -47,7 +47,7 @@ export function LoadedReviewPage(props: LoadedReviewPageProps): ReactElement {
     setModes((oldModes) => ({ ...oldModes, [path]: mode }));
   }, []);
 
-  function changeAllFilesMode(mode: FileMode): void {
+  function changeAllFilesMode(mode: CodeMode): void {
     onChangeSettings({ allFilesMode: mode });
     setModes({});
   }

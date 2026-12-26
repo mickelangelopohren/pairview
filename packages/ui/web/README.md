@@ -17,8 +17,9 @@ The Pairview web app, in React.
 | `tree`      | The list of folders and files                                    |
 | `file`      | One file: its header, code and comments                          |
 | `code`      | What git-diff-view lacks: dragging, indent guides, changed lines |
+| `preview`   | Files as they read, instead of their code: Markdown              |
 | `highlight` | Code colors, with Shiki                                          |
 
 ## May depend on
 
-`@pairview/shared` (types only), `react`, `@git-diff-view/react` and `shiki`.
+`@pairview/shared` (types only), `react`, `@git-diff-view/react`, `shiki`, and `react-markdown` with its `remark-gfm`, `rehype-raw` and `rehype-sanitize` plugins.

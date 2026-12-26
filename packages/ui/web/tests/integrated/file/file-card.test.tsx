@@ -252,4 +252,28 @@ describe('FileCard', () => {
       expect(onChangeMode).toHaveBeenCalledExactlyOnceWith('a.ts', 'file');
     });
   });
+
+  it('offers a preview of a Markdown file', async () => {
+    const onChangeMode = vi.fn();
+    const client = createClient([createFile({ path: 'a.md' })]);
+    const { screen } = await renderCard(client, { onChangeMode });
+
+    await screen.getByRole('button', { name: 'Preview' }).click();
+
+    expect(onChangeMode).toHaveBeenCalledWith('a.md', 'preview');
+  });
+
+  it('offers no preview of a deleted Markdown file', async () => {
+    const client = createClient([createFile({ path: 'a.md', status: 'deleted' })]);
+    const { screen } = await renderCard(client);
+
+    await expect.element(screen.getByRole('button', { name: 'Preview' })).toBeDisabled();
+  });
+
+  it('offers no preview of other files', async () => {
+    const { screen } = await renderCard(createClient());
+
+    await expect.element(screen.getByRole('button', { name: 'Diff' })).toBeVisible();
+    await expect.element(screen.getByRole('button', { name: 'Preview' })).not.toBeInTheDocument();
+  });
 });

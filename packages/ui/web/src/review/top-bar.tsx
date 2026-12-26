@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import type { FileMode } from '../file/file-source.js';
+import type { CodeMode } from '../file/file-source.js';
 import { Icon } from '../common/icon.js';
 import { Segmented } from '../common/segmented.js';
 import { SettingsMenu } from '../settings/settings-menu.js';
@@ -30,7 +30,7 @@ interface TopBarProps {
   readonly lastApprovalMessage: string;
   readonly settings: Settings;
   readonly onChangeSettings: ChangeSettings;
-  readonly onChangeAllFilesMode: (mode: FileMode) => void;
+  readonly onChangeAllFilesMode: (mode: CodeMode) => void;
   readonly onLeave: () => void;
 }
 
@@ -61,7 +61,7 @@ export function TopBar(props: TopBarProps): ReactElement {
     if (confirmLosingDraft(document)) void session.compare(newComparison);
   }
 
-  function changeAllFilesMode(mode: FileMode): void {
+  function changeAllFilesMode(mode: CodeMode): void {
     if (confirmLosingDraft(document)) props.onChangeAllFilesMode(mode);
   }
 
