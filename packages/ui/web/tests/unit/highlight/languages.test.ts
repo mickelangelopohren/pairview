@@ -6,6 +6,9 @@ describe('findLanguage', () => {
     ['src/a.ts', 'typescript'],
     ['a.JSON', 'json'],
     ['docker/Dockerfile', 'docker'],
+    ['ts', 'typescript'],
+    ['shell', 'bash'],
+    ['c++', 'cpp'],
     ['a.unknown', 'plaintext'],
     ['constructor', 'plaintext'],
   ])('reads %s as %s', (path, language) => {

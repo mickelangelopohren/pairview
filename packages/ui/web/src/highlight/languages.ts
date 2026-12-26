@@ -46,6 +46,8 @@ export const PLAIN_TEXT = 'plaintext';
 
 const ALIASES: ReadonlyMap<string, string> = new Map(
   Object.entries({
+    'c#': 'csharp',
+    'c++': 'cpp',
     cc: 'cpp',
     cjs: 'javascript',
     cs: 'csharp',
@@ -67,6 +69,7 @@ const ALIASES: ReadonlyMap<string, string> = new Map(
     rb: 'ruby',
     rs: 'rust',
     sh: 'bash',
+    shell: 'bash',
     svg: 'xml',
     tf: 'terraform',
     ts: 'typescript',

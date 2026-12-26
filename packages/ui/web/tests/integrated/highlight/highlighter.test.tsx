@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadHighlighter } from '../../../src/highlight/highlighter.js';
+import { colorCode, loadHighlighter } from '../../../src/highlight/highlighter.js';
 import { PLAIN_TEXT } from '../../../src/highlight/languages.js';
 
 const THEME_VARIABLES = Object.freeze([
@@ -58,5 +58,22 @@ describe('loadHighlighter', () => {
     const tree = highlighter.getAST('just words', 'notes.txt', PLAIN_TEXT);
 
     expect(tree).toEqual({ type: 'root', children: [{ type: 'text', value: 'just words' }] });
+  });
+});
+
+describe('colorCode', () => {
+  const CODE = 'const x = 1;\n\nconst y = 2;\n';
+
+  it('colors code for every theme at once', async () => {
+    const { parts } = await colorCode(CODE, 'typescript');
+    const keyword = parts.find(({ text }) => text === 'const');
+
+    expect(Object.keys(keyword?.style ?? {})).toEqual(expect.arrayContaining([...THEME_VARIABLES]));
+  });
+
+  it.each(['typescript', PLAIN_TEXT])('keeps every character of %s', async (language) => {
+    const { parts } = await colorCode(CODE, language);
+
+    expect(parts.map(({ text }) => text).join('')).toBe(CODE);
   });
 });

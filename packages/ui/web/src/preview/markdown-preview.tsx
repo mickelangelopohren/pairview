@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm';
 import { findLineChanges } from '../code/changed-lines.js';
 import { fenceFrontmatter } from './fence-frontmatter.js';
 import { markChangedBlocks } from './mark-changed-blocks.js';
+import { MarkdownCode } from './markdown-code.js';
 import { MarkdownImage, MarkdownLink } from './markdown-link.js';
 
 type RehypePlugins = NonNullable<Options['rehypePlugins']>;
@@ -16,7 +17,11 @@ const REMARK_PLUGINS = [remarkGfm];
 // Other elements that are not allowed leave their text behind. The text of these is not meant to
 // be read.
 const SAFE_HTML = Object.freeze({ ...defaultSchema, strip: ['script', 'style', 'title'] });
-const COMPONENTS: Components = Object.freeze({ a: MarkdownLink, img: MarkdownImage });
+const COMPONENTS: Components = Object.freeze({
+  a: MarkdownLink,
+  code: MarkdownCode,
+  img: MarkdownImage,
+});
 
 export interface MarkdownPreviewProps {
   readonly diff: FileDiffResponse;
